@@ -1,10 +1,42 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
 import HerdHealthSection from './HerdHealthSection';
+import type { OperationalOverviewData } from './useOperationalOverviewData';
+
+const emptyOperationalData: OperationalOverviewData = {
+  milkPoints: [],
+  milkTotalLiters: 0,
+  milkAvgDailyLiters: 0,
+  pasturePoints: [],
+  totalFields: 0,
+  occupiedFields: 0,
+  fieldUtilizationPct: null,
+  weightTrends: [],
+  gdpSummary: {
+    averageDailyGainKg: null,
+    bestDailyGainKg: null,
+    animalsAnalyzed: 0,
+    periodLabel: null,
+  },
+  isLoading: false,
+};
+
+function renderWithProviders(ui: React.ReactElement) {
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+  return render(
+    <QueryClientProvider client={queryClient}>
+      <MemoryRouter>{ui}</MemoryRouter>
+    </QueryClientProvider>,
+  );
+}
 
 describe('HerdHealthSection', () => {
   it('explica que faltan controles cuando no existe evidencia para la tendencia', () => {
-    render(
+    renderWithProviders(
       <HerdHealthSection
         cards={[
           {
@@ -22,6 +54,7 @@ describe('HerdHealthSection', () => {
           { name: 'Sem 4', value: null },
         ]}
         onOpenAnalytics={vi.fn()}
+        operationalData={emptyOperationalData}
       />,
     );
 
@@ -33,7 +66,7 @@ describe('HerdHealthSection', () => {
   });
 
   it('no muestra una variación si la API no entrega una comparación', () => {
-    render(
+    renderWithProviders(
       <HerdHealthSection
         cards={[
           {
@@ -45,6 +78,7 @@ describe('HerdHealthSection', () => {
         ]}
         trend={[]}
         onOpenAnalytics={vi.fn()}
+        operationalData={emptyOperationalData}
       />,
     );
 
@@ -52,12 +86,13 @@ describe('HerdHealthSection', () => {
   });
 
   it('usa la ventana entregada por la API en el texto de la tendencia', () => {
-    render(
+    renderWithProviders(
       <HerdHealthSection
         cards={[]}
         ventanaDias={14}
         trend={[{ name: 'Sem 1', value: 70 }, { name: 'Sem 2', value: 75 }]}
         onOpenAnalytics={vi.fn()}
+        operationalData={emptyOperationalData}
       />,
     );
 

@@ -19,6 +19,8 @@ import { Button } from '@/shared/ui/button';
 import type { KpiCardSummary } from '@/features/dashboard/model/useCompleteDashboardStats';
 import KPICard from '@/widgets/analytics/KPICard';
 import SectionHeading from './SectionHeading';
+import HerdOperationalCharts from './HerdOperationalCharts';
+import type { OperationalOverviewData } from './useOperationalOverviewData';
 
 /** KPIs que un productor mira todos los días; el resto queda plegado. */
 const PRIMARY_KPIS = ['health_index', 'vaccination_coverage', 'control_compliance', 'mortality_rate_30d'];
@@ -68,6 +70,8 @@ export interface HerdHealthSectionProps {
   trend: Array<{ name: string; value: number | null }>;
   onOpenAnalytics: () => void;
   onRegisterControls?: () => void;
+  showOperationalCharts?: boolean;
+  operationalData?: Partial<OperationalOverviewData>;
 }
 
 /**
@@ -75,7 +79,15 @@ export interface HerdHealthSectionProps {
  * curva de salud del último mes. Los indicadores secundarios quedan plegados
  * para no saturar la vista de entrada.
  */
-export function HerdHealthSection({ cards, ventanaDias, trend, onOpenAnalytics, onRegisterControls }: HerdHealthSectionProps) {
+export function HerdHealthSection({
+  cards,
+  ventanaDias,
+  trend,
+  onOpenAnalytics,
+  onRegisterControls,
+  showOperationalCharts = true,
+  operationalData,
+}: HerdHealthSectionProps) {
   const [showMore, setShowMore] = useState(false);
 
   const { primary, secondary } = useMemo(() => {
@@ -215,6 +227,8 @@ export function HerdHealthSection({ cards, ventanaDias, trend, onOpenAnalytics, 
           )}
         </div>
       )}
+
+      {showOperationalCharts && <HerdOperationalCharts data={operationalData} />}
     </section>
   );
 }
