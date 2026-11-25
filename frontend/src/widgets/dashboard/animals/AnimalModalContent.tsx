@@ -10,12 +10,11 @@ import {
   Download,
   Heart,
   Shield,
-  Milk,
   DollarSign,
-  Clock,
   Layers,
   Edit,
 } from 'lucide-react';
+import { AnimalQuickActionsBar } from './components/AnimalQuickActionsBar';
 import { cn } from '@/shared/ui/cn';
 import { useToast } from '@/app/providers/ToastContext';
 import { Badge } from '@/shared/ui/badge';
@@ -664,12 +663,12 @@ export function AnimalModalContent({
         data-testid="animal-detail"
         role="region"
         aria-label={`Detalle del animal ${animal.record || animal.id}`}
-        className="space-y-4 pb-6 h-full overflow-y-auto pr-1 sm:pr-2"
+        className="space-y-4 pb-2"
       >
         {/* Cabecera Hero de la Ficha Ganadera */}
         <section
           className={cn(
-            'grid grid-cols-1 gap-4 -mt-2 sm:-mt-4',
+            'grid grid-cols-1 gap-4',
             hasAnimalImages && 'xl:grid-cols-[minmax(0,1.4fr)_minmax(320px,1fr)]'
           )}
         >
@@ -827,73 +826,50 @@ export function AnimalModalContent({
           </aside>
         </section>
 
-        {/* ─── PESTAÑAS DE ANALÍTICAS, KPIS Y RESULTADOS ─── */}
+        {/* Barra Fija de Acciones Rápidas */}
+        <AnimalQuickActionsBar onAction={(type) => openCreateModal(type)} />
+
+        {/* ─── PESTAÑAS CONSOLIDADAS (5 PESTAÑAS CLARAS) ─── */}
         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full space-y-3">
-          {/* Barra de Pestañas con Scroll Horizontal */}
-          <div className="overflow-x-auto pb-1 -mx-1 px-1 scrollbar-thin">
-            <TabsList className="inline-flex h-11 items-center justify-start rounded-xl bg-muted/60 p-1 text-muted-foreground border border-border/50 min-w-full sm:min-w-0">
+          {/* Barra de Pestañas fluida en escritorio y desplazable en móvil */}
+          <div className="overflow-x-auto lg:overflow-visible pb-1 scrollbar-thin">
+            <TabsList className="inline-flex lg:flex lg:flex-wrap h-auto min-h-[44px] w-max lg:w-full items-center justify-start gap-1 rounded-xl bg-muted/60 p-1 text-muted-foreground border border-border/50">
               <TabsTrigger
                 value="resumen"
-                className="gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition-all data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm"
+                className="gap-1.5 rounded-lg px-3 py-2 text-xs font-bold transition-all data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm"
               >
                 <Layers className="h-3.5 w-3.5 text-emerald-500" />
-                <span>Resumen & KPIs</span>
+                <span>Resumen</span>
               </TabsTrigger>
 
               <TabsTrigger
                 value="crecimiento"
-                className="gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition-all data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm"
+                className="gap-1.5 rounded-lg px-3 py-2 text-xs font-bold transition-all data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm"
               >
                 <TrendingUp className="h-3.5 w-3.5 text-blue-500" />
-                <span>Crecimiento & ADG</span>
+                <span>Crecimiento y Leche</span>
                 <span className="ml-1 px-1.5 py-0.2 rounded-full text-[11px] bg-blue-500/10 text-blue-600 dark:text-blue-400 font-extrabold">
-                  {controls.length}
+                  {controls.length + (isFemale || milkRecords.length > 0 ? milkRecords.length : 0)}
                 </span>
               </TabsTrigger>
 
               <TabsTrigger
                 value="sanidad"
-                className="gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition-all data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm"
+                className="gap-1.5 rounded-lg px-3 py-2 text-xs font-bold transition-all data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm"
               >
                 <Shield className="h-3.5 w-3.5 text-rose-500" />
-                <span>Sanidad & ICA</span>
+                <span>Sanidad y Reproducción</span>
                 <span className="ml-1 px-1.5 py-0.2 rounded-full text-[11px] bg-rose-500/10 text-rose-600 dark:text-rose-400 font-extrabold">
-                  {vaccinations.length + treatments.length}
+                  {vaccinations.length + treatments.length + (reproductionHistory?.events?.length || 0) + (geneticImprovements.length || 0)}
                 </span>
               </TabsTrigger>
-
-              <TabsTrigger
-                value="reproduccion"
-                className="gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition-all data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm"
-              >
-                <Heart className="h-3.5 w-3.5 text-pink-500" />
-                <span>Reproducción & Genética</span>
-                <span className="ml-1 px-1.5 py-0.2 rounded-full text-[11px] bg-pink-500/10 text-pink-600 dark:text-pink-400 font-extrabold">
-                  {(reproductionHistory?.events?.length || 0) + (geneticImprovements.length || 0)}
-                </span>
-              </TabsTrigger>
-
-              {(isFemale || milkRecords.length > 0) && (
-                <TabsTrigger
-                  value="leche"
-                  className="gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition-all data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm"
-                >
-                  <Milk className="h-3.5 w-3.5 text-cyan-500" />
-                  <span>Producción Lechera</span>
-                  {milkRecords.length > 0 && (
-                    <span className="ml-1 px-1.5 py-0.2 rounded-full text-[11px] bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 font-extrabold">
-                      {milkRecords.length}
-                    </span>
-                  )}
-                </TabsTrigger>
-              )}
 
               <TabsTrigger
                 value="potreros"
-                className="gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition-all data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm"
+                className="gap-1.5 rounded-lg px-3 py-2 text-xs font-bold transition-all data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm"
               >
                 <MapPin className="h-3.5 w-3.5 text-amber-500" />
-                <span>Potreros & Pasturas</span>
+                <span>Potreros</span>
                 <span className="ml-1 px-1.5 py-0.2 rounded-full text-[11px] bg-amber-500/10 text-amber-600 dark:text-amber-400 font-extrabold">
                   {fields.length}
                 </span>
@@ -901,18 +877,10 @@ export function AnimalModalContent({
 
               <TabsTrigger
                 value="finanzas"
-                className="gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition-all data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm"
+                className="gap-1.5 rounded-lg px-3 py-2 text-xs font-bold transition-all data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm"
               >
                 <DollarSign className="h-3.5 w-3.5 text-emerald-500" />
-                <span>Finanzas & ROI</span>
-              </TabsTrigger>
-
-              <TabsTrigger
-                value="bitacora"
-                className="gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition-all data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm"
-              >
-                <Clock className="h-3.5 w-3.5 text-purple-500" />
-                <span>Bitácora & Fotos</span>
+                <span>Finanzas y Bitácora</span>
                 {animalImages.length > 0 && (
                   <span className="ml-1 px-1.5 py-0.2 rounded-full text-[11px] bg-purple-500/10 text-purple-600 dark:text-purple-400 font-extrabold">
                     {animalImages.length}
@@ -947,8 +915,8 @@ export function AnimalModalContent({
             />
           </TabsContent>
 
-          {/* 2. Pestaña Crecimiento */}
-          <TabsContent value="crecimiento" className="mt-0 focus-visible:outline-none">
+          {/* 2. Pestaña Crecimiento y Leche */}
+          <TabsContent value="crecimiento" className="mt-0 focus-visible:outline-none space-y-6">
             <AnimalGrowthTab
               animal={animal}
               controls={controls}
@@ -960,10 +928,22 @@ export function AnimalModalContent({
               confirmingDeleteId={confirmingDeleteId}
               deletingItemId={deletingItemId}
             />
+            {(isFemale || milkRecords.length > 0) && (
+              <section className="space-y-3 pt-2 border-t border-border/60">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                  Producción Lechera y Ordeño
+                </h3>
+                <AnimalMilkTab
+                  animal={animal}
+                  milkRecords={milkRecords}
+                  formatDate={formatDate}
+                />
+              </section>
+            )}
           </TabsContent>
 
-          {/* 3. Pestaña Sanidad */}
-          <TabsContent value="sanidad" className="mt-0 focus-visible:outline-none">
+          {/* 3. Pestaña Sanidad y Reproducción */}
+          <TabsContent value="sanidad" className="mt-0 focus-visible:outline-none space-y-6">
             <AnimalHealthTab
               animal={animal}
               vaccinations={vaccinations}
@@ -981,44 +961,35 @@ export function AnimalModalContent({
               confirmingDeleteId={confirmingDeleteId}
               deletingItemId={deletingItemId}
             />
-          </TabsContent>
-
-          {/* 4. Pestaña Reproducción */}
-          <TabsContent value="reproduccion" className="mt-0 focus-visible:outline-none">
-            <AnimalReproductionTab
-              animal={animal}
-              fatherLabel={fatherLabel}
-              motherLabel={motherLabel}
-              geneticImprovements={geneticImprovements}
-              reproductionHistory={reproductionHistory}
-              formatDate={formatDate}
-              onFatherClick={onFatherClick}
-              onMotherClick={onMotherClick}
-              onOpenAncestorsTree={onOpenAncestorsTree}
-              onOpenDescendantsTree={onOpenDescendantsTree}
-              onAddGeneticImprovement={() => openCreateModal('genetic_improvement')}
-              onViewGeneticImprovement={(item) => openViewModal('genetic_improvement', item)}
-              onEditGeneticImprovement={(item) => openEditModal('genetic_improvement', item)}
-              onDeleteGeneticImprovement={(item) => handleDeleteRecord('genetic_improvement', item)}
-              confirmingDeleteId={confirmingDeleteId}
-              deletingItemId={deletingItemId}
-              onRefreshHistory={() => handleRefresh('reproduction')}
-              onOpenAnimal={onFatherClick}
-            />
-          </TabsContent>
-
-          {/* 5. Pestaña Leche */}
-          {(isFemale || milkRecords.length > 0) && (
-            <TabsContent value="leche" className="mt-0 focus-visible:outline-none">
-              <AnimalMilkTab
+            <section className="space-y-3 pt-2 border-t border-border/60">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
+                <Heart className="h-3.5 w-3.5 text-pink-500" />
+                <span>Reproducción y Genética</span>
+              </h3>
+              <AnimalReproductionTab
                 animal={animal}
-                milkRecords={milkRecords}
+                fatherLabel={fatherLabel}
+                motherLabel={motherLabel}
+                geneticImprovements={geneticImprovements}
+                reproductionHistory={reproductionHistory}
                 formatDate={formatDate}
+                onFatherClick={onFatherClick}
+                onMotherClick={onMotherClick}
+                onOpenAncestorsTree={onOpenAncestorsTree}
+                onOpenDescendantsTree={onOpenDescendantsTree}
+                onAddGeneticImprovement={() => openCreateModal('genetic_improvement')}
+                onViewGeneticImprovement={(item) => openViewModal('genetic_improvement', item)}
+                onEditGeneticImprovement={(item) => openEditModal('genetic_improvement', item)}
+                onDeleteGeneticImprovement={(item) => handleDeleteRecord('genetic_improvement', item)}
+                confirmingDeleteId={confirmingDeleteId}
+                deletingItemId={deletingItemId}
+                onRefreshHistory={() => handleRefresh('reproduction')}
+                onOpenAnimal={onFatherClick}
               />
-            </TabsContent>
-          )}
+            </section>
+          </TabsContent>
 
-          {/* 6. Pestaña Potreros */}
+          {/* 4. Pestaña Potreros */}
           <TabsContent value="potreros" className="mt-0 focus-visible:outline-none">
             <AnimalPastureTab
               animal={animal}
@@ -1034,8 +1005,8 @@ export function AnimalModalContent({
             />
           </TabsContent>
 
-          {/* 7. Pestaña Finanzas */}
-          <TabsContent value="finanzas" className="mt-0 focus-visible:outline-none">
+          {/* 5. Pestaña Finanzas y Bitácora */}
+          <TabsContent value="finanzas" className="mt-0 focus-visible:outline-none space-y-6">
             <AnimalFinancesTab
               animal={animal}
               treatments={treatments}
@@ -1043,31 +1014,32 @@ export function AnimalModalContent({
               milkRecords={milkRecords}
               formatDate={formatDate}
             />
-          </TabsContent>
-
-          {/* 8. Pestaña Bitácora & Fotos */}
-          <TabsContent value="bitacora" className="mt-0 focus-visible:outline-none">
-            <AnimalTimelineTab
-              animal={animal}
-              controls={controls}
-              vaccinations={vaccinations}
-              treatments={treatments}
-              diseases={diseases}
-              fields={fields}
-              geneticImprovements={geneticImprovements}
-              animalImages={animalImages}
-              refreshTrigger={refreshTrigger}
-              vaccineOptions={vaccineOptions}
-              diseaseOptions={diseaseOptions}
-              fieldOptions={fieldOptions}
-              formatDate={formatDate}
-              onGalleryUpdate={() => {
-                preserveScroll();
-                setDataRefreshTrigger((prev) => prev + 1);
-                setRefreshTrigger((prev) => prev + 1);
-                setTimeout(restoreScroll, 0);
-              }}
-            />
+            <section className="space-y-3 pt-2 border-t border-border/60">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                Bitácora Cronológica y Fotos
+              </h3>
+              <AnimalTimelineTab
+                animal={animal}
+                controls={controls}
+                vaccinations={vaccinations}
+                treatments={treatments}
+                diseases={diseases}
+                fields={fields}
+                geneticImprovements={geneticImprovements}
+                animalImages={animalImages}
+                refreshTrigger={refreshTrigger}
+                vaccineOptions={vaccineOptions}
+                diseaseOptions={diseaseOptions}
+                fieldOptions={fieldOptions}
+                formatDate={formatDate}
+                onGalleryUpdate={() => {
+                  preserveScroll();
+                  setDataRefreshTrigger((prev) => prev + 1);
+                  setRefreshTrigger((prev) => prev + 1);
+                  setTimeout(restoreScroll, 0);
+                }}
+              />
+            </section>
           </TabsContent>
         </Tabs>
 
