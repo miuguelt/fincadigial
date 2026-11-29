@@ -177,23 +177,82 @@ export const AnimalExitModal: React.FC<AnimalExitModalProps> = ({
   };
 
   return (
-    <ModalWrapper open={open} onClose={onClose} title="📤 Registrar Salida de Ganado">
-      <form onSubmit={handleSubmit} className="space-y-4">
-        {/* Selector de animal si no viene precargado */}
-        {!initialAnimal && (
-          <AnimalSelect
-            animals={animals}
-            value={selectedAnimalId}
-            onChange={(v) => setSelectedAnimalId(v)}
-            label="¿Qué animal va a salir?"
-            required
-            ringClass="focus:ring-rose-500/30"
-          />
-        )}
+    <ModalWrapper
+      open={open}
+      onClose={onClose}
+      title="📤 Registrar Salida de Ganado"
+      size="3xl"
+      themeColor={exitType === 'sale' ? 'emerald' : exitType === 'death' ? 'slate' : 'amber'}
+      footer={
+        <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2 px-5 sm:px-6 py-3">
+          <Button
+            type="button"
+            variant="outline"
+            onClick={onClose}
+            disabled={saving}
+            className="w-full sm:w-auto min-h-11 rounded-xl font-bold"
+          >
+            Cancelar
+          </Button>
+          <Button
+            type="submit"
+            form="animal-exit-form"
+            disabled={saving || !currentAnimal}
+            className={`w-full sm:w-auto min-h-11 rounded-xl px-6 text-sm sm:text-base font-black text-white shadow-md ${
+              exitType === 'sale'
+                ? 'bg-emerald-600 hover:bg-emerald-700 shadow-emerald-600/20'
+                : exitType === 'death'
+                ? 'bg-zinc-800 hover:bg-zinc-900 shadow-zinc-800/20'
+                : 'bg-amber-600 hover:bg-amber-700 shadow-amber-600/20'
+            }`}
+          >
+            {saving ? (
+              <>
+                <Loader2 className="w-5 h-5 mr-2 animate-spin" />
+                Procesando Salida...
+              </>
+            ) : exitType === 'sale' ? (
+              '✅ Confirmar Venta y Liquidación'
+            ) : exitType === 'death' ? (
+              '✅ Registrar Muerte del Animal'
+            ) : (
+              '✅ Registrar Descarte'
+            )}
+          </Button>
+        </div>
+      }
+    >
+      <form id="animal-exit-form" onSubmit={handleSubmit} className="space-y-4">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
+          {/* Selector de animal si no viene precargado */}
+          {!initialAnimal && (
+            <AnimalSelect
+              animals={animals}
+              value={selectedAnimalId}
+              onChange={(v) => setSelectedAnimalId(v)}
+              label="¿Qué animal va a salir?"
+              required
+              ringClass="focus:ring-rose-500/30"
+            />
+          )}
+
+          {/* Fecha de salida */}
+          <div className={initialAnimal ? 'lg:col-span-2' : ''}>
+            <label className="block text-xs font-bold text-foreground mb-1">📅 Fecha del Egreso</label>
+            <input
+              type="date"
+              max={getTodayColombia()}
+              value={date}
+              onChange={(e) => setDate(e.target.value)}
+              className="w-full px-3 py-2.5 min-h-11 rounded-xl border border-border bg-background text-sm font-bold"
+              required
+            />
+          </div>
+        </div>
 
         {/* Ficha rápida del animal seleccionado */}
         {currentAnimal && (
-          <div className="p-3 rounded-2xl bg-muted/60 border border-border flex items-center justify-between">
+          <div className="p-3 rounded-2xl bg-muted/60 border border-border flex items-center justify-between gap-3">
             <div>
               <p className="text-xs font-bold text-muted-foreground uppercase">Animal a Dar de Baja:</p>
               <h4 className="text-lg font-black text-foreground">
@@ -531,44 +590,6 @@ export const AnimalExitModal: React.FC<AnimalExitModalProps> = ({
           </div>
         )}
 
-        {/* Fecha de salida */}
-        <div>
-          <label className="block text-xs font-bold text-foreground mb-1">📅 Fecha del Egreso</label>
-          <input
-            type="date"
-            max={getTodayColombia()}
-            value={date}
-            onChange={(e) => setDate(e.target.value)}
-            className="w-full px-3 py-2.5 rounded-xl border border-border bg-background text-sm font-bold"
-            required
-          />
-        </div>
-
-        {/* Botón de envío */}
-        <Button
-          type="submit"
-          disabled={saving || !currentAnimal}
-          className={`w-full rounded-2xl py-3.5 text-base font-black text-white shadow-md ${
-            exitType === 'sale'
-              ? 'bg-emerald-600 hover:bg-emerald-700 shadow-emerald-600/20'
-              : exitType === 'death'
-              ? 'bg-zinc-800 hover:bg-zinc-900 shadow-zinc-800/20'
-              : 'bg-amber-600 hover:bg-amber-700 shadow-amber-600/20'
-          }`}
-        >
-          {saving ? (
-            <>
-              <Loader2 className="w-5 h-5 mr-2 animate-spin" />
-              Procesando Salida...
-            </>
-          ) : exitType === 'sale' ? (
-            '✅ Confirmar Venta y Liquidación'
-          ) : exitType === 'death' ? (
-            '✅ Registrar Muerte del Animal'
-          ) : (
-            '✅ Registrar Descarte'
-          )}
-        </Button>
       </form>
     </ModalWrapper>
   );

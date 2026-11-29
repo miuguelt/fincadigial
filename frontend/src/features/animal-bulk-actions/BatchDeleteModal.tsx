@@ -2,14 +2,7 @@ import React, { useState } from 'react';
 
 import { bulkDeleteAnimals, type BlockedAnimal } from '@/entities/animal/api/animalBulkDelete.service';
 import { Button } from '@/shared/ui/button';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/shared/ui/dialog';
+import { GenericModal } from '@/shared/ui/common/GenericModal';
 import { IconLoader2, IconTrash } from '@/shared/ui/icons';
 
 interface BatchDeleteModalProps {
@@ -77,65 +70,40 @@ export const BatchDeleteModal: React.FC<BatchDeleteModalProps> = ({
   };
 
   return (
-    <Dialog open={isOpen} onOpenChange={(open) => { if (!open) cerrar(); }}>
-      <DialogContent className="sm:max-w-lg p-6 max-h-[90dvh]">
-        <DialogHeader className="pr-9 sm:pr-10 text-left">
-          <DialogTitle className="text-lg font-bold text-foreground">
-            {resultado ? 'Resultado de la eliminación' : `Eliminar ${total} animal${total === 1 ? '' : 'es'}`}
-          </DialogTitle>
-          <DialogDescription className="mt-2 text-sm leading-6 text-muted-foreground">
-            {resultado
-              ? resultado.message
-              : 'Se eliminarán también los registros que dependen de cada animal (controles, tratamientos, vacunaciones, alertas y asignaciones a potreros).'}
-          </DialogDescription>
-        </DialogHeader>
-
-        <div className="max-h-[45dvh] space-y-3 overflow-y-auto overscroll-contain rounded-xl border border-border/70 bg-muted/35 px-4 py-3 text-sm leading-5 text-muted-foreground">
-          {error && <p className="text-destructive">{error}</p>}
-
-          {!resultado && !error && (
-            <p>
-              Los animales con producción de leche, eventos reproductivos, tareas o transacciones
-              asociadas no se pueden eliminar: la base de datos conserva esa información.
-            </p>
-          )}
-
-          {resultado && (
-            <>
-              <p className="font-semibold text-foreground">
-                Eliminados: {resultado.deletedIds.length} de {total}
-              </p>
-              {resultado.blocked.map((animal) => (
-                <div key={animal.id}>
-                  <p className="font-semibold text-foreground">{animal.label}</p>
-                  <ul className="list-disc pl-5">
-                    {animal.blocking.map((dependency) => (
-                      <li key={`${animal.id}-${dependency.table ?? dependency.label}`}>
-                        {dependency.message}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              ))}
-            </>
-          )}
-        </div>
-
-        <DialogFooter className="gap-2 sm:flex-row">
+    <GenericModal
+      isOpen={isOpen}
+      onOpenChange={(open) => { if (!open) cerrar(); }}
+      size="xl"
+      themeColor="red"
+      icon={<IconTrash className="h-4 w-4 text-white" />}
+      title={resultado ? 'Resultado de la eliminación' : `Eliminar ${total} animal${total === 1 ? '' : 'es'}`}
+      subtitle={
+        resultado
+          ? resultado.message
+          : 'Se eliminarán también los registros que dependen de cada animal (controles, tratamientos, vacunaciones, alertas y asignaciones a potreros).'
+      }
+      description="Confirmación de eliminación masiva de animales del inventario ganadero"
+      footer={
+        <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 px-5 py-3.5 sm:px-6 bg-background">
           {resultado ? (
-            <Button type="button" variant="primary" size="lg" className="w-full sm:w-auto" onClick={cerrar}>
+            <Button type="button" variant="primary" className="h-10 w-full sm:w-auto px-6" onClick={cerrar}>
               Entendido
             </Button>
           ) : (
             <>
-              <Button type="button" variant="outline" size="lg" className="w-full sm:w-auto" onClick={cerrar} disabled={loading}>
+              <Button
+                type="button"
+                variant="outline"
+                className="h-10 w-full sm:w-auto px-5"
+                onClick={cerrar}
+                disabled={loading}
+              >
                 Cancelar
               </Button>
               <Button
                 type="button"
                 variant="destructive"
-                size="lg"
-                className="w-full sm:w-auto"
+                className="h-10 w-full sm:w-auto px-5 gap-2"
                 onClick={handleDelete}
                 disabled={loading || total === 0}
               >
@@ -144,8 +112,39 @@ export const BatchDeleteModal: React.FC<BatchDeleteModalProps> = ({
               </Button>
             </>
           )}
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+        </div>
+      }
+    >
+      <div className="space-y-3 rounded-xl border border-border/70 bg-muted/35 p-4 text-sm leading-6 text-muted-foreground">
+        {error && <p className="font-medium text-destructive">{error}</p>}
+
+        {!resultado && !error && (
+          <p>
+            Los animales con producción de leche, eventos reproductivos, tareas o transacciones
+            asociadas no se pueden eliminar: la base de datos conserva esa información.
+          </p>
+        )}
+
+        {resultado && (
+          <div className="space-y-3">
+            <p className="font-semibold text-foreground">
+              Eliminados: {resultado.deletedIds.length} de {total}
+            </p>
+            {resultado.blocked.map((animal) => (
+              <div key={animal.id} className="rounded-lg border border-border/60 bg-background p-3 space-y-1">
+                <p className="font-semibold text-foreground">{animal.label}</p>
+                <ul className="list-disc pl-5 text-xs space-y-0.5">
+                  {animal.blocking.map((dependency) => (
+                    <li key={`${animal.id}-${dependency.table ?? dependency.label}`}>
+                      {dependency.message}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </GenericModal>
   );
 };

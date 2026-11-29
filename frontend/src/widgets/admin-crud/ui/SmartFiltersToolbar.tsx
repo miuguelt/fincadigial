@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { SlidersHorizontal, X, Check, ListChecks, ChevronRight } from 'lucide-react';
 import { Button } from '@/shared/ui/button';
-import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/shared/ui/dialog';
+import { GenericModal } from '@/shared/ui/common/GenericModal';
 import { cn } from '@/shared/ui/cn';
 import { SmartFilter, SMART_FILTERS, FILTER_ACCENTS } from './smartFilters.data';
 
@@ -190,128 +190,109 @@ export function SmartFiltersToolbar({
         </div>
       </div>
 
-      {/* Hoja inferior de filtros (móvil) / modal centrado (sm+) */}
-      <Dialog open={sheetOpen} onOpenChange={setSheetOpen}>
-        <DialogContent
-          aria-label="Filtros del inventario"
-          className={cn(
-            // Móvil: hoja anclada al borde inferior, ancho completo
-            'p-0 overflow-hidden',
-            'bottom-0 left-0 right-0 top-auto translate-x-0 translate-y-0',
-            'w-full max-w-full rounded-none rounded-t-3xl',
-            'data-[state=open]:slide-in-from-left-0',
-            'data-[state=open]:slide-in-from-top-0',
-            'data-[state=open]:slide-in-from-bottom-8',
-            'data-[state=closed]:slide-out-to-left-0',
-            'data-[state=closed]:slide-out-to-top-0',
-            'data-[state=closed]:slide-out-to-bottom-8',
-            // Pantallas medianas+: modal centrado clásico
-            'sm:bottom-auto sm:left-1/2 sm:right-auto sm:top-1/2',
-            'sm:w-auto sm:min-w-[420px] sm:max-w-lg md:max-w-lg lg:max-w-lg',
-            'sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-2xl'
-          )}
-        >
-          <div className="flex h-full max-h-[85dvh] flex-col overflow-hidden sm:max-h-[80dvh]">
-            {/* Encabezado */}
-            <div className="border-b border-border/60 px-5 py-4 pr-14">
-              <DialogTitle className="flex items-center gap-2 text-base font-bold">
-                <ListChecks className="h-4 w-4 text-primary" />
-                Filtros del inventario
-                {hasActive && (
-                  <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1.5 text-[11px] font-bold leading-none text-primary-foreground">
-                    {activeCount}
-                  </span>
-                )}
-              </DialogTitle>
-              <DialogDescription className="text-xs">
-                {hasActive
-                  ? 'Toca un filtro para quitarlo o limpia todo.'
-                  : 'Toca un filtro para aplicarlo al instante.'}
-              </DialogDescription>
-            </div>
-
-            {/* Opciones */}
-            <div className="flex-1 space-y-1.5 overflow-y-auto px-4 py-3">
-              {SMART_FILTERS.map((filter) => {
-                const isActive = activeFilters[filter.queryParam] === filter.value;
-                const Icon = filter.icon;
-                const accent = FILTER_ACCENTS[filter.id];
-                return (
-                  <button
-                    key={filter.id}
-                    type="button"
-                    onClick={() => toggleFilter(filter)}
-                    aria-pressed={isActive}
-                    className={cn(
-                      'flex w-full items-center gap-3 rounded-2xl border px-3 py-3 text-left transition-all duration-150 active:scale-[0.98]',
-                      isActive
-                        ? 'border-primary/40 bg-primary/5 shadow-sm'
-                        : 'border-border/50 bg-card/40 hover:bg-muted/50'
-                    )}
-                  >
-                    <span
-                      className={cn(
-                        'flex h-10 w-10 shrink-0 items-center justify-center rounded-full',
-                        isActive ? accent : 'bg-muted/60 text-muted-foreground'
-                      )}
-                    >
-                      <Icon className={cn('h-[18px] w-[18px]', isActive && 'stroke-[2.5]')} />
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block text-sm font-bold text-foreground">
-                        {filter.label}
-                      </span>
-                      <span className="block min-w-0 fit-clamp text-xs text-muted-foreground">
-                        {filter.description}
-                      </span>
-                    </span>
-                    <span
-                      className={cn(
-                        'flex h-6 w-6 shrink-0 items-center justify-center rounded-full border transition-colors',
-                        isActive
-                          ? 'border-primary bg-primary text-primary-foreground'
-                          : 'border-border/70 text-transparent'
-                      )}
-                      aria-hidden="true"
-                    >
-                      <Check className="h-3.5 w-3.5 stroke-[3]" />
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-
-            {/* Pie: limpiar + ver resultados */}
-            <div className="flex items-center gap-2 border-t border-border/60 px-5 py-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
-              {hasActive && (
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={clearFilters}
-                  className="h-11 min-h-[44px] shrink-0 rounded-xl px-3 text-xs font-bold text-muted-foreground hover:bg-muted/60 hover:text-foreground"
-                >
-                  <X className="h-4 w-4" />
-                  Limpiar todo
-                </Button>
-              )}
+      {/* Modal de filtros del inventario */}
+      <GenericModal
+        isOpen={sheetOpen}
+        onOpenChange={setSheetOpen}
+        title="Filtros del inventario"
+        subtitle={
+          hasActive
+            ? 'Toca un filtro para quitarlo o limpia todo.'
+            : 'Toca un filtro para aplicarlo al instante.'
+        }
+        description="Filtros del inventario"
+        icon={<ListChecks className="h-4 w-4 text-white" />}
+        headerExtra={
+          hasActive ? (
+            <span className="inline-flex h-6 min-w-6 items-center justify-center rounded-full bg-white/20 px-2 text-xs font-bold text-white">
+              {activeCount}
+            </span>
+          ) : undefined
+        }
+        size="2xl"
+        enableBackdropBlur
+        footer={
+          <div className="flex items-center justify-end gap-2 border-t border-border/60 bg-muted/25 px-5 sm:px-6 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] rounded-b-2xl">
+            {hasActive && (
               <Button
+                type="button"
+                variant="ghost"
                 size="sm"
-                className="h-11 min-h-[44px] flex-1 rounded-xl text-xs font-bold"
-                onClick={() => setSheetOpen(false)}
+                onClick={clearFilters}
+                className="h-11 min-h-[44px] shrink-0 rounded-xl px-3 text-xs font-bold text-muted-foreground hover:bg-muted/60 hover:text-foreground"
               >
-                {hasActive ? (
-                  <>
-                    Ver {activeCount} filtro{activeCount === 1 ? '' : 's'} activo
-                    {activeCount === 1 ? '' : 's'}
-                  </>
-                ) : (
-                  'Ver todos los animales'
-                )}
+                <X className="h-4 w-4" />
+                Limpiar todo
               </Button>
-            </div>
+            )}
+            <Button
+              type="button"
+              size="sm"
+              className="h-11 min-h-[44px] flex-1 sm:flex-initial sm:px-6 rounded-xl text-xs font-bold"
+              onClick={() => setSheetOpen(false)}
+            >
+              {hasActive ? (
+                <>
+                  Ver {activeCount} filtro{activeCount === 1 ? '' : 's'} activo
+                  {activeCount === 1 ? '' : 's'}
+                </>
+              ) : (
+                'Ver todos los animales'
+              )}
+            </Button>
           </div>
-        </DialogContent>
-      </Dialog>
+        }
+      >
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          {SMART_FILTERS.map((filter) => {
+            const isActive = activeFilters[filter.queryParam] === filter.value;
+            const Icon = filter.icon;
+            const accent = FILTER_ACCENTS[filter.id];
+            return (
+              <button
+                key={filter.id}
+                type="button"
+                onClick={() => toggleFilter(filter)}
+                aria-pressed={isActive}
+                className={cn(
+                  'flex w-full items-center gap-3 rounded-2xl border px-3.5 py-3 text-left transition-all duration-150 active:scale-[0.98]',
+                  isActive
+                    ? 'border-primary/40 bg-primary/5 shadow-sm'
+                    : 'border-border/50 bg-card/40 hover:bg-muted/50'
+                )}
+              >
+                <span
+                  className={cn(
+                    'flex h-10 w-10 shrink-0 items-center justify-center rounded-full',
+                    isActive ? accent : 'bg-muted/60 text-muted-foreground'
+                  )}
+                >
+                  <Icon className={cn('h-[18px] w-[18px]', isActive && 'stroke-[2.5]')} />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-sm font-bold text-foreground">
+                    {filter.label}
+                  </span>
+                  <span className="block min-w-0 text-xs text-muted-foreground">
+                    {filter.description}
+                  </span>
+                </span>
+                <span
+                  className={cn(
+                    'flex h-6 w-6 shrink-0 items-center justify-center rounded-full border transition-colors',
+                    isActive
+                      ? 'border-primary bg-primary text-primary-foreground'
+                      : 'border-border/70 text-transparent'
+                  )}
+                  aria-hidden="true"
+                >
+                  <Check className="h-3.5 w-3.5 stroke-[3]" />
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </GenericModal>
     </>
   );
 }

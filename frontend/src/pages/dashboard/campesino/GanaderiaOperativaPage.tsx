@@ -18,13 +18,7 @@ import { cn } from '@/shared/ui/cn.ts';
 import { Input } from '@/shared/ui/input';
 import { Label } from '@/shared/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/shared/ui/select';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from '@/shared/ui/dialog';
+import { GenericModal } from '@/shared/ui/common/GenericModal';
 
 // Services
 import { animalsService } from '@/entities/animal/api/animal.service';
@@ -1228,388 +1222,402 @@ export default function GanaderiaOperativaPage() {
 
 
       {/* ─── 1. MODAL DE ORDEÑO (MILKING) ─── */}
-      <Dialog open={activeModal === 'milk'} onOpenChange={(open) => !open && closeModal()}>
-        <DialogContent className="p-0 overflow-hidden rounded-2xl max-h-[90dvh]" fullWidth={false}>
-          <DialogHeader className="bg-amber-500 px-6 py-5 text-white flex flex-row items-center gap-3 pr-14 sm:pr-16 text-left">
-            <div className="p-2 bg-white/20 rounded-xl"><IconMilk className="w-6 h-6" /></div>
-            <div>
-              <DialogTitle className="text-xl font-black uppercase tracking-wider text-white">Registrar Ordeño</DialogTitle>
-              <DialogDescription className="text-xs text-amber-100">Ingresa la producción de leche de la vaca seleccionada</DialogDescription>
-            </div>
-          </DialogHeader>
-          <div className="p-6 overflow-y-auto max-h-[calc(90dvh-5rem)]">
-            <form onSubmit={handleMilkingSubmit} className="space-y-4">
-              {!isOnline && (
-                <div className="flex items-center gap-2 p-3 bg-amber-500/10 border border-amber-500/20 rounded-xl text-xs text-amber-700 font-bold">
-                  <WifiOff className="h-4 w-4" /> Modo sin conexión - Se guardará localmente
-                </div>
-              )}
-
-              <div className="space-y-2">
-                <Label htmlFor="milk-animal">¿De qué vaca estás ordeñando? *</Label>
-                <Select value={milkForm.animalId} onValueChange={(v) => setMilkForm(prev => ({ ...prev, animalId: v }))}>
-                  <SelectTrigger id="milk-animal" className="rounded-xl border h-11 bg-background">
-                    <SelectValue placeholder="— Selecciona la vaca —" />
-                  </SelectTrigger>
-                  <SelectContent className="rounded-xl">
-                    {animals.filter(a => a.sex === 'Hembra').map(a => (
-                      <SelectItem key={a.id} value={a.id.toString()}>
-                        {a.record} {a.breed?.name ? `— ${a.breed.name}` : ''}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-
-              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-2">
-                  <Label htmlFor="milk-liters">¿Cuántos litros dio? *</Label>
-                  <Input
-                    id="milk-liters"
-                    type="number"
-                    inputMode="decimal"
-                    step="0.1"
-                    min="0.1"
-                    max="80"
-                    placeholder="Ej: 8.5"
-                    value={milkForm.liters}
-                    onChange={e => setMilkForm(prev => ({ ...prev, liters: e.target.value }))}
-                    required
-                    className="rounded-xl h-11 border bg-background text-sm font-bold"
-                  />
-                </div>
-
-                <div className="space-y-2">
-                  <Label htmlFor="milk-session">Turno / Sesión</Label>
-                  <Select value={milkForm.session} onValueChange={(v) => setMilkForm(prev => ({ ...prev, session: v }))}>
-                    <SelectTrigger id="milk-session" className="rounded-xl border h-11 bg-background">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent className="rounded-xl">
-                      <SelectItem value="Mañana">🌅 Mañana (AM)</SelectItem>
-                      <SelectItem value="Tarde">🌇 Tarde (PM)</SelectItem>
-                      <SelectItem value="Total">📊 Total Día (Extra)</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="milk-date">Fecha del ordeño *</Label>
-                <Input
-                  id="milk-date"
-                  type="date"
-                  max={getTodayColombia()}
-                  value={milkForm.date}
-                  onChange={e => setMilkForm(prev => ({ ...prev, date: e.target.value }))}
-                  required
-                  className="rounded-xl h-11 border bg-background"
-                />
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="milk-notes">Observaciones (opcional)</Label>
-                <Input
-                  id="milk-notes"
-                  type="text"
-                  placeholder="Ej: mastitis, celo, etc."
-                  value={milkForm.notes}
-                  onChange={e => setMilkForm(prev => ({ ...prev, notes: e.target.value }))}
-                  className="rounded-xl h-11 border bg-background"
-                />
-              </div>
-
-              <Button
-                type="submit"
-                disabled={savingForm}
-                className="w-full h-12 bg-amber-500 hover:bg-amber-600 text-white font-extrabold uppercase tracking-widest rounded-xl mt-2 border-0 shadow-md shadow-amber-500/10 transition-all active:scale-95"
-              >
-                {savingForm ? 'Guardando...' : 'Guardar Producción'}
-              </Button>
-            </form>
+      <GenericModal
+        isOpen={activeModal === 'milk'}
+        onOpenChange={(open) => !open && closeModal()}
+        title="Registrar Ordeño"
+        subtitle="Ingresa la producción de leche de la vaca seleccionada"
+        description="Ingresa la producción de leche de la vaca seleccionada"
+        icon={<IconMilk className="w-5 h-5 text-white" />}
+        themeColor="amber"
+        size="2xl"
+        footer={
+          <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 px-5 sm:px-6 py-3.5">
+            <Button type="button" variant="outline" onClick={closeModal} disabled={savingForm}>
+              Cancelar
+            </Button>
+            <Button
+              type="submit"
+              form="ganaderia-milk-form"
+              disabled={savingForm}
+              className="bg-amber-500 hover:bg-amber-600 text-white font-bold rounded-xl"
+            >
+              {savingForm ? 'Guardando...' : 'Guardar Producción'}
+            </Button>
           </div>
-        </DialogContent>
-      </Dialog>
+        }
+      >
+        <form id="ganaderia-milk-form" onSubmit={handleMilkingSubmit} className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          {!isOnline && (
+            <div className="sm:col-span-2 flex items-center gap-2 p-3 bg-amber-500/10 border border-amber-500/20 rounded-xl text-xs text-amber-700 font-bold">
+              <WifiOff className="h-4 w-4" /> Modo sin conexión - Se guardará localmente
+            </div>
+          )}
+
+          <div className="space-y-2 sm:col-span-2">
+            <Label htmlFor="milk-animal">¿De qué vaca estás ordeñando? *</Label>
+            <Select value={milkForm.animalId} onValueChange={(v) => setMilkForm(prev => ({ ...prev, animalId: v }))}>
+              <SelectTrigger id="milk-animal" className="rounded-xl border h-11 bg-background">
+                <SelectValue placeholder="— Selecciona la vaca —" />
+              </SelectTrigger>
+              <SelectContent className="rounded-xl">
+                {animals.filter(a => a.sex === 'Hembra').map(a => (
+                  <SelectItem key={a.id} value={a.id.toString()}>
+                    {a.record} {a.breed?.name ? `— ${a.breed.name}` : ''}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="milk-liters">¿Cuántos litros dio? *</Label>
+            <Input
+              id="milk-liters"
+              type="number"
+              inputMode="decimal"
+              step="0.1"
+              min="0.1"
+              max="80"
+              placeholder="Ej: 8.5"
+              value={milkForm.liters}
+              onChange={e => setMilkForm(prev => ({ ...prev, liters: e.target.value }))}
+              required
+              className="rounded-xl h-11 border bg-background text-sm font-bold"
+            />
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="milk-session">Turno / Sesión</Label>
+            <Select value={milkForm.session} onValueChange={(v) => setMilkForm(prev => ({ ...prev, session: v }))}>
+              <SelectTrigger id="milk-session" className="rounded-xl border h-11 bg-background">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent className="rounded-xl">
+                <SelectItem value="Mañana">🌅 Mañana (AM)</SelectItem>
+                <SelectItem value="Tarde">🌇 Tarde (PM)</SelectItem>
+                <SelectItem value="Total">📊 Total Día (Extra)</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="milk-date">Fecha del ordeño *</Label>
+            <Input
+              id="milk-date"
+              type="date"
+              max={getTodayColombia()}
+              value={milkForm.date}
+              onChange={e => setMilkForm(prev => ({ ...prev, date: e.target.value }))}
+              required
+              className="rounded-xl h-11 border bg-background"
+            />
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="milk-notes">Observaciones (opcional)</Label>
+            <Input
+              id="milk-notes"
+              type="text"
+              placeholder="Ej: mastitis, celo, etc."
+              value={milkForm.notes}
+              onChange={e => setMilkForm(prev => ({ ...prev, notes: e.target.value }))}
+              className="rounded-xl h-11 border bg-background"
+            />
+          </div>
+        </form>
+      </GenericModal>
 
       {/* ─── 2. MODAL DE TRASLADO (TRANSFER) ─── */}
-      <Dialog open={activeModal === 'transfer'} onOpenChange={(open) => !open && closeModal()}>
-        <DialogContent className="p-0 overflow-hidden rounded-2xl max-h-[90dvh]" fullWidth={false}>
-          <DialogHeader className="bg-emerald-600 px-6 py-5 text-white flex flex-row items-center gap-3 pr-14 sm:pr-16 text-left">
-            <div className="p-2 bg-white/20 rounded-xl"><IconRouteCattle className="w-6 h-6" /></div>
-            <div>
-              <DialogTitle className="text-xl font-black uppercase tracking-wider text-white">Trasladar Animal</DialogTitle>
-              <DialogDescription className="text-xs text-emerald-100">Mover un animal a un potrero o lote de destino</DialogDescription>
-            </div>
-          </DialogHeader>
-          <div className="p-6 overflow-y-auto max-h-[calc(90dvh-5rem)]">
-            <form onSubmit={handleTransferSubmit} className="space-y-4">
-              {!isOnline && (
-                <div className="flex items-center gap-2 p-3 bg-emerald-500/10 border border-emerald-500/20 rounded-xl text-xs text-emerald-700 font-bold">
-                  <WifiOff className="h-4 w-4" /> Modo sin conexión - Se guardará localmente
-                </div>
-              )}
-
-              <div className="space-y-2">
-                <Label htmlFor="tf-animal">Selecciona el animal *</Label>
-                <Select value={transferForm.animalId} onValueChange={(v) => setTransferForm(prev => ({ ...prev, animalId: v }))}>
-                  <SelectTrigger id="tf-animal" className="rounded-xl border h-11 bg-background">
-                    <SelectValue placeholder="— Selecciona el animal —" />
-                  </SelectTrigger>
-                  <SelectContent className="rounded-xl">
-                    {animals.map(a => (
-                      <SelectItem key={a.id} value={a.id.toString()}>
-                        {a.record} {a.breed?.name ? `— ${a.breed.name}` : ''}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="tf-field">Potrero / Lote de Destino *</Label>
-                <Select value={transferForm.fieldId} onValueChange={(v) => setTransferForm(prev => ({ ...prev, fieldId: v }))}>
-                  <SelectTrigger id="tf-field" className="rounded-xl border h-11 bg-background">
-                    <SelectValue placeholder="— Selecciona un potrero —" />
-                  </SelectTrigger>
-                  <SelectContent className="rounded-xl">
-                    {fields.map(f => (
-                      <SelectItem key={f.id} value={f.id.toString()}>
-                        {f.name || `Potrero ${f.id}`}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="tf-date">Fecha de traslado *</Label>
-                <Input
-                  id="tf-date"
-                  type="date"
-                  max={getTodayColombia()}
-                  value={transferForm.date}
-                  onChange={e => setTransferForm(prev => ({ ...prev, date: e.target.value }))}
-                  required
-                  className="rounded-xl h-11 border bg-background"
-                />
-              </div>
-
-              <Button
-                type="submit"
-                disabled={savingForm}
-                className="w-full h-12 bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold uppercase tracking-widest rounded-xl mt-2 border-0 shadow-md shadow-emerald-500/10 transition-all active:scale-95"
-              >
-                {savingForm ? 'Trasladando...' : 'Confirmar Traslado'}
-              </Button>
-            </form>
+      <GenericModal
+        isOpen={activeModal === 'transfer'}
+        onOpenChange={(open) => !open && closeModal()}
+        title="Trasladar Animal"
+        subtitle="Mover un animal a un potrero o lote de destino"
+        description="Mover un animal a un potrero o lote de destino"
+        icon={<IconRouteCattle className="w-5 h-5 text-white" />}
+        themeColor="emerald"
+        size="2xl"
+        footer={
+          <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 px-5 sm:px-6 py-3.5">
+            <Button type="button" variant="outline" onClick={closeModal} disabled={savingForm}>
+              Cancelar
+            </Button>
+            <Button
+              type="submit"
+              form="ganaderia-transfer-form"
+              disabled={savingForm}
+              className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl"
+            >
+              {savingForm ? 'Trasladando...' : 'Confirmar Traslado'}
+            </Button>
           </div>
-        </DialogContent>
-      </Dialog>
+        }
+      >
+        <form id="ganaderia-transfer-form" onSubmit={handleTransferSubmit} className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          {!isOnline && (
+            <div className="sm:col-span-2 flex items-center gap-2 p-3 bg-emerald-500/10 border border-emerald-500/20 rounded-xl text-xs text-emerald-700 font-bold">
+              <WifiOff className="h-4 w-4" /> Modo sin conexión - Se guardará localmente
+            </div>
+          )}
+
+          <div className="space-y-2 sm:col-span-2">
+            <Label htmlFor="tf-animal">Selecciona el animal *</Label>
+            <Select value={transferForm.animalId} onValueChange={(v) => setTransferForm(prev => ({ ...prev, animalId: v }))}>
+              <SelectTrigger id="tf-animal" className="rounded-xl border h-11 bg-background">
+                <SelectValue placeholder="— Selecciona el animal —" />
+              </SelectTrigger>
+              <SelectContent className="rounded-xl">
+                {animals.map(a => (
+                  <SelectItem key={a.id} value={a.id.toString()}>
+                    {a.record} {a.breed?.name ? `— ${a.breed.name}` : ''}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="tf-field">Potrero / Lote de Destino *</Label>
+            <Select value={transferForm.fieldId} onValueChange={(v) => setTransferForm(prev => ({ ...prev, fieldId: v }))}>
+              <SelectTrigger id="tf-field" className="rounded-xl border h-11 bg-background">
+                <SelectValue placeholder="— Selecciona un potrero —" />
+              </SelectTrigger>
+              <SelectContent className="rounded-xl">
+                {fields.map(f => (
+                  <SelectItem key={f.id} value={f.id.toString()}>
+                    {f.name || `Potrero ${f.id}`}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="tf-date">Fecha de traslado *</Label>
+            <Input
+              id="tf-date"
+              type="date"
+              max={getTodayColombia()}
+              value={transferForm.date}
+              onChange={e => setTransferForm(prev => ({ ...prev, date: e.target.value }))}
+              required
+              className="rounded-xl h-11 border bg-background"
+            />
+          </div>
+        </form>
+      </GenericModal>
 
       {/* ─── 3. MODAL DE ENFERMEDAD (DISEASE) ─── */}
-      <Dialog open={activeModal === 'disease'} onOpenChange={(open) => !open && closeModal()}>
-        <DialogContent className="p-0 overflow-hidden rounded-2xl max-h-[90dvh]" fullWidth={false}>
-          <DialogHeader className="bg-rose-600 px-6 py-5 text-white flex flex-row items-center gap-3 pr-14 sm:pr-16 text-left">
-            <div className="p-2 bg-white/20 rounded-xl"><IconHealthAlert className="w-6 h-6" /></div>
-            <div>
-              <DialogTitle className="text-xl font-black uppercase tracking-wider text-white">Reportar Enfermedad</DialogTitle>
-              <DialogDescription className="text-xs text-rose-100">Registra un diagnóstico clínico o caso de enfermedad</DialogDescription>
-            </div>
-          </DialogHeader>
-          <div className="p-6 overflow-y-auto max-h-[calc(90dvh-5rem)]">
-            <form onSubmit={handleDiseaseSubmit} className="space-y-4">
-              {!isOnline && (
-                <div className="flex items-center gap-2 p-3 bg-rose-500/10 border border-rose-500/20 rounded-xl text-xs text-rose-700 font-bold">
-                  <WifiOff className="h-4 w-4" /> Modo sin conexión - Se guardará localmente
-                </div>
-              )}
-
-              <div className="space-y-2">
-                <Label htmlFor="dis-animal">Animal afectado *</Label>
-                <Select value={diseaseForm.animalId} onValueChange={(v) => setDiseaseForm(prev => ({ ...prev, animalId: v }))}>
-                  <SelectTrigger id="dis-animal" className="rounded-xl border h-11 bg-background">
-                    <SelectValue placeholder="— Selecciona el animal —" />
-                  </SelectTrigger>
-                  <SelectContent className="rounded-xl">
-                    {animals.map(a => (
-                      <SelectItem key={a.id} value={a.id.toString()}>
-                        {a.record} {a.breed?.name ? `— ${a.breed.name}` : ''}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-
-              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-2">
-                  <Label htmlFor="dis-disease">Diagnóstico / Patología *</Label>
-                  <Select value={diseaseForm.diseaseId} onValueChange={(v) => setDiseaseForm(prev => ({ ...prev, diseaseId: v }))}>
-                    <SelectTrigger id="dis-disease" className="rounded-xl border h-11 bg-background">
-                      <SelectValue placeholder="— Selecciona —" />
-                    </SelectTrigger>
-                    <SelectContent className="rounded-xl">
-                      {diseases.map(d => (
-                        <SelectItem key={d.id} value={d.id.toString()}>
-                          {d.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-
-                <div className="space-y-2">
-                  <Label htmlFor="dis-status">Estado inicial del caso</Label>
-                  <Select value={diseaseForm.status} onValueChange={(v) => setDiseaseForm(prev => ({ ...prev, status: v }))}>
-                    <SelectTrigger id="dis-status" className="rounded-xl border h-11 bg-background">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent className="rounded-xl">
-                      <SelectItem value="Activo">🚨 Activo</SelectItem>
-                      <SelectItem value="Recuperado">✅ Recuperado</SelectItem>
-                      <SelectItem value="Crónico">⚠️ Crónico</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="dis-date">Fecha de diagnóstico *</Label>
-                <Input
-                  id="dis-date"
-                  type="date"
-                  max={getTodayColombia()}
-                  value={diseaseForm.date}
-                  onChange={e => setDiseaseForm(prev => ({ ...prev, date: e.target.value }))}
-                  required
-                  className="rounded-xl h-11 border bg-background"
-                />
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="dis-notes">Síntomas / Observación</Label>
-                <Input
-                  id="dis-notes"
-                  type="text"
-                  placeholder="Ej: fiebre, diarrea, herida en pezuña"
-                  value={diseaseForm.notes}
-                  onChange={e => setDiseaseForm(prev => ({ ...prev, notes: e.target.value }))}
-                  className="rounded-xl h-11 border bg-background"
-                />
-              </div>
-
-              <Button
-                type="submit"
-                disabled={savingForm}
-                className="w-full h-12 bg-rose-600 hover:bg-rose-700 text-white font-extrabold uppercase tracking-widest rounded-xl mt-2 border-0 shadow-md shadow-rose-500/10 transition-all active:scale-95"
-              >
-                {savingForm ? 'Registrando...' : 'Reportar Caso Clínico'}
-              </Button>
-            </form>
+      <GenericModal
+        isOpen={activeModal === 'disease'}
+        onOpenChange={(open) => !open && closeModal()}
+        title="Reportar Enfermedad"
+        subtitle="Registra un diagnóstico clínico o caso de enfermedad"
+        description="Registra un diagnóstico clínico o caso de enfermedad"
+        icon={<IconHealthAlert className="w-5 h-5 text-white" />}
+        themeColor="red"
+        size="2xl"
+        footer={
+          <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 px-5 sm:px-6 py-3.5">
+            <Button type="button" variant="outline" onClick={closeModal} disabled={savingForm}>
+              Cancelar
+            </Button>
+            <Button
+              type="submit"
+              form="ganaderia-disease-form"
+              disabled={savingForm}
+              className="bg-rose-600 hover:bg-rose-700 text-white font-bold rounded-xl"
+            >
+              {savingForm ? 'Registrando...' : 'Reportar Caso Clínico'}
+            </Button>
           </div>
-        </DialogContent>
-      </Dialog>
+        }
+      >
+        <form id="ganaderia-disease-form" onSubmit={handleDiseaseSubmit} className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          {!isOnline && (
+            <div className="sm:col-span-2 flex items-center gap-2 p-3 bg-rose-500/10 border border-rose-500/20 rounded-xl text-xs text-rose-700 font-bold">
+              <WifiOff className="h-4 w-4" /> Modo sin conexión - Se guardará localmente
+            </div>
+          )}
+
+          <div className="space-y-2 sm:col-span-2">
+            <Label htmlFor="dis-animal">Animal afectado *</Label>
+            <Select value={diseaseForm.animalId} onValueChange={(v) => setDiseaseForm(prev => ({ ...prev, animalId: v }))}>
+              <SelectTrigger id="dis-animal" className="rounded-xl border h-11 bg-background">
+                <SelectValue placeholder="— Selecciona el animal —" />
+              </SelectTrigger>
+              <SelectContent className="rounded-xl">
+                {animals.map(a => (
+                  <SelectItem key={a.id} value={a.id.toString()}>
+                    {a.record} {a.breed?.name ? `— ${a.breed.name}` : ''}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="dis-disease">Diagnóstico / Patología *</Label>
+            <Select value={diseaseForm.diseaseId} onValueChange={(v) => setDiseaseForm(prev => ({ ...prev, diseaseId: v }))}>
+              <SelectTrigger id="dis-disease" className="rounded-xl border h-11 bg-background">
+                <SelectValue placeholder="— Selecciona —" />
+              </SelectTrigger>
+              <SelectContent className="rounded-xl">
+                {diseases.map(d => (
+                  <SelectItem key={d.id} value={d.id.toString()}>
+                    {d.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="dis-status">Estado inicial del caso</Label>
+            <Select value={diseaseForm.status} onValueChange={(v) => setDiseaseForm(prev => ({ ...prev, status: v }))}>
+              <SelectTrigger id="dis-status" className="rounded-xl border h-11 bg-background">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent className="rounded-xl">
+                <SelectItem value="Activo">🚨 Activo</SelectItem>
+                <SelectItem value="Recuperado">✅ Recuperado</SelectItem>
+                <SelectItem value="Crónico">⚠️ Crónico</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="dis-date">Fecha de diagnóstico *</Label>
+            <Input
+              id="dis-date"
+              type="date"
+              max={getTodayColombia()}
+              value={diseaseForm.date}
+              onChange={e => setDiseaseForm(prev => ({ ...prev, date: e.target.value }))}
+              required
+              className="rounded-xl h-11 border bg-background"
+            />
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="dis-notes">Síntomas / Observación</Label>
+            <Input
+              id="dis-notes"
+              type="text"
+              placeholder="Ej: fiebre, diarrea, herida en pezuña"
+              value={diseaseForm.notes}
+              onChange={e => setDiseaseForm(prev => ({ ...prev, notes: e.target.value }))}
+              className="rounded-xl h-11 border bg-background"
+            />
+          </div>
+        </form>
+      </GenericModal>
 
       {/* ─── 4. MODAL DE TRATAMIENTO (TREATMENT) ─── */}
-      <Dialog open={activeModal === 'treatment'} onOpenChange={(open) => !open && closeModal()}>
-        <DialogContent className="p-0 overflow-hidden rounded-2xl max-h-[90dvh]" fullWidth={false}>
-          <DialogHeader className="bg-purple-600 px-6 py-5 text-white flex flex-row items-center gap-3 pr-14 sm:pr-16 text-left">
-            <div className="p-2 bg-white/20 rounded-xl"><IconHealthCheck className="w-6 h-6" /></div>
-            <div>
-              <DialogTitle className="text-xl font-black uppercase tracking-wider text-white">Aplicar Medicina</DialogTitle>
-              <DialogDescription className="text-xs text-purple-100">Registra la dosis de medicamento o vacuna en el animal</DialogDescription>
-            </div>
-          </DialogHeader>
-          <div className="p-6 overflow-y-auto max-h-[calc(90dvh-5rem)]">
-            <form onSubmit={handleTreatmentSubmit} className="space-y-4">
-              {!isOnline && (
-                <div className="flex items-center gap-2 p-3 bg-purple-500/10 border border-purple-500/20 rounded-xl text-xs text-purple-700 font-bold">
-                  <WifiOff className="h-4 w-4" /> Modo sin conexión - Se guardará localmente
-                </div>
-              )}
-
-              <div className="space-y-2">
-                <Label htmlFor="tx-animal">Animal de Tratamiento *</Label>
-                <Select value={treatmentForm.animalId} onValueChange={(v) => setTreatmentForm(prev => ({ ...prev, animalId: v }))}>
-                  <SelectTrigger id="tx-animal" className="rounded-xl border h-11 bg-background">
-                    <SelectValue placeholder="— Selecciona el animal —" />
-                  </SelectTrigger>
-                  <SelectContent className="rounded-xl">
-                    {animals.map(a => (
-                      <SelectItem key={a.id} value={a.id.toString()}>
-                        {a.record} {a.breed?.name ? `— ${a.breed.name}` : ''}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-
-              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-2">
-                  <Label htmlFor="tx-med">Medicamento / Vacuna *</Label>
-                  <Select value={treatmentForm.medicationId} onValueChange={(v) => setTreatmentForm(prev => ({ ...prev, medicationId: v }))}>
-                    <SelectTrigger id="tx-med" className="rounded-xl border h-11 bg-background">
-                      <SelectValue placeholder="— Selecciona —" />
-                    </SelectTrigger>
-                    <SelectContent className="rounded-xl">
-                      {medications.map(m => (
-                        <SelectItem key={m.id} value={m.id.toString()}>
-                          {m.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-
-                <div className="space-y-2">
-                  <Label htmlFor="tx-dose">Dosis Administrada *</Label>
-                  <Input
-                    id="tx-dose"
-                    type="text"
-                    placeholder="Ej: 5ml, 2 pastillas"
-                    value={treatmentForm.dose}
-                    onChange={e => setTreatmentForm(prev => ({ ...prev, dose: e.target.value }))}
-                    required
-                    className="rounded-xl h-11 border bg-background"
-                  />
-                </div>
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="tx-date">Fecha de tratamiento *</Label>
-                <Input
-                  id="tx-date"
-                  type="date"
-                  max={getTodayColombia()}
-                  value={treatmentForm.date}
-                  onChange={e => setTreatmentForm(prev => ({ ...prev, date: e.target.value }))}
-                  required
-                  className="rounded-xl h-11 border bg-background"
-                />
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="tx-desc">Motivo / Diagnóstico Rápido</Label>
-                <Input
-                  id="tx-desc"
-                  type="text"
-                  placeholder="Ej: desparasitación de rutina, mastitis, etc."
-                  value={treatmentForm.description}
-                  onChange={e => setTreatmentForm(prev => ({ ...prev, description: e.target.value }))}
-                  className="rounded-xl h-11 border bg-background"
-                />
-              </div>
-
-              <Button
-                type="submit"
-                disabled={savingForm}
-                className="w-full h-12 bg-purple-600 hover:bg-purple-700 text-white font-extrabold uppercase tracking-widest rounded-xl mt-2 border-0 shadow-md shadow-purple-500/10 transition-all active:scale-95"
-              >
-                {savingForm ? 'Guardando...' : 'Aplicar Medicina'}
-              </Button>
-            </form>
+      <GenericModal
+        isOpen={activeModal === 'treatment'}
+        onOpenChange={(open) => !open && closeModal()}
+        title="Aplicar Medicina"
+        subtitle="Registra la dosis de medicamento o vacuna en el animal"
+        description="Registra la dosis de medicamento o vacuna en el animal"
+        icon={<IconHealthCheck className="w-5 h-5 text-white" />}
+        themeColor="purple"
+        size="2xl"
+        footer={
+          <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 px-5 sm:px-6 py-3.5">
+            <Button type="button" variant="outline" onClick={closeModal} disabled={savingForm}>
+              Cancelar
+            </Button>
+            <Button
+              type="submit"
+              form="ganaderia-treatment-form"
+              disabled={savingForm}
+              className="bg-purple-600 hover:bg-purple-700 text-white font-bold rounded-xl"
+            >
+              {savingForm ? 'Guardando...' : 'Aplicar Medicina'}
+            </Button>
           </div>
-        </DialogContent>
-      </Dialog>
+        }
+      >
+        <form id="ganaderia-treatment-form" onSubmit={handleTreatmentSubmit} className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          {!isOnline && (
+            <div className="sm:col-span-2 flex items-center gap-2 p-3 bg-purple-500/10 border border-purple-500/20 rounded-xl text-xs text-purple-700 font-bold">
+              <WifiOff className="h-4 w-4" /> Modo sin conexión - Se guardará localmente
+            </div>
+          )}
+
+          <div className="space-y-2 sm:col-span-2">
+            <Label htmlFor="tx-animal">Animal de Tratamiento *</Label>
+            <Select value={treatmentForm.animalId} onValueChange={(v) => setTreatmentForm(prev => ({ ...prev, animalId: v }))}>
+              <SelectTrigger id="tx-animal" className="rounded-xl border h-11 bg-background">
+                <SelectValue placeholder="— Selecciona el animal —" />
+              </SelectTrigger>
+              <SelectContent className="rounded-xl">
+                {animals.map(a => (
+                  <SelectItem key={a.id} value={a.id.toString()}>
+                    {a.record} {a.breed?.name ? `— ${a.breed.name}` : ''}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="tx-med">Medicamento / Vacuna *</Label>
+            <Select value={treatmentForm.medicationId} onValueChange={(v) => setTreatmentForm(prev => ({ ...prev, medicationId: v }))}>
+              <SelectTrigger id="tx-med" className="rounded-xl border h-11 bg-background">
+                <SelectValue placeholder="— Selecciona —" />
+              </SelectTrigger>
+              <SelectContent className="rounded-xl">
+                {medications.map(m => (
+                  <SelectItem key={m.id} value={m.id.toString()}>
+                    {m.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="tx-dose">Dosis Administrada *</Label>
+            <Input
+              id="tx-dose"
+              type="text"
+              placeholder="Ej: 5ml, 2 pastillas"
+              value={treatmentForm.dose}
+              onChange={e => setTreatmentForm(prev => ({ ...prev, dose: e.target.value }))}
+              required
+              className="rounded-xl h-11 border bg-background"
+            />
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="tx-date">Fecha de tratamiento *</Label>
+            <Input
+              id="tx-date"
+              type="date"
+              max={getTodayColombia()}
+              value={treatmentForm.date}
+              onChange={e => setTreatmentForm(prev => ({ ...prev, date: e.target.value }))}
+              required
+              className="rounded-xl h-11 border bg-background"
+            />
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="tx-desc">Motivo / Diagnóstico Rápido</Label>
+            <Input
+              id="tx-desc"
+              type="text"
+              placeholder="Ej: desparasitación de rutina, mastitis, etc."
+              value={treatmentForm.description}
+              onChange={e => setTreatmentForm(prev => ({ ...prev, description: e.target.value }))}
+              className="rounded-xl h-11 border bg-background"
+            />
+          </div>
+        </form>
+      </GenericModal>
 
       {/* ─── 5. MODAL DE FINANZAS (FINANCE) ─── */}
       <FinanceModal

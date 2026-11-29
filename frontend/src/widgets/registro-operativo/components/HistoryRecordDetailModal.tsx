@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { CalendarDays, Database, FileText, MapPin, PawPrint } from 'lucide-react';
+import { Button } from '@/shared/ui/button';
 import { GenericModal } from '@/shared/ui/common/GenericModal';
 import type { HistoryRecord } from '../types';
 import { RECORD_KINDS } from '../record-kinds';
@@ -112,12 +113,24 @@ export function HistoryRecordDetailModal({ record, onClose }: HistoryRecordDetai
       onOpenChange={open => { if (!open) onClose(); }}
       title={<span>Detalle de {kind.label}</span>}
       subtitle="Información completa del registro guardado"
-      size="xl"
+      size="2xl"
       themeColor={THEME_BY_KIND[record.type]}
       icon={<span aria-hidden="true">{kind.emoji}</span>}
       description={`Detalle completo del registro de ${kind.label.toLowerCase()}`}
+      footer={
+        <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2 px-5 sm:px-6 py-3">
+          <Button
+            type="button"
+            variant="outline"
+            onClick={onClose}
+            className="w-full sm:w-auto min-h-10 rounded-xl font-bold"
+          >
+            Cerrar
+          </Button>
+        </div>
+      }
     >
-      <div className="space-y-4 py-2">
+      <div className="space-y-4">
         <section className="rounded-2xl border border-border/70 bg-muted/20 p-4" aria-labelledby="history-record-summary-title">
           <div className="flex items-start gap-3">
             <span className={`${kind.chip} flex h-12 w-12 shrink-0 items-center justify-center rounded-xl text-2xl`} aria-hidden="true">

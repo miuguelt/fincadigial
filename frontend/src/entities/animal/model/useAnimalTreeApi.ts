@@ -1,20 +1,39 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useEffect, useRef } from 'react';
 import { animalsService } from '@/entities/animal/api/animal.service';
-import type { AnimalTreeGraph, TreeLoadMoreOptions } from '@/entities/animal/model/tree.types';
-import { getIndexedDBCache, setIndexedDBCache } from '@/shared/api/cache/indexedDBCache';
+import {
+  DEFAULT_TREE_FIELDS,
+  type AnimalTreeGraph,
+  type TreeLoadMoreOptions,
+} from '@/entities/animal/model/tree.types';
+import {
+  getIndexedDBCache,
+  invalidateIndexedDBCacheByPrefix,
+  setIndexedDBCache,
+} from '@/shared/api/cache/indexedDBCache';
+import { getCacheScope } from '@/shared/api/cache-scope';
 import { EMPTY_GENEALOGY, genealogyFromGraph, type AnimalGenealogy } from '@/entities/animal/model/treeGenealogy';
+import {
+  buildDescendantHierarchy,
+  buildPedigreeSlots,
+  pedigreeSlotsToLevels,
+} from '@/entities/animal/model/pedigreeEngine';
 
-const DEFAULT_TTL_MS = 8 * 60 * 1000; // 8 minutos (recomendado 5–10 min)
+const DEFAULT_TTL_MS = 8 * 60 * 1000;
+const TREE_CACHE_PREFIX = 'animal_tree:';
 
 function normalizeFieldsSig(fields?: string): string {
   if (!fields) return 'all';
-  const list = fields.split(',').map(s => s.trim()).filter(Boolean).sort();
+  const list = fields.split(',').map((s) => s.trim()).filter(Boolean).sort();
   return list.join(',');
 }
 
 function cacheKey(type: 'ancestors' | 'descendants', rootId: number, maxDepth: number, fields?: string): string {
   const sig = normalizeFieldsSig(fields);
-  return `animal_tree:${type}:${rootId}:d${maxDepth}:f${sig}`;
+  return `${TREE_CACHE_PREFIX}${getCacheScope()}:${type}:${rootId}:d${maxDepth}:f${sig}`;
+}
+
+export async function invalidateAnimalTreeCache(): Promise<void> {
+  await invalidateIndexedDBCacheByPrefix(TREE_CACHE_PREFIX);
 }
 
 function dedupeEdges(edges: AnimalTreeGraph['edges']): AnimalTreeGraph['edges'] {
@@ -34,260 +53,180 @@ function mergeGraphs(a: AnimalTreeGraph, b: AnimalTreeGraph): AnimalTreeGraph {
   const nodes = { ...a.nodes, ...b.nodes };
   const edges = dedupeEdges([...(a.edges || []), ...(b.edges || [])]);
   return {
-    rootId: a.rootId,
+    rootId: b.rootId || a.rootId,
     nodes,
     edges,
     depth: Math.max(a.depth || 0, b.depth || 0),
     counts: { nodes: Object.keys(nodes).length, edges: edges.length },
     generated_at: Math.max(a.generated_at || 0, b.generated_at || 0),
-    type: a.type || b.type,
+    type: b.type || a.type,
+    summary: b.summary ?? a.summary,
+    edge_examples: b.edge_examples ?? a.edge_examples,
+    pedigree_slots: b.pedigree_slots ?? a.pedigree_slots,
+    metrics: b.metrics ?? a.metrics,
+    has_more: b.has_more,
+    truncated: b.truncated,
   };
 }
 
-// Construye niveles ascendente (padres) desde grafo plano
+/** Construye niveles ascendentes (padres/abuelos) desde grafo plano usando el motor Ahnentafel sin ciclos. */
 export function graphToAncestorLevels(graph: AnimalTreeGraph): any[][] {
   if (!graph || !graph.nodes || !graph.rootId) return [];
-
-  const levels: any[][] = [];
-  const root = graph.nodes[graph.rootId];
-  if (!root) return [];
-
-  levels.push([root]);
-  let current = [root];
-
-  // Pre-construir mapas de relaciones para mejor rendimiento
-  const parentsMap = new Map<number, any[]>();
-  const getNode = (id?: number) => (id ? graph.nodes[id] : undefined);
-
-  // Detectar orientación de aristas: padre->hijo (esperada) vs hijo->padre (invertida)
-  const edges = graph.edges || [];
-  const towardRoot = edges.filter(e => e.to === graph.rootId).length;
-  const fromRoot = edges.filter(e => e.from === graph.rootId).length;
-  const inverted = fromRoot > towardRoot; // si hay más aristas desde la raíz que hacia la raíz, asumimos invertidas
-
-  // Construir mapa de padres para cada nodo según orientación
-  for (const edge of edges) {
-    // childId es el nodo para el cual buscaremos sus padres en el mapa
-    const childId = inverted ? edge.from : edge.to;
-    const parentId = inverted ? edge.to : edge.from;
-    if (!parentsMap.has(childId)) parentsMap.set(childId, []);
-    const parent = getNode(parentId);
-    if (parent && parent.id) {
-      parentsMap.get(childId)!.push(parent);
-    }
-  }
-
-  // Si el backend reporta depth=0, usamos un fallback razonable (10)
-  const maxDepth = graph.depth && graph.depth > 0 ? graph.depth : 10;
-  for (let d = 1; d <= maxDepth; d++) {
-    const next: any[] = [];
-    const seen = new Set<number>();
-
-    for (const node of current) {
-      const nodeId = node?.id;
-      if (!nodeId) continue;
-
-      const parents = parentsMap.get(nodeId) || [];
-      for (const parent of parents) {
-        if (parent.id && !seen.has(parent.id)) {
-          seen.add(parent.id);
-          next.push(parent);
-        }
-      }
-    }
-
-    if (next.length === 0) break;
-    levels.push(next);
-    current = next;
-  }
-
-  return levels;
+  const built = buildPedigreeSlots(graph);
+  return pedigreeSlotsToLevels(built.slots);
 }
 
-// Construye niveles descendente (hijos) desde grafo plano
+/** Construye niveles descendentes (hijos/nietos) desde grafo plano con prevención de ciclos. */
 export function graphToDescendantLevels(graph: AnimalTreeGraph): any[][] {
   if (!graph || !graph.nodes || !graph.rootId) return [];
+  return buildDescendantHierarchy(graph).generations;
+}
 
-  const levels: any[][] = [];
-  const root = graph.nodes[graph.rootId];
-  if (!root) return [];
-
-  levels.push([root]);
-  let current = [root];
-
-  // Pre-construir mapas de relaciones para mejor rendimiento
-  const childrenMap = new Map<number, any[]>();
-  const getNode = (id?: number) => (id ? graph.nodes[id] : undefined);
-
-  // Detectar orientación de aristas
-  const edges = graph.edges || [];
-  const towardRoot = edges.filter(e => e.to === graph.rootId).length;
-  const fromRoot = edges.filter(e => e.from === graph.rootId).length;
-  const inverted = towardRoot > fromRoot; // si hay más aristas hacia la raíz (hijo->padre), asumimos invertidas
-
-  // Construir mapa de hijos según orientación
-  for (const edge of edges) {
-    // parentId es el nodo desde el que obtendremos sus hijos
-    const parentId = inverted ? edge.to : edge.from;
-    const childId = inverted ? edge.from : edge.to;
-    if (!childrenMap.has(parentId)) childrenMap.set(parentId, []);
-    const child = getNode(childId);
-    if (child && child.id) {
-      childrenMap.get(parentId)!.push(child);
-    }
-  }
-
-  // Si el backend reporta depth=0, usamos un fallback razonable (10)
-  const maxDepth = graph.depth && graph.depth > 0 ? graph.depth : 10;
-  for (let d = 1; d <= maxDepth; d++) {
-    const next: any[] = [];
-    const seen = new Set<number>();
-
-    for (const node of current) {
-      const nodeId = node?.id;
-      if (!nodeId) continue;
-
-      const children = childrenMap.get(nodeId) || [];
-      for (const child of children) {
-        if (child.id && !seen.has(child.id)) {
-          seen.add(child.id);
-          next.push(child);
-        }
-      }
-    }
-
-    if (next.length === 0) break;
-    levels.push(next);
-    current = next;
-  }
-
-  return levels;
+function formatTreeError(e: any, kind: 'ancestors' | 'descendants'): string {
+  const msg = String(e?.message || '');
+  if (msg.includes('401')) return 'No autorizado: inicia sesión nuevamente';
+  if (msg.includes('404')) return 'Ejemplar no encontrado o sin datos genealógicos disponibles';
+  if (msg.includes('500')) return 'Error del servidor al cargar la información genealógica';
+  return msg || (kind === 'ancestors' ? 'Error cargando árbol de antepasados' : 'Error cargando árbol de descendientes');
 }
 
 export function useAnimalTreeApi() {
   const [graph, setGraph] = useState<AnimalTreeGraph | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  // El parentesco se lee del propio árbol: una consulta aparte podía
-  // contradecir lo que el usuario está viendo.
   const [dependencyInfo, setDependencyInfo] = useState<AnimalGenealogy | null>(null);
 
-  const rememberGenealogy = useCallback((tree: AnimalTreeGraph | null) => {
-    setDependencyInfo((previous) => genealogyFromGraph(tree, previous ?? EMPTY_GENEALOGY));
+  const graphRef = useRef<AnimalTreeGraph | null>(null);
+  const requestSeqRef = useRef(0);
+
+  const commitGraph = useCallback((next: AnimalTreeGraph | null, preservePreviousGenealogy = true) => {
+    graphRef.current = next;
+    setGraph(next);
+    setDependencyInfo((previous) =>
+      genealogyFromGraph(next, preservePreviousGenealogy ? (previous ?? EMPTY_GENEALOGY) : EMPTY_GENEALOGY),
+    );
   }, []);
 
-  const fetchAncestors = useCallback(async (rootId: number, maxDepth: number = 3, fields: string = 'id,record,sex') => {
-    setLoading(true); setError(null);
-    const key = cacheKey('ancestors', rootId, maxDepth, fields);
+  // Invalidar caché en IndexedDB si hay mutaciones globales de animales
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const onResourceEvent = (e: Event) => {
+      const detail = (e as CustomEvent).detail as { resource?: string; endpoint?: string } | undefined;
+      const resource = String(detail?.resource || detail?.endpoint || '').toLowerCase();
+      if (!resource || resource.includes('animal')) {
+        void invalidateAnimalTreeCache();
+      }
+    };
+    window.addEventListener('crud:refetch', onResourceEvent);
+    window.addEventListener('server-resource-changed', onResourceEvent);
+    return () => {
+      window.removeEventListener('crud:refetch', onResourceEvent);
+      window.removeEventListener('server-resource-changed', onResourceEvent);
+    };
+  }, []);
 
-    try {
-      const cached = await getIndexedDBCache<AnimalTreeGraph>(key);
-      if (cached) {
-        setGraph(cached);
-        rememberGenealogy(cached);
+  const fetchTree = useCallback(
+    async (
+      type: 'ancestors' | 'descendants',
+      rootId: number,
+      maxDepth: number = 3,
+      fields: string = DEFAULT_TREE_FIELDS,
+      options?: { forceFresh?: boolean },
+    ): Promise<AnimalTreeGraph | null> => {
+      const reqId = ++requestSeqRef.current;
+      setLoading(true);
+      setError(null);
+      const key = cacheKey(type, rootId, maxDepth, fields);
+
+      const loadRemote = (cacheBust?: number) =>
+        type === 'ancestors'
+          ? animalsService.getAncestorTree({ animal_id: rootId, max_depth: maxDepth, fields, cache_bust: cacheBust })
+          : animalsService.getDescendantTree({ animal_id: rootId, max_depth: maxDepth, fields, cache_bust: cacheBust });
+
+      try {
+        const cached = options?.forceFresh ? null : await getIndexedDBCache<AnimalTreeGraph>(key);
+        if (cached && reqId === requestSeqRef.current) {
+          const sameRoot = graphRef.current?.rootId === rootId;
+          commitGraph(cached, sameRoot);
+          setLoading(false);
+
+          // Refresco silencioso en segundo plano sin usar closure obsoleto de graph
+          void loadRemote()
+            .then((fresh) => {
+              if (reqId !== requestSeqRef.current) return;
+              const current = graphRef.current;
+              if (!current || fresh.generated_at > (cached.generated_at || 0)) {
+                commitGraph(fresh, current?.rootId === rootId);
+                void setIndexedDBCache(key, fresh, DEFAULT_TTL_MS);
+              }
+            })
+            .catch(() => {/* mantener caché si falla el refresco */});
+          return cached;
+        }
+
+        const resp = await loadRemote(options?.forceFresh ? Date.now() : undefined);
+        if (reqId !== requestSeqRef.current) return resp;
+        const sameRoot = graphRef.current?.rootId === rootId;
+        commitGraph(resp, sameRoot);
+        await setIndexedDBCache(key, resp, DEFAULT_TTL_MS);
+        return resp;
+      } catch (e: any) {
+        if (reqId === requestSeqRef.current) {
+          console.error(`[useAnimalTreeApi] Error cargando ${type} para animal ${rootId}:`, e);
+          setError(formatTreeError(e, type));
+        }
+        return null;
+      } finally {
+        if (reqId === requestSeqRef.current) {
+          setLoading(false);
+        }
+      }
+    },
+    [commitGraph],
+  );
+
+  const fetchAncestors = useCallback(
+    (rootId: number, maxDepth: number = 3, fields: string = DEFAULT_TREE_FIELDS) =>
+      fetchTree('ancestors', rootId, maxDepth, fields),
+    [fetchTree],
+  );
+
+  const fetchDescendants = useCallback(
+    (rootId: number, maxDepth: number = 3, fields: string = DEFAULT_TREE_FIELDS) =>
+      fetchTree('descendants', rootId, maxDepth, fields),
+    [fetchTree],
+  );
+
+  const loadMore = useCallback(
+    async (
+      type: 'ancestors' | 'descendants',
+      rootId: number,
+      current: AnimalTreeGraph,
+      opts: TreeLoadMoreOptions = { increment: 2 },
+    ) => {
+      const nextDepth = Math.max(current?.depth || 0, 1) + (opts.increment || 2);
+      const fields = opts.fields || DEFAULT_TREE_FIELDS;
+      const key = cacheKey(type, rootId, nextDepth, fields);
+      setLoading(true);
+      setError(null);
+      try {
+        const fresh =
+          type === 'ancestors'
+            ? await animalsService.getAncestorTree({ animal_id: rootId, max_depth: nextDepth, fields })
+            : await animalsService.getDescendantTree({ animal_id: rootId, max_depth: nextDepth, fields });
+        const merged = mergeGraphs(current, fresh);
+        commitGraph(merged, true);
+        await setIndexedDBCache(key, merged, DEFAULT_TTL_MS);
+        return merged;
+      } catch (e: any) {
+        setError(e?.message || 'Error expandiendo profundidad del árbol');
+        return current;
+      } finally {
         setLoading(false);
-        // Refresh en background por si el backend tiene generated_at más reciente
-        void animalsService.getAncestorTree({ animal_id: rootId, max_depth: maxDepth, fields }).then(fresh => {
-          if (!graph || (fresh.generated_at > (cached.generated_at || 0))) {
-            setGraph(fresh);
-            rememberGenealogy(fresh);
-            void setIndexedDBCache(key, fresh, DEFAULT_TTL_MS);
-          }
-        }).catch(() => {/* noop */});
-        return cached;
       }
-
-      const resp = await animalsService.getAncestorTree({ animal_id: rootId, max_depth: maxDepth, fields });
-      setGraph(resp);
-      rememberGenealogy(resp);
-      await setIndexedDBCache(key, resp, DEFAULT_TTL_MS);
-      return resp;
-    } catch (e: any) {
-      console.error(`[useAnimalTreeApi] Error cargando ancestros para animal ${rootId}:`, e);
-
-      // Proporcionar mensajes de error más específicos
-      if (e?.message?.includes('401')) {
-        setError('No autorizado: inicie sesión nuevamente');
-      } else if (e?.message?.includes('404')) {
-        setError('Animal no encontrado o sin datos genealógicos disponibles');
-      } else if (e?.message?.includes('500')) {
-        setError('Error del servidor al cargar datos genealógicos');
-      } else {
-        setError(e?.message || 'Error cargando árbol de ancestros');
-      }
-      return null;
-    } finally {
-      setLoading(false);
-    }
-  }, [graph, rememberGenealogy]);
-
-  const fetchDescendants = useCallback(async (rootId: number, maxDepth: number = 3, fields: string = 'id,record,sex') => {
-    setLoading(true); setError(null);
-    const key = cacheKey('descendants', rootId, maxDepth, fields);
-
-    try {
-      const cached = await getIndexedDBCache<AnimalTreeGraph>(key);
-      if (cached) {
-        setGraph(cached);
-        rememberGenealogy(cached);
-        setLoading(false);
-        void animalsService.getDescendantTree({ animal_id: rootId, max_depth: maxDepth, fields }).then(fresh => {
-          if (!graph || (fresh.generated_at > (cached.generated_at || 0))) {
-            setGraph(fresh);
-            rememberGenealogy(fresh);
-            void setIndexedDBCache(key, fresh, DEFAULT_TTL_MS);
-          }
-        }).catch(() => {/* noop */});
-        return cached;
-      }
-
-      const resp = await animalsService.getDescendantTree({ animal_id: rootId, max_depth: maxDepth, fields });
-      setGraph(resp);
-      rememberGenealogy(resp);
-      await setIndexedDBCache(key, resp, DEFAULT_TTL_MS);
-      return resp;
-    } catch (e: any) {
-      console.error(`[useAnimalTreeApi] Error cargando descendientes para animal ${rootId}:`, e);
-
-      // Proporcionar mensajes de error más específicos
-      if (e?.message?.includes('401')) {
-        setError('No autorizado: inicie sesión nuevamente');
-      } else if (e?.message?.includes('404')) {
-        setError('Animal no encontrado o sin datos genealógicos disponibles');
-      } else if (e?.message?.includes('500')) {
-        setError('Error del servidor al cargar datos genealógicos');
-      } else {
-        setError(e?.message || 'Error cargando árbol de descendientes');
-      }
-      return null;
-    } finally {
-      setLoading(false);
-    }
-  }, [graph, rememberGenealogy]);
-
-  const loadMore = useCallback(async (
-    type: 'ancestors' | 'descendants',
-    rootId: number,
-    current: AnimalTreeGraph,
-    opts: TreeLoadMoreOptions = { increment: 2 }
-  ) => {
-    const nextDepth = (current?.depth || 0) + (opts.increment || 2);
-    const fields = opts.fields || 'id,record,sex';
-    const key = cacheKey(type, rootId, nextDepth, fields);
-    try {
-      const fresh = type === 'ancestors'
-        ? await animalsService.getAncestorTree({ animal_id: rootId, max_depth: nextDepth, fields })
-        : await animalsService.getDescendantTree({ animal_id: rootId, max_depth: nextDepth, fields });
-      const merged = mergeGraphs(current, fresh);
-      setGraph(merged);
-      rememberGenealogy(merged);
-      await setIndexedDBCache(key, merged, DEFAULT_TTL_MS);
-      return merged;
-    } catch (e: any) {
-      setError(e?.message || 'Error expandiendo profundidad del árbol');
-      return current;
-    }
-  }, [rememberGenealogy]);
+    },
+    [commitGraph],
+  );
 
   const clearError = useCallback(() => {
     setError(null);
@@ -302,5 +241,6 @@ export function useAnimalTreeApi() {
     fetchDescendants,
     loadMore,
     clearError,
+    invalidateCache: invalidateAnimalTreeCache,
   };
 }

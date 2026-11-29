@@ -272,9 +272,10 @@ const DialogContent = React.forwardRef<
     zIndex?: number
     fullWidth?: boolean
     closeButtonClassName?: string
+    hideCloseButton?: boolean
     preventCloseOnOutsideClick?: boolean
   }
->(({ className, children, overlayClassName, zIndex, fullWidth, closeButtonClassName, preventCloseOnOutsideClick, onPointerDownOutside, onInteractOutside, onCloseAutoFocus, style: propsStyle, ...props }, ref) => {
+>(({ className, children, overlayClassName, zIndex, fullWidth, closeButtonClassName, hideCloseButton = false, preventCloseOnOutsideClick, onPointerDownOutside, onInteractOutside, onCloseAutoFocus, style: propsStyle, ...props }, ref) => {
   const { depth } = React.useContext(ModalStackContext)
   const effectiveZIndex = zIndex ?? (1200 + Math.max(0, depth - 1) * 100)
   const overlayZIndex = zIndex ? zIndex - 1 : (1100 + Math.max(0, depth - 1) * 100)
@@ -307,9 +308,9 @@ const DialogContent = React.forwardRef<
           fullWidth
             ? "w-[98vw] sm:w-[96vw] max-w-[98vw] sm:max-w-[96vw]"
             : cn(
-                "w-[calc(100vw-2rem)] sm:w-auto",
-                "min-w-0 sm:min-w-[400px]",
-                "max-w-[95vw] sm:max-w-lg md:max-w-xl lg:max-w-2xl",
+                "w-[calc(100vw-2rem)] sm:w-[92vw]",
+                "min-w-0",
+                "max-w-3xl",
               ),
           "h-auto",
           "max-h-[92dvh] sm:max-h-[90dvh]",
@@ -331,27 +332,29 @@ const DialogContent = React.forwardRef<
         {...props}
       >
         {children}
-        <DialogPrimitive.Close
-          onClick={(e) => {
-            e.stopPropagation()
-            markDialogClosing()
-          }}
-          onPointerDown={(e) => {
-            e.stopPropagation()
-          }}
-          className={cn(
-            "absolute right-3 top-3 sm:right-4 sm:top-4",
-            "z-50 flex h-11 w-11 items-center justify-center rounded-full",
-            "focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
-            "disabled:pointer-events-none transition-colors backdrop-blur-sm",
-            closeButtonClassName || "bg-black/5 text-gray-500 hover:bg-black/10 hover:text-gray-700 dark:bg-white/10 dark:text-white dark:hover:bg-white/20 focus:ring-primary/50"
-          )}
-          aria-label="Cerrar diálogo"
-          title="Cerrar (Escape)"
-        >
-          <X className="h-4 w-4" />
-          <span className="sr-only">Cerrar</span>
-        </DialogPrimitive.Close>
+        {!hideCloseButton && (
+          <DialogPrimitive.Close
+            onClick={(e) => {
+              e.stopPropagation()
+              markDialogClosing()
+            }}
+            onPointerDown={(e) => {
+              e.stopPropagation()
+            }}
+            className={cn(
+              "absolute right-3 top-3 sm:right-4 sm:top-4",
+              "z-50 flex h-11 w-11 items-center justify-center rounded-full",
+              "focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
+              "disabled:pointer-events-none transition-colors backdrop-blur-sm",
+              closeButtonClassName || "bg-black/5 text-gray-500 hover:bg-black/10 hover:text-gray-700 dark:bg-white/10 dark:text-white dark:hover:bg-white/20 focus:ring-primary/50"
+            )}
+            aria-label="Cerrar diálogo"
+            title="Cerrar (Escape)"
+          >
+            <X className="h-4 w-4" />
+            <span className="sr-only">Cerrar</span>
+          </DialogPrimitive.Close>
+        )}
       </DialogPrimitive.Content>
     </DialogPortal>
   )

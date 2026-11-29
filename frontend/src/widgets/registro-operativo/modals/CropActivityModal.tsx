@@ -79,11 +79,32 @@ export function CropActivityModal({ open, onClose, initialForm, plots, onSave }:
       }}
       title="Registrar Labor"
       description="Registra una labor agrícola y sus costos asociados."
-      size="md"
+      size="2xl"
+      themeColor="emerald"
       icon={null}
-      bodyClassName="overflow-y-auto overscroll-contain p-0 focus:outline-none"
+      footer={
+        <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2 px-5 sm:px-6 py-3">
+          <Button
+            type="button"
+            variant="outline"
+            onClick={onClose}
+            disabled={saving}
+            className="w-full sm:w-auto min-h-11 rounded-xl font-bold"
+          >
+            Cancelar
+          </Button>
+          <Button
+            type="button"
+            onClick={handleSave}
+            disabled={saving}
+            className="w-full sm:w-auto min-h-11 px-6 rounded-xl text-sm sm:text-base font-bold"
+          >
+            {saving ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" /> Guardando...</> : '✅ Guardar Labor'}
+          </Button>
+        </div>
+      }
     >
-      <div className="space-y-4 p-5">
+      <div className="space-y-4">
               {!isOnline && (
                 <p className="rounded-lg border border-amber-300/60 bg-amber-50 px-3 py-2 text-xs font-medium text-amber-900 dark:border-amber-800/40 dark:bg-amber-950/30 dark:text-amber-200">
                   📶 Sin señal. La labor queda guardada en el teléfono y sube sola cuando vuelva la cobertura.
@@ -91,7 +112,7 @@ export function CropActivityModal({ open, onClose, initialForm, plots, onSave }:
               )}
               <div>
                 <p className="text-sm font-medium text-foreground mb-2">¿Qué hice?</p>
-                <div className="grid grid-cols-3 gap-2">
+                <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
                   {ACTIVITY_TYPES.map(t => (
                     <button key={t.value} type="button" aria-pressed={form.activity_type === t.value} onClick={() => setForm(f => ({ ...f, activity_type: t.value }))}
                       className={`flex flex-col items-center gap-1 p-2.5 min-h-16 rounded-xl border-2 transition-all text-xs font-semibold ${form.activity_type === t.value ? `${t.border} ${t.color}` : 'border-border bg-background text-muted-foreground'}`}>
@@ -101,21 +122,23 @@ export function CropActivityModal({ open, onClose, initialForm, plots, onSave }:
                   ))}
                 </div>
               </div>
-              <div>
-                <label htmlFor="labor-fecha" className="block text-sm font-medium text-foreground mb-1.5">📅 ¿Cuándo?</label>
-                <input id="labor-fecha" type="date" max={getTodayColombia()} value={form.activity_date} onChange={e => setForm(f => ({ ...f, activity_date: e.target.value }))}
-                  className={`w-full px-4 py-3 min-h-11 rounded-xl border border-border bg-background text-sm focus:outline-none focus:ring-2 ${RING}`} />
-              </div>
-              {plots.length > 0 && (
+              <div className={plots.length > 0 ? 'grid grid-cols-1 sm:grid-cols-2 gap-3' : ''}>
                 <div>
-                  <label htmlFor="labor-parcela" className="block text-sm font-medium text-foreground mb-1.5">🌿 ¿En qué parcela?</label>
-                  <select id="labor-parcela" value={form.crop_plot_id} onChange={e => setForm(f => ({ ...f, crop_plot_id: e.target.value }))}
-                    className={`w-full px-3 py-3 min-h-11 rounded-xl border border-border bg-background text-sm focus:outline-none focus:ring-2 ${RING}`}>
-                    <option value="">Sin parcela específica</option>
-                    {plots.map(p => <option key={p.value} value={p.value}>{p.label}</option>)}
-                  </select>
+                  <label htmlFor="labor-fecha" className="block text-sm font-medium text-foreground mb-1.5">📅 ¿Cuándo?</label>
+                  <input id="labor-fecha" type="date" max={getTodayColombia()} value={form.activity_date} onChange={e => setForm(f => ({ ...f, activity_date: e.target.value }))}
+                    className={`w-full px-4 py-3 min-h-11 rounded-xl border border-border bg-background text-sm focus:outline-none focus:ring-2 ${RING}`} />
                 </div>
-              )}
+                {plots.length > 0 && (
+                  <div>
+                    <label htmlFor="labor-parcela" className="block text-sm font-medium text-foreground mb-1.5">🌿 ¿En qué parcela?</label>
+                    <select id="labor-parcela" value={form.crop_plot_id} onChange={e => setForm(f => ({ ...f, crop_plot_id: e.target.value }))}
+                      className={`w-full px-3 py-3 min-h-11 rounded-xl border border-border bg-background text-sm focus:outline-none focus:ring-2 ${RING}`}>
+                      <option value="">Sin parcela específica</option>
+                      {plots.map(p => <option key={p.value} value={p.value}>{p.label}</option>)}
+                    </select>
+                  </div>
+                )}
+              </div>
               <div>
                 <label htmlFor="labor-descripcion" className="block text-sm font-medium text-foreground mb-1.5">¿Qué hizo exactamente?</label>
                 <textarea id="labor-descripcion" rows={2} placeholder="Ej: regué el cultivo de maíz por 2 horas..." value={form.description}
@@ -129,45 +152,42 @@ export function CropActivityModal({ open, onClose, initialForm, plots, onSave }:
               <AnimatePresence>
                 {showDetails && (
                   <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden space-y-3">
-                    <div>
-                      <label htmlFor="labor-insumo" className="block text-sm font-medium text-foreground mb-1.5">📦 Insumo utilizado</label>
-                      <input id="labor-insumo" type="text" placeholder="Ej: Urea, Herbicida, Semilla" value={form.input_name}
-                        onChange={e => setForm(f => ({ ...f, input_name: e.target.value }))}
-                        className={`w-full px-4 py-3 min-h-11 rounded-xl border border-border bg-background text-sm focus:outline-none focus:ring-2 ${RING}`} />
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div>
+                        <label htmlFor="labor-insumo" className="block text-sm font-medium text-foreground mb-1.5">📦 Insumo utilizado</label>
+                        <input id="labor-insumo" type="text" placeholder="Ej: Urea, Herbicida, Semilla" value={form.input_name}
+                          onChange={e => setForm(f => ({ ...f, input_name: e.target.value }))}
+                          className={`w-full px-4 py-3 min-h-11 rounded-xl border border-border bg-background text-sm focus:outline-none focus:ring-2 ${RING}`} />
+                      </div>
+                      <div>
+                        <label htmlFor="labor-costo" className="block text-sm font-medium text-foreground mb-1.5">💰 Costo</label>
+                        <input id="labor-costo" type="number" inputMode="numeric" min="0" step="100" placeholder="0" value={form.cost}
+                          onChange={e => setForm(f => ({ ...f, cost: e.target.value }))}
+                          className={`w-full px-4 py-3 min-h-11 rounded-xl border border-border bg-background text-sm tabular-nums focus:outline-none focus:ring-2 ${RING}`} />
+                        {Number(form.cost) > 0 && (
+                          <p className="mt-1.5 text-sm font-semibold text-foreground tabular-nums" aria-live="polite">
+                            {formatCurrencyColombia(Number(form.cost))}
+                          </p>
+                        )}
+                      </div>
                     </div>
-                    <div className="flex gap-3">
-                      <div className="flex-1">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div>
                         <label htmlFor="labor-cantidad" className="block text-sm font-medium text-foreground mb-1.5">Cantidad</label>
                         <input id="labor-cantidad" type="number" inputMode="decimal" min="0" step="0.01" placeholder="0" value={form.quantity}
                           onChange={e => setForm(f => ({ ...f, quantity: e.target.value }))}
                           className={`w-full px-4 py-3 min-h-11 rounded-xl border border-border bg-background text-sm focus:outline-none focus:ring-2 ${RING}`} />
                       </div>
-                      <div className="flex-1">
+                      <div>
                         <label htmlFor="labor-unidad" className="block text-sm font-medium text-foreground mb-1.5">Unidad</label>
                         <input id="labor-unidad" type="text" placeholder="kg, litros, bultos" value={form.unit}
                           onChange={e => setForm(f => ({ ...f, unit: e.target.value }))}
                           className={`w-full px-4 py-3 min-h-11 rounded-xl border border-border bg-background text-sm focus:outline-none focus:ring-2 ${RING}`} />
                       </div>
                     </div>
-                    <div>
-                      <label htmlFor="labor-costo" className="block text-sm font-medium text-foreground mb-1.5">💰 Costo</label>
-                      <input id="labor-costo" type="number" inputMode="numeric" min="0" step="100" placeholder="0" value={form.cost}
-                        onChange={e => setForm(f => ({ ...f, cost: e.target.value }))}
-                        className={`w-full px-4 py-3 min-h-11 rounded-xl border border-border bg-background text-sm tabular-nums focus:outline-none focus:ring-2 ${RING}`} />
-                      {Number(form.cost) > 0 && (
-                        <p className="mt-1.5 text-sm font-semibold text-foreground tabular-nums" aria-live="polite">
-                          {formatCurrencyColombia(Number(form.cost))}
-                        </p>
-                      )}
-                    </div>
                   </motion.div>
                 )}
               </AnimatePresence>
-      </div>
-      <div className="border-t border-border/70 px-5 pb-5 pt-1">
-        <Button type="button" onClick={handleSave} disabled={saving} className="w-full h-12 text-base">
-          {saving ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" /> Guardando...</> : '✅ Guardar Labor'}
-        </Button>
       </div>
     </GenericModal>
   );

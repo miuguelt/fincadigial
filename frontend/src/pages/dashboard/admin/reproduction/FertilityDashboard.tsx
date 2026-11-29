@@ -27,7 +27,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/sha
 import { Button } from '@/shared/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/shared/ui/select';
 import { Badge } from '@/shared/ui/badge';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogTrigger } from '@/shared/ui/dialog';
+import { GenericModal } from '@/shared/ui/common/GenericModal';
 import { useRoleNavigation } from '@/features/auth/model/useRoleNavigation';
 import { reproductionService } from '@/entities/reproduction/api/reproduction.service';
 import type { HerdKpis, KpiStatus, RiskEntry, RiskListKey } from '@/entities/reproduction/model/herdKpis.types';
@@ -457,7 +457,37 @@ export default function FertilityDashboard({
         />
       </section>
 
-      {!isEmbedded && <Dialog open={isCalvingModalOpen} onOpenChange={setIsCalvingModalOpen}><DialogTrigger asChild><Button className="fixed bottom-5 right-5 z-20 h-12 gap-2 rounded-full bg-emerald-600 px-4 font-bold text-white shadow-lg shadow-emerald-600/25 hover:bg-emerald-700 sm:static sm:h-10 sm:rounded-lg sm:px-3"><Plus className="h-4 w-4" /><span className="hidden sm:inline">Registrar parto asistido</span><span className="sm:hidden">Parto</span></Button></DialogTrigger><DialogContent className="max-h-[90vh] max-w-4xl overflow-y-auto rounded-2xl p-0 border border-border shadow-2xl"><DialogHeader className="border-b bg-gradient-to-r from-emerald-600 to-teal-600 p-5 pr-12 text-white"><DialogTitle className="flex items-center gap-2 text-lg"><Heart className="h-5 w-5" /> Registrar parto asistido & cría</DialogTitle><DialogDescription className="text-xs text-emerald-100/90 font-medium mt-0.5">Protocolo veterinario post-parto, atención del neonato y alta en inventario</DialogDescription></DialogHeader><div className="p-4 sm:p-6"><AssistedCalvingForm onComplete={() => { setIsCalvingModalOpen(false); void loadDashboard(); }} onCancel={() => setIsCalvingModalOpen(false)} /></div></DialogContent></Dialog>}
+      {!isEmbedded && (
+        <>
+          <Button
+            type="button"
+            onClick={() => setIsCalvingModalOpen(true)}
+            className="fixed bottom-5 right-5 z-20 h-12 gap-2 rounded-full bg-emerald-600 px-4 font-bold text-white shadow-lg shadow-emerald-600/25 hover:bg-emerald-700 sm:static sm:h-10 sm:rounded-lg sm:px-3"
+          >
+            <Plus className="h-4 w-4" />
+            <span className="hidden sm:inline">Registrar parto asistido</span>
+            <span className="sm:hidden">Parto</span>
+          </Button>
+          <GenericModal
+            isOpen={isCalvingModalOpen}
+            onOpenChange={setIsCalvingModalOpen}
+            size="4xl"
+            themeColor="emerald"
+            icon={<Heart className="h-4 w-4 text-white" />}
+            title="Registrar parto asistido & cría"
+            subtitle="Protocolo veterinario post-parto, atención del neonato y alta en inventario"
+            description="Registro de parto asistido y cría"
+          >
+            <AssistedCalvingForm
+              onComplete={() => {
+                setIsCalvingModalOpen(false);
+                void loadDashboard();
+              }}
+              onCancel={() => setIsCalvingModalOpen(false)}
+            />
+          </GenericModal>
+        </>
+      )}
       {selectedAnimalId ? <AnimalDetailModal isOpen={Boolean(selectedAnimalId)} onOpenChange={(open) => { if (!open) setSelectedAnimalId(null); }} animalId={selectedAnimalId} /> : null}
     </div>
   );

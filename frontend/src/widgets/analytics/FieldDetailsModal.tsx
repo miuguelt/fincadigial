@@ -168,14 +168,15 @@ export const FieldDetailsModal: React.FC<FieldDetailsModalProps> = ({
 
   const { data: fetchedField, isLoading: fieldLoading, isError: fieldError, refetch } = useQuery({
     queryKey: ['field-details-field', resolvedId],
-    enabled: isOpen && !!resolvedId && !propField,
+    enabled: isOpen && !!resolvedId,
+    initialData: propField || undefined,
     queryFn: async () => {
       const data = await fieldService.getById(String(resolvedId));
       return data as FieldResponse;
     },
   });
 
-  const field = propField || fetchedField || null;
+  const field = fetchedField || propField || null;
 
   const currentField = useMemo(() => {
     if (!field) return null;
@@ -200,27 +201,40 @@ export const FieldDetailsModal: React.FC<FieldDetailsModalProps> = ({
     queryFn: async () => {
       if (!f?.id) return [];
 
-      // 1. Intentar obtener del cache offline local (Modo Campo / FieldReadyService)
-      // Esto proporciona una velocidad de carga instantánea tanto offline como online.
-      try {
-        const cachedAnimals = await FieldReadyService.getAnimals();
-        if (cachedAnimals && cachedAnimals.length > 0) {
-          const matched = cachedAnimals.filter((animal: any) => animalMatchesField(animal, f.id));
-          if (matched.length > 0) {
-            console.log(`[FieldDetailsModal] Cargando ${matched.length} animales desde cache offline para potrero ${f.id}`);
-            return matched as AnimalResponse[];
+      // 1. Si está offline, intentar obtener del cache offline local (Modo Campo / FieldReadyService)
+      if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+        try {
+          const cachedAnimals = await FieldReadyService.getAnimals();
+          if (cachedAnimals && cachedAnimals.length > 0) {
+            const matched = cachedAnimals.filter((animal: any) => animalMatchesField(animal, f.id));
+            if (matched.length > 0) {
+              console.log(`[FieldDetailsModal] Cargando ${matched.length} animales desde cache offline para potrero ${f.id}`);
+              return matched as AnimalResponse[];
+            }
           }
+        } catch (err) {
+          console.warn('[FieldDetailsModal] Error leyendo cache de FieldReadyService:', err);
         }
-      } catch (err) {
-        console.warn('[FieldDetailsModal] Error leyendo cache de FieldReadyService:', err);
       }
 
-      // 2. Si no está precargado en Modo Campo, llamar al endpoint específico del potrero
+      // 2. Online: llamar al endpoint específico del potrero; si falla la red, usar FieldReadyService como fallback
       try {
         const fieldAnimals = await fieldService.getAnimalsByField(f.id);
         if (Array.isArray(fieldAnimals)) return fieldAnimals as AnimalResponse[];
       } catch (error) {
         console.warn('[FieldDetailsModal] No se pudo cargar animales por endpoint de potrero, intentando fallback:', error);
+        try {
+          const cachedAnimals = await FieldReadyService.getAnimals();
+          if (cachedAnimals && cachedAnimals.length > 0) {
+            const matched = cachedAnimals.filter((animal: any) => animalMatchesField(animal, f.id));
+            if (matched.length > 0) {
+              console.log(`[FieldDetailsModal] Fallback offline: ${matched.length} animales para potrero ${f.id}`);
+              return matched as AnimalResponse[];
+            }
+          }
+        } catch (cacheErr) {
+          console.warn('[FieldDetailsModal] Error leyendo cache de FieldReadyService en fallback:', cacheErr);
+        }
       }
 
       // 3. Fallback final: obtener animales paginados de animalService (que usa IndexedDB de BaseService con 60 días de gracia)
@@ -422,9 +436,9 @@ export const FieldDetailsModal: React.FC<FieldDetailsModalProps> = ({
         </div>
       }
       footer={
-        <div className="flex flex-col gap-2 border-t border-border bg-muted/30 px-4 py-3 sm:flex-row sm:justify-end sm:px-5">
-          <Button variant="outline" onClick={onClose}>Cerrar</Button>
-          <Button className="gap-2" onClick={() => {
+        <div className="flex flex-col-reverse gap-2 px-5 py-3 sm:flex-row sm:justify-end sm:px-6">
+          <Button variant="outline" onClick={onClose} className="w-full sm:w-auto rounded-xl">Cerrar</Button>
+          <Button className="w-full sm:w-auto gap-2 rounded-xl" onClick={() => {
             if (onEdit) onEdit(f);
             else navigate(`/admin/fields?edit=${f.id}`);
           }}>
@@ -435,63 +449,63 @@ export const FieldDetailsModal: React.FC<FieldDetailsModalProps> = ({
       }
     >
       {activeTab === 'overview' && (
-        <div className="space-y-5">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="space-y-3.5">
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <p className="text-xs font-bold uppercase tracking-wide text-muted-foreground">Estado actual</p>
-              <h3 className="mt-1 text-xl font-bold text-foreground">{f.name || `Potrero #${f.id}`}</h3>
+              <p className="text-[11px] font-bold uppercase tracking-wide text-muted-foreground">Estado actual</p>
+              <h3 className="mt-0.5 text-lg font-bold text-foreground">{f.name || `Potrero #${f.id}`}</h3>
             </div>
-            <span className={cn('inline-flex w-fit items-center rounded-full border px-4 py-2 text-sm font-bold', tone.badge)}>
+            <span className={cn('inline-flex w-fit shrink-0 whitespace-nowrap items-center rounded-full border px-3.5 py-1.5 text-xs sm:text-sm font-bold', tone.badge)}>
               {f.state || tone.label}
             </span>
           </div>
 
-          <section className="rounded-xl border border-border bg-muted/40 p-4 sm:p-5">
-            <div className="mb-4 flex items-center justify-between gap-3">
-              <p className="text-sm font-bold uppercase tracking-wide text-muted-foreground">Ocupación del potrero</p>
-              <span className={cn('text-sm font-bold', tone.text)}>{tone.label}</span>
+          <section className="rounded-xl border border-border bg-muted/40 p-3.5 sm:p-4">
+            <div className="mb-2.5 flex items-center justify-between gap-3">
+              <p className="text-xs font-bold uppercase tracking-wide text-muted-foreground">Ocupación del potrero</p>
+              <span className={cn('text-xs sm:text-sm font-bold shrink-0 whitespace-nowrap', tone.text)}>{tone.label}</span>
             </div>
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
               {metricCards.map((metric) => (
-                <div key={metric.label} className="rounded-lg border border-border/60 bg-background/70 p-3 text-center">
+                <div key={metric.label} className="rounded-lg border border-border/60 bg-background/70 p-2.5 text-center">
                   <p className="text-xs font-medium text-muted-foreground">{metric.label}</p>
-                  <p className="mt-1 text-2xl font-black text-foreground">{metric.value}</p>
+                  <p className="mt-0.5 text-xl font-black text-foreground">{metric.value}</p>
                 </div>
               ))}
             </div>
-            <div className={cn('mt-4 h-4 overflow-hidden rounded-full', tone.track)}>
+            <div className={cn('mt-3 h-3.5 overflow-hidden rounded-full', tone.track)}>
               <div className={cn('flex h-full items-center justify-end rounded-full pr-2 transition-all', tone.bar)} style={{ width: `${progressRate}%` }}>
                 {progressRate > 12 && <span className="text-[11px] font-black text-white">{occupationRate.toFixed(0)}%</span>}
               </div>
             </div>
             {occupationRate > 100 && (
-              <div className="mt-4 flex gap-3 rounded-lg border border-destructive/20 bg-destructive/10 p-3 text-sm text-destructive">
+              <div className="mt-3 flex gap-3 rounded-lg border border-destructive/20 bg-destructive/10 p-2.5 text-xs sm:text-sm text-destructive">
                 <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
                 <span>Se recomienda redistribuir {Math.abs(available)} animales a otros potreros.</span>
               </div>
             )}
           </section>
 
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
             {summaryCards.map(({ label, value, icon: Icon }) => (
-              <div key={label} className="rounded-xl border border-border bg-card p-4 shadow-sm">
-                <div className="mb-2 flex items-center gap-2 text-sm font-bold text-muted-foreground">
-                  <Icon className="h-4 w-4 text-emerald-600" />
+              <div key={label} className="rounded-xl border border-border bg-card p-3 shadow-sm">
+                <div className="mb-1 flex items-center gap-1.5 text-xs font-bold text-muted-foreground">
+                  <Icon className="h-3.5 w-3.5 text-emerald-600 shrink-0" />
                   {label}
                 </div>
-                <p className="text-lg font-bold text-foreground">{value}</p>
+                <p className="text-sm sm:text-base font-bold text-foreground break-words">{value}</p>
               </div>
             ))}
           </div>
 
-          <section className="rounded-xl border border-border bg-card p-4 shadow-sm">
-            <h3 className="mb-4 flex items-center gap-2 text-lg font-bold text-foreground">
-              <TrendingUp className="h-5 w-5" />
+          <section className="rounded-xl border border-border bg-card p-3.5 shadow-sm">
+            <h3 className="mb-2.5 flex items-center gap-2 text-base font-bold text-foreground">
+              <TrendingUp className="h-4 w-4" />
               Métricas de densidad
             </h3>
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
               <div>
-                <p className="text-2xl font-black text-foreground">
+                <p className="text-xl font-black text-foreground">
                   {effectiveCapacity > 0 && area > 0 ? (area / effectiveCapacity).toFixed(2) : 'N/A'}
                 </p>
                 <p className="text-xs text-muted-foreground">
@@ -499,11 +513,11 @@ export const FieldDetailsModal: React.FC<FieldDetailsModalProps> = ({
                 </p>
               </div>
               <div>
-                <p className="text-2xl font-black text-foreground">{occupied > 0 && area > 0 ? (area / occupied).toFixed(2) : 'N/A'}</p>
+                <p className="text-xl font-black text-foreground">{occupied > 0 && area > 0 ? (area / occupied).toFixed(2) : 'N/A'}</p>
                 <p className="text-xs text-muted-foreground">ha / animal actual</p>
               </div>
               <div>
-                <p className="text-2xl font-black text-foreground">{area > 0 ? (occupied / area).toFixed(2) : 'N/A'}</p>
+                <p className="text-xl font-black text-foreground">{area > 0 ? (occupied / area).toFixed(2) : 'N/A'}</p>
                 <p className="text-xs text-muted-foreground">animales / ha</p>
               </div>
             </div>
@@ -530,9 +544,9 @@ export const FieldDetailsModal: React.FC<FieldDetailsModalProps> = ({
               No hay animales registrados en este potrero.
             </div>
           ) : (
-            <div className="grid auto-cols-[minmax(260px,1fr)] grid-flow-col gap-4 overflow-x-auto pb-4 snap-x snap-mandatory md:auto-cols-auto md:grid-flow-row md:grid-cols-2 xl:grid-cols-3 md:overflow-visible">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
               {animals.map((animal: any) => (
-                <div key={animal.id} className="snap-center">
+                <div key={animal.id}>
                   <AnimalCard
                     animal={animal}
                     breedLabel={getBreedLabel(animal)}

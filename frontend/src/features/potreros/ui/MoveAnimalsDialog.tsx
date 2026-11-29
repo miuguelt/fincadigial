@@ -77,10 +77,11 @@ export function MoveAnimalsDialog({
       title="¿A qué potrero los llevas?"
       subtitle={`${count} ${count === 1 ? 'animal seleccionado' : 'animales seleccionados'}`}
       description="Elige el potrero de destino para el ganado seleccionado"
-      size="lg"
+      size="2xl"
+      themeColor="emerald"
       footer={(
-        <div className="flex flex-col gap-2 border-t border-border bg-muted/30 px-4 py-3 sm:flex-row sm:justify-end">
-          <Button variant="outline" size="lg" onClick={handleClose} className="min-h-12 sm:min-w-32">
+        <div className="flex flex-col-reverse gap-2 px-5 sm:px-6 py-3 sm:flex-row sm:justify-end">
+          <Button variant="outline" size="lg" onClick={handleClose} className="min-h-11 w-full sm:w-auto sm:min-w-32 rounded-xl">
             Cancelar
           </Button>
           <Button
@@ -88,7 +89,7 @@ export function MoveAnimalsDialog({
             onClick={confirm}
             loading={saving}
             disabled={selected == null || saving}
-            className="min-h-12 sm:min-w-48"
+            className="min-h-11 w-full sm:w-auto sm:min-w-48 rounded-xl"
           >
             <ArrowRight className="mr-2 h-5 w-5" />
             Mover {count} {count === 1 ? 'animal' : 'animales'}
@@ -104,13 +105,13 @@ export function MoveAnimalsDialog({
               value={query}
               onChange={(event) => setQuery(event.target.value)}
               placeholder="Buscar potrero por nombre"
-              className="h-12 pl-11 text-base"
+              className="h-11 pl-11 text-base sm:text-sm rounded-xl"
               aria-label="Buscar potrero de destino"
             />
           </div>
         )}
 
-        <div className="space-y-2">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
           {options.map(({ field, current, capacity, free, overflow }) => {
             const isSelected = selected === field.id;
             const rest = REST_LABEL(field);
@@ -164,7 +165,7 @@ export function MoveAnimalsDialog({
           })}
 
           {options.length === 0 && (
-            <p className="rounded-xl border border-dashed border-border p-4 text-center text-sm text-muted-foreground">
+            <p className="sm:col-span-2 rounded-xl border border-dashed border-border p-4 text-center text-sm text-muted-foreground">
               No hay otros potreros disponibles con ese nombre.
             </p>
           )}
@@ -174,7 +175,7 @@ export function MoveAnimalsDialog({
             onClick={() => setSelected('none')}
             aria-pressed={selected === 'none'}
             className={cn(
-              'flex min-h-16 w-full items-center gap-3 rounded-xl border-2 p-3 text-left transition-colors',
+              'sm:col-span-2 flex min-h-16 w-full items-center gap-3 rounded-xl border-2 p-3 text-left transition-colors',
               'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2',
               selected === 'none' ? 'border-primary bg-primary/10' : 'border-border bg-card hover:bg-muted/50',
             )}

@@ -4,12 +4,12 @@ import {
   Weight,
   Stethoscope,
   Heart,
-  X,
   ChevronRight,
   ClipboardCheck,
   Zap,
   RefreshCw
 } from 'lucide-react';
+import { GenericModal } from '@/shared/ui/common/GenericModal';
 import { Button } from '@/shared/ui/button';
 import { Input } from '@/shared/ui/input';
 import { Label } from '@/shared/ui/label';
@@ -19,7 +19,7 @@ import { controlService } from '@/entities/control/api/control.service';
 import { treatmentsService } from '@/entities/treatment/api/treatments.service';
 import { reproductionService } from '@/entities/reproduction/api/reproduction.service';
 import { useAnimals } from '@/entities/animal/model/useAnimals';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion } from 'framer-motion';
 import { cn } from '@/shared/ui/cn.ts';
 import { getTodayColombia } from '@/shared/utils/dateUtils';
 import { emitDataRefresh } from '@/shared/utils/dataRefresh';
@@ -161,178 +161,138 @@ export default function QuickActionCards() {
         </motion.button>
       ))}
 
-      <AnimatePresence>
-        {activeModal && (
-          <div className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center p-0 sm:p-6">
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
+      <GenericModal
+        isOpen={Boolean(activeModal)}
+        onOpenChange={(open) => !open && closeModal()}
+        title={actions.find(a => a.id === activeModal)?.title ?? 'Acción rápida'}
+        subtitle={actions.find(a => a.id === activeModal)?.subtitle ?? 'Acción Rápida de Campo'}
+        description="Registro rápido de actividad en campo"
+        icon={actions.find(a => a.id === activeModal)?.icon}
+        themeColor="emerald"
+        size="xl"
+        footer={
+          <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 px-5 sm:px-6 py-3.5">
+            <Button
+              type="button"
+              variant="outline"
+              className="h-10 rounded-xl font-semibold text-sm"
               onClick={closeModal}
-              className="absolute inset-0 bg-black/60 backdrop-blur-md"
-            />
-
-            <motion.div
-              initial={{ y: '100%', scale: 1 }}
-              animate={{ y: 0, scale: 1 }}
-              exit={{ y: '100%', scale: 1 }}
-              transition={{ type: 'spring', damping: 25, stiffness: 200 }}
-              className="relative bg-card/95 backdrop-blur-2xl w-full max-w-md rounded-t-[3rem] sm:rounded-[3rem] shadow-2xl border-t sm:border border-white/10 overflow-hidden"
             >
-              {/* Modal Header */}
-              <div className="relative p-8 border-b border-white/5 bg-gradient-to-b from-primary/5 to-transparent">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-4">
-                    <div className={cn(
-                      "h-12 w-12 rounded-lg flex items-center justify-center text-white shadow-lg",
-                      actions.find(a => a.id === activeModal)?.color
-                    )}>
-                      {actions.find(a => a.id === activeModal)?.icon}
-                    </div>
-                    <div>
-                      <h3 className="text-2xl font-black tracking-tighter">
-                        {actions.find(a => a.id === activeModal)?.title}
-                      </h3>
-                      <p className="text-[11px] font-bold uppercase tracking-widest opacity-50">Acción Rápida de Campo</p>
-                    </div>
-                  </div>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    onClick={closeModal}
-                    className="rounded-full bg-card/5 hover:bg-card/10"
-                  >
-                    <X className="h-6 w-6" />
-                  </Button>
-                </div>
-              </div>
-
-              {/* Modal Body */}
-              <form onSubmit={handleSubmit} className="p-8 space-y-6">
-                <div className="space-y-2">
-                  <Label className="text-[11px] font-black uppercase tracking-[0.2em] ml-1">Animal</Label>
-                  <div className="relative">
-                    <select
-                      id="animal_id"
-                      className="w-full h-10 rounded-lg border border-white/10 bg-background/50 backdrop-blur-sm px-4 py-2 text-sm font-bold appearance-none focus:ring-2 focus:ring-primary/20 transition-all outline-none"
-                      value={formData.animal_id || ''}
-                      onChange={(e) => setFormData({ ...formData, animal_id: e.target.value })}
-                      required
-                    >
-                      <option value="">Buscar en el ganado...</option>
-                      {animals?.map((a: any) => (
-                        <option key={a.id} value={a.id}>{a.record} - {a.alias || ''}</option>
-                      ))}
-                    </select>
-                    <div className="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none opacity-50">
-                      <ChevronRight className="h-5 w-5 rotate-90" />
-                    </div>
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <Label className="text-[11px] font-black uppercase tracking-[0.2em] ml-1">Fecha</Label>
-                    <Input
-                      id="date"
-                      type="date"
-                      className="h-10 rounded-lg border border-white/10 bg-background/50 font-bold"
-                      value={formData.date || ''}
-                      onChange={(e) => setFormData({ ...formData, date: e.target.value })}
-                      required
-                    />
-                  </div>
-
-                  {activeModal === 'milk' && (
-                    <div className="space-y-2">
-                      <Label className="text-[11px] font-black uppercase tracking-[0.2em] ml-1">Sesión</Label>
-                      <select
-                        id="session"
-                        className="w-full h-10 rounded-lg border border-white/10 bg-background/50 px-4 font-bold outline-none"
-                        value={formData.session || 'AM'}
-                        onChange={(e) => setFormData({ ...formData, session: e.target.value })}
-                      >
-                        <option value="AM">Mañana</option>
-                        <option value="PM">Tarde</option>
-                      </select>
-                    </div>
-                  )}
-                </div>
-
-                {activeModal === 'milk' && (
-                  <div className="space-y-2">
-                    <Label className="text-[11px] font-black uppercase tracking-[0.2em] ml-1 text-info">Volumen (Litros)</Label>
-                    <div className="relative">
-                      <Input
-                        id="liters"
-                        type="number"
-                        step="0.1"
-                        className="h-10 rounded-lg border border-info/20 bg-info/5 text-xl font-black text-center"
-                        placeholder="0.0"
-                        value={formData.liters || ''}
-                        onChange={(e) => setFormData({ ...formData, liters: e.target.value })}
-                        required
-                      />
-                      <Zap className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-info/50" />
-                    </div>
-                  </div>
-                )}
-
-                {activeModal === 'weight' && (
-                  <div className="space-y-2">
-                    <Label className="text-[11px] font-black uppercase tracking-[0.2em] ml-1 text-orange-500">Masa Corporal (Kg)</Label>
-                    <Input
-                      id="weight"
-                      type="number"
-                      className="h-10 rounded-lg border border-orange-500/20 bg-orange-500/5 text-xl font-black text-center"
-                      placeholder="0"
-                      value={formData.weight || ''}
-                      onChange={(e) => setFormData({ ...formData, weight: e.target.value })}
-                      required
-                    />
-                  </div>
-                )}
-
-                <div className="space-y-2">
-                  <Label className="text-[11px] font-black uppercase tracking-[0.2em] ml-1">Notas del Operario</Label>
-                  <textarea
-                    id="notes"
-                    placeholder="Escribe observaciones adicionales..."
-                    className="w-full min-h-[100px] rounded-lg border border-white/10 bg-background/50 backdrop-blur-sm px-4 py-3 text-sm font-medium focus:ring-2 focus:ring-primary/20 transition-all outline-none resize-none"
-                    value={formData.notes || ''}
-                    onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
-                  />
-                </div>
-
-                <div className="pt-4 flex gap-4">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    className="flex-1 h-10 rounded-xl font-semibold text-sm border-white/10"
-                    onClick={closeModal}
-                  >
-                    Descartar
-                  </Button>
-                  <Button
-                    type="submit"
-                    className="flex-1 h-10 rounded-xl font-semibold text-sm bg-primary shadow-xl shadow-primary/20"
-                    disabled={loading}
-                  >
-                    {loading ? (
-                      <RefreshCw className="h-4 w-4 animate-spin" />
-                    ) : (
-                      <>
-                        <ClipboardCheck className="h-4 w-4 mr-2" />
-                        Guardar
-                      </>
-                    )}
-                  </Button>
-                </div>
-              </form>
-            </motion.div>
+              Descartar
+            </Button>
+            <Button
+              type="submit"
+              form="quick-action-form"
+              className="h-10 rounded-xl font-semibold text-sm bg-primary shadow-md shadow-primary/20"
+              disabled={loading}
+            >
+              {loading ? (
+                <RefreshCw className="h-4 w-4 animate-spin" />
+              ) : (
+                <>
+                  <ClipboardCheck className="h-4 w-4 mr-2" />
+                  Guardar
+                </>
+              )}
+            </Button>
           </div>
-        )}
-      </AnimatePresence>
+        }
+      >
+        <form id="quick-action-form" onSubmit={handleSubmit} className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="space-y-2 sm:col-span-2">
+            <Label htmlFor="animal_id" className="text-xs font-bold uppercase tracking-wider">Animal *</Label>
+            <div className="relative">
+              <select
+                id="animal_id"
+                className="w-full h-10 rounded-lg border border-input bg-background px-4 py-2 text-sm font-medium appearance-none focus:ring-2 focus:ring-primary/20 transition-all outline-none"
+                value={formData.animal_id || ''}
+                onChange={(e) => setFormData({ ...formData, animal_id: e.target.value })}
+                required
+              >
+                <option value="">Buscar en el ganado...</option>
+                {animals?.map((a: any) => (
+                  <option key={a.id} value={a.id}>{a.record} - {a.alias || ''}</option>
+                ))}
+              </select>
+              <div className="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none opacity-50">
+                <ChevronRight className="h-5 w-5 rotate-90" />
+              </div>
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="date" className="text-xs font-bold uppercase tracking-wider">Fecha *</Label>
+            <Input
+              id="date"
+              type="date"
+              className="h-10 rounded-lg"
+              value={formData.date || ''}
+              onChange={(e) => setFormData({ ...formData, date: e.target.value })}
+              required
+            />
+          </div>
+
+          {activeModal === 'milk' && (
+            <div className="space-y-2">
+              <Label htmlFor="session" className="text-xs font-bold uppercase tracking-wider">Sesión</Label>
+              <select
+                id="session"
+                className="w-full h-10 rounded-lg border border-input bg-background px-4 text-sm font-medium outline-none"
+                value={formData.session || 'AM'}
+                onChange={(e) => setFormData({ ...formData, session: e.target.value })}
+              >
+                <option value="AM">Mañana</option>
+                <option value="PM">Tarde</option>
+              </select>
+            </div>
+          )}
+
+          {activeModal === 'milk' && (
+            <div className="space-y-2 sm:col-span-2">
+              <Label htmlFor="liters" className="text-xs font-bold uppercase tracking-wider text-info">Volumen (Litros) *</Label>
+              <div className="relative">
+                <Input
+                  id="liters"
+                  type="number"
+                  step="0.1"
+                  className="h-10 rounded-lg border-info/30 bg-info/5 text-lg font-black text-center"
+                  placeholder="0.0"
+                  value={formData.liters || ''}
+                  onChange={(e) => setFormData({ ...formData, liters: e.target.value })}
+                  required
+                />
+                <Zap className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-info/50" />
+              </div>
+            </div>
+          )}
+
+          {activeModal === 'weight' && (
+            <div className="space-y-2">
+              <Label htmlFor="weight" className="text-xs font-bold uppercase tracking-wider text-orange-500">Masa Corporal (Kg) *</Label>
+              <Input
+                id="weight"
+                type="number"
+                className="h-10 rounded-lg border-orange-500/30 bg-orange-500/5 text-lg font-black text-center"
+                placeholder="0"
+                value={formData.weight || ''}
+                onChange={(e) => setFormData({ ...formData, weight: e.target.value })}
+                required
+              />
+            </div>
+          )}
+
+          <div className="space-y-2 sm:col-span-2">
+            <Label htmlFor="notes" className="text-xs font-bold uppercase tracking-wider">Notas del Operario</Label>
+            <textarea
+              id="notes"
+              placeholder="Escribe observaciones adicionales..."
+              className="w-full min-h-[100px] rounded-lg border border-input bg-background px-4 py-3 text-sm font-medium focus:ring-2 focus:ring-primary/20 transition-all outline-none resize-none"
+              value={formData.notes || ''}
+              onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
+            />
+          </div>
+        </form>
+      </GenericModal>
     </div>
   );
 }

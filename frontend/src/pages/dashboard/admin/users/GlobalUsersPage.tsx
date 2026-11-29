@@ -1,13 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/features/auth/model/useAuth';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from '@/shared/ui/dialog';
+import { GenericModal } from '@/shared/ui/common/GenericModal';
 import { ClimbingBoxLoader } from 'react-spinners';
 import { openFloatingChat } from '@/features/chat/model/floatingChat';
 import { ImageLightbox } from '@/shared/ui/common/ImageLightbox';
@@ -53,6 +47,13 @@ const GlobalUsersPage = () => {
 
   const [viewMode, setViewMode] = useGlobalViewMode('cards');
   const [selectedUser, setSelectedUser] = useState<UserWithProfile | null>(null);
+  const resolvedSelectedUser = useMemo(
+    () =>
+      selectedUser
+        ? users.find((u) => Number(u.id) === Number(selectedUser.id)) ?? selectedUser
+        : null,
+    [selectedUser, users]
+  );
   const [previewImage, setPreviewImage] = useState<{ url: string; title?: string } | null>(null);
 
   // Estado de paginación
@@ -193,31 +194,36 @@ const GlobalUsersPage = () => {
         )}
       </div>
 
-      <Dialog open={Boolean(selectedUser)} onOpenChange={(open) => !open && setSelectedUser(null)}>
-        <DialogContent
-          fullWidth
-          className="h-[90dvh] max-h-[90dvh] min-h-0 max-w-6xl overflow-y-auto bg-card p-6 shadow-2xl border-border/80 rounded-2xl"
-        >
-          <DialogHeader className="sr-only">
-            <DialogTitle>Perfil Completo de {selectedUser?.fullname}</DialogTitle>
-            <DialogDescription>
-              Detalles completos, membresías, trazabilidad y actividad de {selectedUser?.fullname}
-            </DialogDescription>
-          </DialogHeader>
-
-          {selectedUser && (
-            <UserDetailPanel
-              item={selectedUser}
-              currentUser={currentUser}
-              navigate={navigate}
-              onClose={() => setSelectedUser(null)}
-              onPreviewImage={(url, title) => setPreviewImage({ url, title })}
-              onStartChat={(u) => openFloatingChat({ id: Number(u.id), fullname: u.fullname, role: u.role })}
-              onAvatarUpdated={applyAvatar}
-            />
-          )}
-        </DialogContent>
-      </Dialog>
+      <GenericModal
+        isOpen={Boolean(resolvedSelectedUser)}
+        onOpenChange={(open) => !open && setSelectedUser(null)}
+        title={resolvedSelectedUser ? `Perfil de ${resolvedSelectedUser.fullname}` : 'Perfil de usuario'}
+        subtitle={resolvedSelectedUser?.email}
+        description={`Detalles completos, membresías, trazabilidad y actividad de ${resolvedSelectedUser?.fullname ?? 'usuario'}`}
+        icon={<ShieldCheck className="h-4 w-4 text-white" />}
+        themeColor="emerald"
+        size="5xl"
+        allowFullScreenToggle
+        footer={
+          <div className="flex justify-end px-5 sm:px-6 py-3.5">
+            <Button variant="outline" onClick={() => setSelectedUser(null)}>
+              Cerrar
+            </Button>
+          </div>
+        }
+      >
+        {resolvedSelectedUser && (
+          <UserDetailPanel
+            item={resolvedSelectedUser}
+            currentUser={currentUser}
+            navigate={navigate}
+            onClose={() => setSelectedUser(null)}
+            onPreviewImage={(url, title) => setPreviewImage({ url, title })}
+            onStartChat={(u) => openFloatingChat({ id: Number(u.id), fullname: u.fullname, role: u.role })}
+            onAvatarUpdated={applyAvatar}
+          />
+        )}
+      </GenericModal>
 
       <ImageLightbox image={previewImage} onClose={() => setPreviewImage(null)} />
     </AppLayout>

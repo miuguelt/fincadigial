@@ -48,6 +48,13 @@ export const AdminFoodTypesPage: React.FC = () => {
   // Modales
   const [isDetailOpen, setIsDetailOpen] = useState(false);
   const [detailItem, setDetailItem] = useState<(FoodTypeResponse & { [k: string]: any }) | null>(null);
+  const resolvedDetailItem = useMemo(
+    () =>
+      detailItem
+        ? currentItems.find((item) => Number(item.id) === Number(detailItem.id)) ?? detailItem
+        : null,
+    [detailItem, currentItems]
+  );
 
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<(FoodTypeResponse & { [k: string]: any }) | null>(null);
@@ -487,7 +494,7 @@ export const AdminFoodTypesPage: React.FC = () => {
       <FoodTypeDetailModal
         isOpen={isDetailOpen}
         onClose={() => setIsDetailOpen(false)}
-        item={detailItem}
+        item={resolvedDetailItem}
         fields={fields}
         onOpenAforo={handleOpenAforo}
         onOpenEdit={handleOpenEdit}

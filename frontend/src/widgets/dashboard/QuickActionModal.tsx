@@ -2,12 +2,8 @@ import React, { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { controlService } from "@/entities/control/api/control.service";
 import { treatmentsService } from "@/entities/treatment/api/treatments.service";
-import {
-  Modal,
-  ModalContent,
-  ModalHeader,
-  ModalBody,
-} from "@/shared/ui/common/UnifiedModal";
+import { GenericModal } from "@/shared/ui/common/GenericModal";
+import { Button } from "@/shared/ui/button";
 import { CheckCircle } from "lucide-react";
 import { getTodayColombia } from "@/shared/utils/dateUtils";
 
@@ -117,10 +113,12 @@ function QuickControlForm({
   animalId,
   animalRecord,
   onSuccess,
+  onCancel,
 }: {
   animalId: number;
   animalRecord: string;
   onSuccess: () => void;
+  onCancel: () => void;
 }) {
   const [healthStatus, setHealthStatus] = useState<string>("Bueno");
   const [weight, setWeight] = useState("");
@@ -158,7 +156,7 @@ function QuickControlForm({
   }
 
   return (
-    <div className="space-y-4 p-1">
+    <div className="space-y-4">
       <div>
         <label className="text-xs font-semibold text-text-secondary uppercase tracking-wide">
           Estado de Salud *
@@ -226,15 +224,21 @@ function QuickControlForm({
         </p>
       )}
 
-      <button
-        onClick={() => mutation.mutate()}
-        disabled={mutation.isPending}
-        className="w-full py-2.5 bg-primary text-white font-bold rounded-xl hover:bg-primary/90 disabled:opacity-50 transition-all"
-      >
-        {mutation.isPending
-          ? "Guardando..."
-          : `✓ Registrar Control — ${animalRecord}`}
-      </button>
+      <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 pt-4 border-t border-border/60">
+        <Button type="button" variant="outline" onClick={onCancel} disabled={mutation.isPending}>
+          Cerrar
+        </Button>
+        <Button
+          type="button"
+          onClick={() => mutation.mutate()}
+          disabled={mutation.isPending}
+          className="font-bold"
+        >
+          {mutation.isPending
+            ? "Guardando..."
+            : `✓ Registrar Control — ${animalRecord}`}
+        </Button>
+      </div>
     </div>
   );
 }
@@ -246,11 +250,13 @@ function QuickTreatmentForm({
   animalRecord,
   suggestionDesc,
   onSuccess,
+  onCancel,
 }: {
   animalId: number;
   animalRecord: string;
   suggestionDesc: string;
   onSuccess: () => void;
+  onCancel: () => void;
 }) {
   const [description, setDescription] = useState(suggestionDesc);
   const [dosis, setDosis] = useState("");
@@ -301,7 +307,7 @@ function QuickTreatmentForm({
   ];
 
   return (
-    <div className="space-y-4 p-1">
+    <div className="space-y-4">
       <div>
         <label className="text-xs font-semibold text-text-secondary uppercase tracking-wide">
           Descripción / Medicamento *
@@ -363,15 +369,21 @@ function QuickTreatmentForm({
         </p>
       )}
 
-      <button
-        onClick={() => mutation.mutate()}
-        disabled={mutation.isPending || !description.trim()}
-        className="w-full py-2.5 bg-primary text-white font-bold rounded-xl hover:bg-primary/90 disabled:opacity-50 transition-all"
-      >
-        {mutation.isPending
-          ? "Guardando..."
-          : `✓ Registrar Tratamiento — ${animalRecord}`}
-      </button>
+      <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 pt-4 border-t border-border/60">
+        <Button type="button" variant="outline" onClick={onCancel} disabled={mutation.isPending}>
+          Cerrar
+        </Button>
+        <Button
+          type="button"
+          onClick={() => mutation.mutate()}
+          disabled={mutation.isPending || !description.trim()}
+          className="font-bold"
+        >
+          {mutation.isPending
+            ? "Guardando..."
+            : `✓ Registrar Tratamiento — ${animalRecord}`}
+        </Button>
+      </div>
     </div>
   );
 }
@@ -391,72 +403,80 @@ const QuickActionModal: React.FC<Props> = ({ alert, onClose, onSuccess }) => {
   };
 
   const priorityColors: Record<string, string> = {
-    crítica: "bg-destructive/10 text-destructive",
-    alta: "bg-orange-100 text-orange-700",
-    media: "bg-warning/10 text-warning",
-    baja: "bg-info/10 text-info",
+    crítica: "bg-destructive/15 text-destructive border border-destructive/30",
+    alta: "bg-orange-500/20 text-orange-200 border border-orange-400/30",
+    media: "bg-amber-500/20 text-amber-200 border border-amber-400/30",
+    baja: "bg-sky-500/20 text-sky-200 border border-sky-400/30",
   };
   const prioKey = (alert.priority ?? "").toLowerCase();
   const prioBg = priorityColors[prioKey] ?? priorityColors.media;
 
   return (
-    <Modal isOpen onClose={onClose} size="lg">
-      <ModalContent>
-        <ModalHeader>
-          <div className="flex items-center gap-2 flex-wrap">
-            <span className="font-bold">⚡ Acción Rápida</span>
-            <span
-              className={`px-2 py-0.5 text-xs font-bold rounded-full ${prioBg}`}
-            >
-              {alert.priority}
-            </span>
-            <span className="text-sm text-text-secondary font-normal">
-              — {animalRecord}
-            </span>
+    <GenericModal
+      isOpen
+      onOpenChange={(open) => !open && onClose()}
+      size="xl"
+      title={`⚡ Acción Rápida — ${animalRecord}`}
+      headerExtra={
+        alert.priority ? (
+          <span className={`px-2.5 py-0.5 text-xs font-bold rounded-full ${prioBg}`}>
+            {alert.priority}
+          </span>
+        ) : undefined
+      }
+      footer={
+        action === "none" ? (
+          <div className="flex justify-end px-5 sm:px-6 py-3 border-t border-border/60 bg-muted/25 rounded-b-2xl">
+            <Button type="button" variant="outline" onClick={onClose}>
+              Cerrar
+            </Button>
           </div>
-        </ModalHeader>
-        <ModalBody>
-          {/* Alerta original */}
-          <div className="mb-4 p-3 rounded-xl bg-border/20 border border-border">
-            <p className="text-xs font-semibold text-text-secondary uppercase tracking-wide mb-1">
-              Alerta
-            </p>
-            <p className="text-sm text-text-primary">{alert.message}</p>
-          </div>
+        ) : undefined
+      }
+    >
+      <div className="space-y-4">
+        {/* Alerta original */}
+        <div className="p-3.5 rounded-xl bg-muted/40 border border-border/70">
+          <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1">
+            Alerta
+          </p>
+          <p className="text-sm text-foreground">{alert.message}</p>
+        </div>
 
-          {action === "none" ? (
-            <div className="text-center py-6">
-              <p className="text-text-secondary text-sm">
-                Esta alerta no tiene una acción rápida disponible.
-              </p>
-              <p className="text-text-secondary text-xs mt-1">
-                Ve a la sección correspondiente para gestionarla.
-              </p>
-            </div>
-          ) : (
-            <>
-              <p className="text-sm font-semibold text-text-primary mb-3">
-                📝 {suggestion}
-              </p>
-              {action === "control" ? (
-                <QuickControlForm
-                  animalId={animalId}
-                  animalRecord={animalRecord}
-                  onSuccess={handleSuccess}
-                />
-              ) : (
-                <QuickTreatmentForm
-                  animalId={animalId}
-                  animalRecord={animalRecord}
-                  suggestionDesc={suggestDescription(alert)}
-                  onSuccess={handleSuccess}
-                />
-              )}
-            </>
-          )}
-        </ModalBody>
-      </ModalContent>
-    </Modal>
+        {action === "none" ? (
+          <div className="text-center py-6">
+            <p className="text-muted-foreground text-sm">
+              Esta alerta no tiene una acción rápida disponible.
+            </p>
+            <p className="text-muted-foreground text-xs mt-1">
+              Ve a la sección correspondiente para gestionarla.
+            </p>
+          </div>
+        ) : (
+          <>
+            <p className="text-sm font-semibold text-foreground">
+              📝 {suggestion}
+            </p>
+            {action === "control" ? (
+              <QuickControlForm
+                animalId={animalId}
+                animalRecord={animalRecord}
+                onSuccess={handleSuccess}
+                onCancel={onClose}
+              />
+            ) : (
+              <QuickTreatmentForm
+                animalId={animalId}
+                animalRecord={animalRecord}
+                suggestionDesc={suggestDescription(alert)}
+                onSuccess={handleSuccess}
+                onCancel={onClose}
+              />
+            )}
+          </>
+        )}
+      </div>
+    </GenericModal>
   );
 };
 

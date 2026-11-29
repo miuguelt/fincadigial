@@ -18,6 +18,7 @@ interface GSMIAnimalSelectionStepProps {
   onToggleAnimal: (id: number) => void;
   onBack: () => void;
   onNext: () => void;
+  hideFooter?: boolean;
 }
 
 export const GSMIAnimalSelectionStep: React.FC<GSMIAnimalSelectionStepProps> = ({
@@ -35,6 +36,7 @@ export const GSMIAnimalSelectionStep: React.FC<GSMIAnimalSelectionStepProps> = (
   onToggleAnimal,
   onBack,
   onNext,
+  hideFooter = false,
 }) => {
   return (
     <div className="space-y-3">
@@ -114,7 +116,7 @@ export const GSMIAnimalSelectionStep: React.FC<GSMIAnimalSelectionStepProps> = (
           Cargando inventario de ganado...
         </div>
       ) : (
-        <div className="max-h-72 overflow-y-auto space-y-1.5 pr-1">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
           {animals.map((animal) => {
             const isSelected = selectedIds.has(animal.id);
             const isUnderWithdrawal = activeWithdrawals.has(animal.id);
@@ -123,36 +125,36 @@ export const GSMIAnimalSelectionStep: React.FC<GSMIAnimalSelectionStepProps> = (
               <div
                 key={animal.id}
                 onClick={() => onToggleAnimal(animal.id)}
-                className={`p-2.5 rounded-xl border flex items-center justify-between cursor-pointer transition-all ${
+                className={`p-2.5 rounded-xl border flex items-center justify-between gap-2 cursor-pointer transition-all ${
                   isSelected
                     ? 'bg-emerald-50/80 dark:bg-emerald-950/40 border-emerald-500 shadow-2xs'
                     : 'bg-card border-border hover:bg-muted/40'
                 }`}
               >
-                <div className="flex items-center gap-2.5">
+                <div className="flex items-center gap-2.5 min-w-0">
                   <input
                     type="checkbox"
                     checked={isSelected}
                     onChange={() => onToggleAnimal(animal.id)}
                     onClick={(event) => event.stopPropagation()}
-                    className="w-4 h-4 rounded text-emerald-600"
+                    className="w-4 h-4 rounded text-emerald-600 shrink-0"
                   />
-                  <div>
-                    <p className="text-xs font-black text-foreground flex items-center gap-1.5">
-                      <span>{animal.record || `ID #${animal.id}`}</span>
+                  <div className="min-w-0">
+                    <p className="text-xs font-black text-foreground flex items-center gap-1.5 flex-wrap">
+                      <span className="fit-clamp">{animal.record || `ID #${animal.id}`}</span>
                       {isUnderWithdrawal && (
-                        <span className="text-[11px] font-black bg-rose-600 text-white px-1.5 py-0.2 rounded">
+                        <span className="text-[11px] font-black bg-rose-600 text-white px-1.5 py-0.2 rounded shrink-0">
                           [EN RETIRO]
                         </span>
                       )}
                     </p>
-                    <p className="text-[11px] text-muted-foreground">
+                    <p className="text-[11px] text-muted-foreground fit-clamp">
                       {animal.breed?.name || animal.breed_name || 'Sin raza'} · {animal.sex || 'N/A'}
                     </p>
                   </div>
                 </div>
 
-                <div className="text-right">
+                <div className="text-right shrink-0">
                   <span className="text-xs font-black text-foreground">
                     {animal.weight ? `${animal.weight} kg` : 'Sin peso'}
                   </span>
@@ -164,22 +166,24 @@ export const GSMIAnimalSelectionStep: React.FC<GSMIAnimalSelectionStepProps> = (
         </div>
       )}
 
-      <div className="flex items-center justify-between pt-2">
-        <Button type="button" variant="outline" size="sm" onClick={onBack} className="rounded-xl">
-          <ArrowLeft className="w-4 h-4 mr-1" />
-          Atrás
-        </Button>
+      {!hideFooter && (
+        <div className="flex items-center justify-between pt-2">
+          <Button type="button" variant="outline" size="sm" onClick={onBack} className="rounded-xl">
+            <ArrowLeft className="w-4 h-4 mr-1" />
+            Atrás
+          </Button>
 
-        <Button
-          type="button"
-          disabled={selectedIds.size === 0}
-          onClick={onNext}
-          className="bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-black"
-        >
-          <span>Generar Resumen ({selectedIds.size})</span>
-          <ArrowRight className="w-4 h-4 ml-1" />
-        </Button>
-      </div>
+          <Button
+            type="button"
+            disabled={selectedIds.size === 0}
+            onClick={onNext}
+            className="bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-black"
+          >
+            <span>Generar Resumen ({selectedIds.size})</span>
+            <ArrowRight className="w-4 h-4 ml-1" />
+          </Button>
+        </div>
+      )}
     </div>
   );
 };

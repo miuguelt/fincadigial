@@ -123,7 +123,7 @@ function HerdOperationalChartsView({
                   <Milk className="h-4 w-4" aria-hidden="true" />
                 </span>
                 <div className="min-w-0">
-                  <h4 className="truncate text-sm font-bold text-foreground">Producción de leche</h4>
+                  <h4 className="fit-clamp text-sm font-bold text-foreground">Producción de leche</h4>
                   <p className="text-xs text-muted-foreground">Últimos 7 días</p>
                 </div>
               </div>
@@ -137,7 +137,7 @@ function HerdOperationalChartsView({
             {hasMilkData ? (
               <div className="h-[190px] w-full">
                 <ResponsiveContainer width="100%" height="100%">
-                  <AreaChart data={resolved.milkPoints} margin={{ top: 8, right: 8, left: -20, bottom: 0 }}>
+                  <AreaChart data={resolved.milkPoints} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
                     <defs>
                       <linearGradient id="milkOverviewGradient" x1="0" y1="0" x2="0" y2="1">
                         <stop offset="5%" stopColor="#0284c7" stopOpacity={0.35} />
@@ -146,7 +146,7 @@ function HerdOperationalChartsView({
                     </defs>
                     <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--border)" />
                     <XAxis dataKey="label" tickLine={false} axisLine={false} fontSize={11} stroke="var(--muted-foreground)" />
-                    <YAxis tickLine={false} axisLine={false} fontSize={11} width={40} stroke="var(--muted-foreground)" />
+                    <YAxis tickLine={false} axisLine={false} fontSize={11} width={44} stroke="var(--muted-foreground)" />
                     <Tooltip
                       contentStyle={tooltipStyle}
                       formatter={(value: number) => [`${Number(value).toLocaleString('es-CO')} L`, 'Litros ordeñados']}
@@ -201,7 +201,7 @@ function HerdOperationalChartsView({
                   <MapPinned className="h-4 w-4" aria-hidden="true" />
                 </span>
                 <div className="min-w-0">
-                  <h4 className="truncate text-sm font-bold text-foreground">Ocupación de potreros</h4>
+                  <h4 className="fit-clamp text-sm font-bold text-foreground">Ocupación de potreros</h4>
                   <p className="text-xs text-muted-foreground">Animales por potrero activo</p>
                 </div>
               </div>
@@ -215,10 +215,10 @@ function HerdOperationalChartsView({
             {hasPastureData ? (
               <div className="h-[190px] w-full">
                 <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={resolved.pasturePoints} margin={{ top: 8, right: 8, left: -20, bottom: 0 }}>
+                  <BarChart data={resolved.pasturePoints} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
                     <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--border)" />
                     <XAxis dataKey="name" tickLine={false} axisLine={false} fontSize={11} stroke="var(--muted-foreground)" />
-                    <YAxis allowDecimals={false} tickLine={false} axisLine={false} fontSize={11} width={40} stroke="var(--muted-foreground)" />
+                    <YAxis allowDecimals={false} tickLine={false} axisLine={false} fontSize={11} width={44} stroke="var(--muted-foreground)" />
                     <Tooltip
                       contentStyle={tooltipStyle}
                       formatter={(value: number, name: string) => [
@@ -226,8 +226,8 @@ function HerdOperationalChartsView({
                         name === 'animals' ? 'Animales actuales' : 'Capacidad máxima',
                       ]}
                     />
-                    <Bar dataKey="animals" fill="#10b981" radius={[6, 6, 0, 0]} maxBarSize={28} />
-                    <Bar dataKey="capacity" fill="#cbd5e1" radius={[6, 6, 0, 0]} maxBarSize={28} />
+                    <Bar key="bar-animals" dataKey="animals" name="animals" fill="#10b981" radius={[6, 6, 0, 0]} maxBarSize={28} isAnimationActive={false} />
+                    <Bar key="bar-capacity" dataKey="capacity" name="capacity" fill="#cbd5e1" radius={[6, 6, 0, 0]} maxBarSize={28} isAnimationActive={false} />
                   </BarChart>
                 </ResponsiveContainer>
               </div>
@@ -270,7 +270,7 @@ function HerdOperationalChartsView({
                   <Scale className="h-4 w-4" aria-hidden="true" />
                 </span>
                 <div className="min-w-0">
-                  <h4 className="truncate text-sm font-bold text-foreground">Ganancia diaria de peso</h4>
+                  <h4 className="fit-clamp text-sm font-bold text-foreground">Ganancia diaria de peso</h4>
                   <p className="text-xs text-muted-foreground">
                     {resolved.gdpSummary.periodLabel ?? 'Controles recientes del ganado'}
                   </p>
@@ -311,7 +311,7 @@ function HerdOperationalChartsView({
             {hasWeightTrends ? (
               <div className="h-[130px] w-full">
                 <ResponsiveContainer width="100%" height="100%">
-                  <AreaChart data={resolved.weightTrends} margin={{ top: 6, right: 8, left: -20, bottom: 0 }}>
+                  <AreaChart data={resolved.weightTrends} margin={{ top: 6, right: 8, left: 0, bottom: 0 }}>
                     <defs>
                       <linearGradient id="weightTrendGradient" x1="0" y1="0" x2="0" y2="1">
                         <stop offset="5%" stopColor="#d97706" stopOpacity={0.35} />
@@ -320,7 +320,7 @@ function HerdOperationalChartsView({
                     </defs>
                     <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--border)" />
                     <XAxis dataKey="period" tickLine={false} axisLine={false} fontSize={11} stroke="var(--muted-foreground)" />
-                    <YAxis tickLine={false} axisLine={false} fontSize={11} width={40} stroke="var(--muted-foreground)" />
+                    <YAxis tickLine={false} axisLine={false} fontSize={11} width={44} stroke="var(--muted-foreground)" />
                     <Tooltip
                       contentStyle={tooltipStyle}
                       formatter={(value: number) => [`${Number(value).toLocaleString('es-CO')} kg`, 'Peso promedio']}

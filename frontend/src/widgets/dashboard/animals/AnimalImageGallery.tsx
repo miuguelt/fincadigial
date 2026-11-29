@@ -8,6 +8,7 @@ import {
   Loader2,
   AlertCircle,
   MoreVertical,
+  X,
 } from 'lucide-react';
 import { Button } from '@/shared/ui/button';
 import { Badge } from '@/shared/ui/badge';
@@ -468,7 +469,8 @@ export function AnimalImageGallery({
         onOpenChange={(open) => !open && setSelectedImage(null)}
       >
         <DialogContent
-          className="max-w-[100vw] max-h-[100vh] w-screen h-screen p-0 bg-black border-none overflow-hidden rounded-none m-0 fixed inset-0"
+          hideCloseButton
+          className="max-w-[100vw] max-h-[100vh] w-screen h-screen p-0 bg-black border-none overflow-hidden rounded-none m-0 fixed inset-0 left-0 top-0 translate-x-0 translate-y-0"
           onPointerDownOutside={(e) => e.preventDefault()}
           onInteractOutside={(e) => e.preventDefault()}
         >
@@ -526,11 +528,22 @@ export function AnimalImageGallery({
                 </div>
               </div>
 
-              {/* Indicador de cierre - aparece solo en hover */}
-              <div className="absolute top-4 right-4 z-10 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-                <div className="bg-black/80 backdrop-blur-md text-white/70 px-4 py-2 rounded-full text-xs font-medium shadow-2xl border border-white/10">
+              {/* Indicador y botón de cierre */}
+              <div className="absolute top-4 right-4 z-20 flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+                <div className="bg-black/80 backdrop-blur-md text-white/80 px-4 py-2 rounded-full text-xs font-medium shadow-2xl border border-white/10">
                   ESC para cerrar
                 </div>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  className="h-10 w-10 rounded-full bg-black/60 text-white hover:bg-destructive hover:text-white backdrop-blur-sm border border-white/15"
+                  onClick={() => setSelectedImage(null)}
+                  aria-label="Cerrar vista previa"
+                  title="Cerrar (ESC)"
+                >
+                  <X className="h-5 w-5" />
+                </Button>
               </div>
             </div>
           )}

@@ -1,5 +1,6 @@
 import { BaseService } from '@/shared/api/base-service';
 import api from '@/shared/api/client';
+import { invalidateIndexedDBCacheByPrefix } from '@/shared/api/cache/indexedDBCache';
 import { AnimalResponse, AnimalInput, AnimalStatistics, PaginatedResponse } from '@/shared/api/generated/swaggerTypes';
 import { BulkResponse } from '@/shared/types/common.types';
 import analyticsService from '@/features/reporting/api/analytics.service';
@@ -18,6 +19,11 @@ class AnimalsService extends BaseService<AnimalResponse> {
       enableCache: true,
       preferredListKeys: ['animals', 'results'],
     });
+  }
+
+  override async clearCache(): Promise<void> {
+    await super.clearCache();
+    await invalidateIndexedDBCacheByPrefix('animal_tree:');
   }
 
   // Normaliza valores de sexo a forma canónica ("Macho" | "Hembra")

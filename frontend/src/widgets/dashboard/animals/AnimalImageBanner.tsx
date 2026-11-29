@@ -616,7 +616,8 @@ export function AnimalImageBanner({
       {/* Dialog de zoom - Carrusel pantalla completa con máxima calidad */}
       <Dialog open={!!selectedImage} onOpenChange={(open) => !open && setSelectedImage(null)}>
         <DialogContent
-          className="p-0 border-0 bg-transparent [&>button]:hidden"
+          hideCloseButton
+          className="p-0 border-0 bg-transparent fixed inset-0 left-0 top-0 translate-x-0 translate-y-0 max-w-none max-h-none"
           style={{
             maxWidth: '100vw',
             maxHeight: '100vh',

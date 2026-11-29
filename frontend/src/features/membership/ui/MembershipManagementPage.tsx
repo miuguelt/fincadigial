@@ -71,7 +71,7 @@ export const MembershipManagementPage = () => {
             onOpenChange={(open) => !open && setActiveForm(null)}
             title="Unirse a otra finca"
             description="Selecciona la finca, el rol y un mensaje opcional."
-            size="lg"
+            size="2xl"
           >
             <JoinFincaForm />
           </GenericModal>

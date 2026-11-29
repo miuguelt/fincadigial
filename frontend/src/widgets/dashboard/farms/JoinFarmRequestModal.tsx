@@ -1,12 +1,5 @@
 import { useState } from 'react';
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-  DialogDescription
-} from '@/shared/ui/dialog';
+import { GenericModal } from '@/shared/ui/common/GenericModal';
 import { Button } from '@/shared/ui/button';
 import { Label } from '@/shared/ui/label';
 import { Textarea } from '@/shared/ui/textarea';
@@ -59,36 +52,17 @@ export function JoinFarmRequestModal({
   };
 
   return (
-    <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="sm:max-w-[425px]">
-        <DialogHeader>
-          <DialogTitle>Solicitar Unión a Finca</DialogTitle>
-          <DialogDescription>
-            Busca la finca a la que deseas unirte y envía un mensaje de presentación al administrador.
-          </DialogDescription>
-        </DialogHeader>
-
-        <div className="grid gap-4 py-4">
-          <div className="grid gap-2">
-            <Label>Finca</Label>
-            <FarmSearchCombobox onSelect={setSelectedFarm} />
-          </div>
-
-          <div className="grid gap-2">
-            <Label>Mensaje de presentación</Label>
-            <Textarea
-              placeholder="Hola, me gustaría unirme a tu finca para colaborar en..."
-              value={message}
-              onChange={(e) => setMessage(e.target.value)}
-              maxLength={280}
-            />
-            <span className="text-[11px] text-right text-[var(--color-text-muted)]">
-              {message.length}/280
-            </span>
-          </div>
-        </div>
-
-        <DialogFooter>
+    <GenericModal
+      isOpen={isOpen}
+      onOpenChange={(open) => !open && onClose()}
+      title="Solicitar Unión a Finca"
+      subtitle="Busca la finca a la que deseas unirte y envía un mensaje al administrador."
+      description="Busca la finca a la que deseas unirte y envía un mensaje de presentación al administrador."
+      icon={<IconSend size={16} className="text-white" />}
+      themeColor="emerald"
+      size="xl"
+      footer={
+        <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 px-5 sm:px-6 py-3.5">
           <Button variant="ghost" onClick={onClose} disabled={loading}>
             Cancelar
           </Button>
@@ -100,8 +74,28 @@ export function JoinFarmRequestModal({
             )}
             Enviar solicitud
           </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+        </div>
+      }
+    >
+      <div className="grid gap-4">
+        <div className="grid gap-2">
+          <Label>Finca</Label>
+          <FarmSearchCombobox onSelect={setSelectedFarm} />
+        </div>
+
+        <div className="grid gap-2">
+          <Label>Mensaje de presentación</Label>
+          <Textarea
+            placeholder="Hola, me gustaría unirme a tu finca para colaborar en..."
+            value={message}
+            onChange={(e) => setMessage(e.target.value)}
+            maxLength={280}
+          />
+          <span className="text-[11px] text-right text-[var(--color-text-muted)]">
+            {message.length}/280
+          </span>
+        </div>
+      </div>
+    </GenericModal>
   );
 }

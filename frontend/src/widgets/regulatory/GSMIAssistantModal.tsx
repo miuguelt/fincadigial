@@ -1,4 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { ArrowLeft, ArrowRight } from 'lucide-react';
+import { Button } from '@/shared/ui/button';
 import { getPdfEngine } from '@/shared/utils/pdfExport';
 import { ModalWrapper } from '@/widgets/registro-operativo/modals/ModalWrapper';
 import { animalsService } from '@/entities/animal/api/animal.service';
@@ -301,7 +303,50 @@ export const GSMIAssistantModal: React.FC<GSMIAssistantModalProps> = ({
   };
 
   return (
-    <ModalWrapper open={open} onClose={onClose} title="📜 Asistente de Guía de Movilización ICA (GSMI)">
+    <ModalWrapper
+      open={open}
+      onClose={onClose}
+      title="📜 Asistente de Guía de Movilización ICA (GSMI)"
+      size="4xl"
+      themeColor="emerald"
+      footer={
+        step === 2 ? (
+          <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-2 px-5 sm:px-6 py-3">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => setStep(1)}
+              className="w-full sm:w-auto min-h-10 rounded-xl"
+            >
+              <ArrowLeft className="w-4 h-4 mr-1" />
+              Atrás
+            </Button>
+            <Button
+              type="button"
+              disabled={selectedAnimalIds.size === 0}
+              onClick={() => setStep(3)}
+              className="w-full sm:w-auto min-h-10 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-black"
+            >
+              <span>Generar Resumen ({selectedAnimalIds.size})</span>
+              <ArrowRight className="w-4 h-4 ml-1" />
+            </Button>
+          </div>
+        ) : (
+          <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2 px-5 sm:px-6 py-3">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={onClose}
+              className="w-full sm:w-auto min-h-10 rounded-xl"
+            >
+              Cerrar
+            </Button>
+          </div>
+        )
+      }
+    >
       <div className="space-y-4">
         <div className="grid grid-cols-3 gap-2">
           {[1, 2, 3].map((value) => (
@@ -351,6 +396,7 @@ export const GSMIAssistantModal: React.FC<GSMIAssistantModalProps> = ({
             onToggleAnimal={toggleSelectAnimal}
             onBack={() => setStep(1)}
             onNext={() => setStep(3)}
+            hideFooter
           />
         )}
 

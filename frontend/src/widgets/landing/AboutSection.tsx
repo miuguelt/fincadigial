@@ -5,20 +5,20 @@
         Sobre la Finca Villa Luz
       </h2>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-16 p-6 lg:px-24 items-center justify-center">
-        <div className="text-justify">
-          <p className="mb-4">
-            La Finca Villa Luz es una unidad productiva perteneciente al
-            Servicio Nacional de Aprendizaje (SENA) en Colombia. Nuestro
-            objetivo es proporcionar un espacio de aprendizaje práctico para los
-            estudiantes de programas agrícolas y servir como modelo de gestión
-            eficiente para pequeños y medianos productores.
+        <div className="text-start leading-relaxed text-muted-foreground space-y-4">
+          <p>
+            La Finca Villa Luz es una unidad productiva del Centro de Gestión
+            Agroempresarial del Oriente (CGAO — Subsede Vélez), Regional
+            Santander, perteneciente al Servicio Nacional de Aprendizaje (SENA).
+            Su propósito es ofrecer un entorno de formación práctica para
+            aprendices e instructores y servir como referente de manejo
+            agropecuario eficiente en la región.
           </p>
           <p>
-            Con nuestro sistema de gestión, buscamos optimizar todos los
-            procesos relacionados con la administración de la finca, desde la
-            planificación de cultivos hasta la comercialización de productos,
-            garantizando la sostenibilidad y la eficiencia en todas nuestras
-            operaciones.
+            A través de esta plataforma se centraliza el control del inventario
+            ganadero, la rotación de potreros, los planes sanitarios y el
+            seguimiento reproductivo, fortaleciendo la trazabilidad y la toma de
+            decisiones en el campo.
           </p>
         </div>
         <div className="flex justify-center w-full">

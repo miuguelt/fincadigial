@@ -89,7 +89,8 @@ export const AnimalQuickActionsBar: React.FC<AnimalQuickActionsBarProps> = ({
           >
             <span className="inline-flex items-center gap-2 min-w-0">
               <Pill className="h-4 w-4 shrink-0" />
-              <span className="truncate">Tratar / Enfermedad</span>
+              <span className="sm:hidden">Sanidad</span>
+              <span className="hidden sm:inline">Tratar / Enfermedad</span>
             </span>
             <ChevronDown
               className={cn(

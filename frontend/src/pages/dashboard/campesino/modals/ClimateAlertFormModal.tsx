@@ -41,9 +41,34 @@ export function ClimateAlertFormModal({
 			open={open}
 			onClose={onClose}
 			title={editId ? "Editar Alerta Climática" : "Nueva Alerta Climática"}
+			subtitle="Registra las condiciones climáticas y acciones preventivas"
+			themeColor="amber"
+			size="2xl"
+			footer={
+				<div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 px-5 sm:px-6 py-3.5">
+					<Button type="button" variant="outline" onClick={onClose} disabled={saving}>
+						Cancelar
+					</Button>
+					<Button
+						type="button"
+						onClick={handleSave}
+						disabled={saving}
+						className="bg-orange-600 hover:bg-orange-700 text-white rounded-xl font-bold"
+					>
+						{saving ? (
+							<>
+								<Loader2 className="w-4 h-4 mr-2 animate-spin" />
+								Guardando...
+							</>
+						) : (
+							"Guardar Alerta"
+						)}
+					</Button>
+				</div>
+			}
 		>
-			<div className="p-5 space-y-4">
-				<div>
+			<div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+				<div className="sm:col-span-2">
 					<label className="block text-sm font-medium text-foreground mb-1.5">
 						Título *
 					</label>
@@ -52,17 +77,18 @@ export function ClimateAlertFormModal({
 						placeholder="Ej: Helada prevista esta noche"
 						value={form.title}
 						onChange={(e) => setForm((f) => ({ ...f, title: e.target.value }))}
-						className="w-full px-4 py-3 rounded-xl border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-orange-500/30"
+						className="w-full px-4 py-2.5 rounded-xl border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-orange-500/30"
 					/>
 				</div>
 
-				<div>
+				<div className="sm:col-span-2">
 					<p className="text-sm font-medium text-foreground mb-2">
 						Tipo de riesgo *
 					</p>
 					<div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
 						{RISK_TYPES.map((r) => (
 							<button
+								type="button"
 								key={r.value}
 								onClick={() => setForm((f) => ({ ...f, risk_type: r.value }))}
 								className={`flex flex-col items-center gap-1 p-2 md:p-2.5 rounded-xl border-2 text-[11px] md:text-xs font-semibold transition-all ${form.risk_type === r.value ? "border-orange-400 bg-orange-50 dark:bg-orange-950/30 text-orange-800 dark:text-orange-300" : "border-border bg-background text-muted-foreground"}`}
@@ -76,13 +102,14 @@ export function ClimateAlertFormModal({
 					</div>
 				</div>
 
-				<div>
+				<div className="sm:col-span-2">
 					<p className="text-sm font-medium text-foreground mb-2">
 						¿Qué tan grave es?
 					</p>
 					<div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
 						{Object.entries(SEVERITY_CFG).map(([key, cfg]) => (
 							<button
+								type="button"
 								key={key}
 								onClick={() => setForm((f) => ({ ...f, severity: key }))}
 								className={`flex flex-col items-center gap-1 p-2 md:p-2.5 rounded-xl border-2 text-[11px] md:text-xs font-semibold transition-all ${form.severity === key ? `${cfg.border} ${cfg.bg} ${cfg.color}` : "border-border bg-background text-muted-foreground"}`}
@@ -107,13 +134,13 @@ export function ClimateAlertFormModal({
 						onChange={(e) =>
 							setForm((f) => ({ ...f, description: e.target.value }))
 						}
-						className="w-full px-4 py-3 rounded-xl border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-orange-500/30 resize-none"
+						className="w-full px-4 py-2.5 rounded-xl border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-orange-500/30 resize-none"
 					/>
 				</div>
 
 				<div>
 					<label className="block text-sm font-medium text-foreground mb-1.5">
-						💡 ¿Qué debe hacer?
+						¿Qué debe hacer?
 					</label>
 					<textarea
 						rows={2}
@@ -122,63 +149,48 @@ export function ClimateAlertFormModal({
 						onChange={(e) =>
 							setForm((f) => ({ ...f, recommendation: e.target.value }))
 						}
-						className="w-full px-4 py-3 rounded-xl border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-orange-500/30 resize-none"
+						className="w-full px-4 py-2.5 rounded-xl border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-orange-500/30 resize-none"
 					/>
 				</div>
 
-				<div className="flex gap-3">
-					<div className="flex-1">
-						<label className="block text-sm font-medium text-foreground mb-1.5">
-							📅 Desde
-						</label>
-						<input
-							type="datetime-local"
-							value={form.valid_from}
-							onChange={(e) =>
-								setForm((f) => ({ ...f, valid_from: e.target.value }))
-							}
-							className="w-full px-3 py-3 rounded-xl border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-orange-500/30"
-						/>
-					</div>
-					<div className="flex-1">
-						<label className="block text-sm font-medium text-foreground mb-1.5">
-							📅 Hasta
-						</label>
-						<input
-							type="datetime-local"
-							value={form.valid_until}
-							onChange={(e) =>
-								setForm((f) => ({ ...f, valid_until: e.target.value }))
-							}
-							className="w-full px-3 py-3 rounded-xl border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-orange-500/30"
-						/>
-					</div>
+				<div>
+					<label className="block text-sm font-medium text-foreground mb-1.5">
+						Válida desde
+					</label>
+					<input
+						type="datetime-local"
+						value={form.valid_from}
+						onChange={(e) =>
+							setForm((f) => ({ ...f, valid_from: e.target.value }))
+						}
+						className="w-full px-3 py-2.5 rounded-xl border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-orange-500/30"
+					/>
 				</div>
 
-				<button
-					onClick={() => setForm((f) => ({ ...f, is_active: !f.is_active }))}
-					className={`w-full flex items-center justify-between p-4 rounded-xl border-2 transition-all ${form.is_active ? "border-orange-400 bg-orange-50 dark:bg-orange-950/30 text-orange-800 dark:text-orange-300" : "border-border bg-background text-muted-foreground"}`}
-				>
-					<span className="font-medium text-sm">¿Alerta activa?</span>
-					<span className="text-2xl">{form.is_active ? "✅" : "❌"}</span>
-				</button>
-			</div>
+				<div>
+					<label className="block text-sm font-medium text-foreground mb-1.5">
+						Válida hasta
+					</label>
+					<input
+						type="datetime-local"
+						value={form.valid_until}
+						onChange={(e) =>
+							setForm((f) => ({ ...f, valid_until: e.target.value }))
+						}
+						className="w-full px-3 py-2.5 rounded-xl border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-orange-500/30"
+					/>
+				</div>
 
-			<div className="px-5 pb-5">
-				<Button
-					onClick={handleSave}
-					disabled={saving}
-					className="w-full bg-orange-600 hover:bg-orange-700 text-white rounded-xl py-3 text-base font-bold"
-				>
-					{saving ? (
-						<>
-							<Loader2 className="w-4 h-4 mr-2 animate-spin" />
-							Guardando...
-						</>
-					) : (
-						"✅ Guardar Alerta"
-					)}
-				</Button>
+				<div className="sm:col-span-2">
+					<button
+						type="button"
+						onClick={() => setForm((f) => ({ ...f, is_active: !f.is_active }))}
+						className={`w-full flex items-center justify-between px-4 py-3 rounded-xl border-2 transition-all ${form.is_active ? "border-orange-400 bg-orange-50 dark:bg-orange-950/30 text-orange-800 dark:text-orange-300" : "border-border bg-background text-muted-foreground"}`}
+					>
+						<span className="font-medium text-sm">¿Alerta activa?</span>
+						<span className="text-sm font-bold">{form.is_active ? "Activa" : "Inactiva"}</span>
+					</button>
+				</div>
 			</div>
 		</CampesinoModal>
 	);

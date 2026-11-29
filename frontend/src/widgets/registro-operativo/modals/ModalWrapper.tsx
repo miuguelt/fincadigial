@@ -1,13 +1,31 @@
-import { GenericModal } from '@/shared/ui/common/GenericModal';
+import type { ComponentProps, ReactNode } from 'react';
+import { GenericModal, type ModalSize } from '@/shared/ui/common/GenericModal';
+
+type ThemeColor = ComponentProps<typeof GenericModal>['themeColor'];
 
 interface ModalWrapperProps {
   open: boolean;
   onClose: () => void;
-  title: string;
-  children: React.ReactNode;
+  title: ReactNode;
+  subtitle?: ReactNode;
+  size?: ModalSize;
+  themeColor?: ThemeColor;
+  icon?: ReactNode;
+  footer?: ReactNode;
+  children: ReactNode;
 }
 
-export function ModalWrapper({ open, onClose, title, children }: ModalWrapperProps) {
+export function ModalWrapper({
+  open,
+  onClose,
+  title,
+  subtitle,
+  size = 'xl',
+  themeColor,
+  icon,
+  footer,
+  children,
+}: ModalWrapperProps) {
   return (
     <GenericModal
       isOpen={open}
@@ -15,12 +33,14 @@ export function ModalWrapper({ open, onClose, title, children }: ModalWrapperPro
         if (!val) onClose();
       }}
       title={title}
-      size="md"
+      subtitle={subtitle}
+      size={size}
+      themeColor={themeColor}
+      icon={icon}
+      footer={footer}
       enableBackdropBlur
     >
-      <div className="space-y-4 pt-2 pb-4">
-        {children}
-      </div>
+      {children}
     </GenericModal>
   );
 }

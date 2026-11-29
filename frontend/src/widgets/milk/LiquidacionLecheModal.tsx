@@ -1,5 +1,6 @@
 import React, { useCallback, useMemo, useState } from 'react';
 import { Loader2 } from 'lucide-react';
+import { Button } from '@/shared/ui/button';
 import { ModalWrapper } from '@/widgets/registro-operativo/modals/ModalWrapper';
 import { milkService } from '@/entities/milk/api/milk.service';
 import { financialService } from '@/entities/financial/api/financial.service';
@@ -156,115 +157,142 @@ export const LiquidacionLecheModal: React.FC<LiquidacionLecheModalProps> = ({
   };
 
   return (
-    <ModalWrapper open={open} onClose={onClose} title="🥛 Liquidación Quincenal de Leche">
-      <form onSubmit={handleSubmit} className="space-y-4">
-        <div className="p-3.5 rounded-2xl bg-muted/60 border border-border space-y-3">
-          <div className="flex items-center justify-between">
-            <label className="text-xs font-black uppercase text-foreground">Periodo de Entrega:</label>
-            <div className="flex items-center gap-1">
-              {[
-                { value: 'q1' as const, label: '1ra Quincena (1-15)' },
-                { value: 'q2' as const, label: '2da Quincena (16-fin)' },
-                { value: 'month' as const, label: 'Mes' },
-              ].map((period) => (
-                <button
-                  key={period.value}
-                  type="button"
-                  onClick={() => setPeriodType(period.value)}
-                  className={`px-3 py-1 rounded-lg text-xs font-bold transition-all ${
-                    periodType === period.value ? 'bg-primary text-primary-foreground shadow-xs' : 'bg-card text-muted-foreground'
-                  }`}
+    <ModalWrapper
+      open={open}
+      onClose={onClose}
+      title="🥛 Liquidación Quincenal de Leche"
+      size="4xl"
+      themeColor="cyan"
+      footer={
+        <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-2 px-5 sm:px-6 py-3">
+          <span className="text-xs font-bold text-muted-foreground">
+            {dateRange.label} · Total neto estimado:{' '}
+            <strong className="text-foreground">${settlement.netAmount.toLocaleString('es-CO')} COP</strong>
+          </span>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={onClose}
+            disabled={saving}
+            className="w-full sm:w-auto min-h-10 rounded-xl font-bold"
+          >
+            Cancelar
+          </Button>
+        </div>
+      }
+    >
+      <form onSubmit={handleSubmit} className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        <div className="lg:col-span-7 space-y-4">
+          <div className="p-3.5 rounded-2xl bg-muted/60 border border-border space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <label className="text-xs font-black uppercase text-foreground">Periodo de Entrega:</label>
+              <div className="flex items-center gap-1">
+                {[
+                  { value: 'q1' as const, label: '1ra Quincena (1-15)' },
+                  { value: 'q2' as const, label: '2da Quincena (16-fin)' },
+                  { value: 'month' as const, label: 'Mes' },
+                ].map((period) => (
+                  <button
+                    key={period.value}
+                    type="button"
+                    onClick={() => setPeriodType(period.value)}
+                    className={`px-3 py-1 rounded-lg text-xs font-bold transition-all ${
+                      periodType === period.value ? 'bg-primary text-primary-foreground shadow-xs' : 'bg-card text-muted-foreground'
+                    }`}
+                  >
+                    {period.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2">
+              <label>
+                <span className="block text-[11px] font-bold text-muted-foreground mb-1">Mes</span>
+                <select
+                  value={month}
+                  onChange={(event) => setMonth(Number(event.target.value))}
+                  className="w-full px-3 py-2 rounded-xl border border-border bg-background text-xs font-bold"
                 >
-                  {period.label}
-                </button>
-              ))}
+                  {Array.from({ length: 12 }, (_, index) => index + 1).map((value) => (
+                    <option key={value} value={value}>{getMonthName(value)}</option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                <span className="block text-[11px] font-bold text-muted-foreground mb-1">Año</span>
+                <input
+                  type="number"
+                  value={year}
+                  onChange={(event) => setYear(Number(event.target.value))}
+                  className="w-full px-3 py-2 rounded-xl border border-border bg-background text-xs font-bold"
+                />
+              </label>
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-2">
-            <label>
-              <span className="block text-[11px] font-bold text-muted-foreground mb-1">Mes</span>
-              <select
-                value={month}
-                onChange={(event) => setMonth(Number(event.target.value))}
-                className="w-full px-3 py-2 rounded-xl border border-border bg-background text-xs font-bold"
+          <div className="p-4 rounded-2xl bg-cyan-50/60 dark:bg-cyan-950/20 border-2 border-cyan-200 dark:border-cyan-800 space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <label className="text-xs font-black text-cyan-900 dark:text-cyan-200 uppercase">Volumen Entregado (Litros)</label>
+              <button
+                type="button"
+                onClick={loadPeriodLiters}
+                disabled={loadingLiters}
+                className="text-[11px] font-bold text-cyan-800 dark:text-cyan-300 hover:underline flex items-center gap-1"
               >
-                {Array.from({ length: 12 }, (_, index) => index + 1).map((value) => (
-                  <option key={value} value={value}>{getMonthName(value)}</option>
-                ))}
-              </select>
-            </label>
-            <label>
-              <span className="block text-[11px] font-bold text-muted-foreground mb-1">Año</span>
+                {loadingLiters ? <Loader2 className="w-3 h-3 animate-spin" /> : '⚡ Cargar Litros del Ordeño'}
+              </button>
+            </div>
+            <div className="flex items-center gap-3">
               <input
                 type="number"
-                value={year}
-                onChange={(event) => setYear(Number(event.target.value))}
-                className="w-full px-3 py-2 rounded-xl border border-border bg-background text-xs font-bold"
+                inputMode="numeric"
+                value={liters}
+                onChange={(event) => setLiters(event.target.value)}
+                placeholder="Ej: 3500"
+                className="w-full px-3 py-2.5 rounded-xl border-2 border-cyan-300 dark:border-cyan-700 bg-background text-xl font-black text-foreground"
+                required
+              />
+              <span className="text-sm font-black text-cyan-900 dark:text-cyan-300">Litros</span>
+            </div>
+            <label>
+              <span className="block text-[11px] font-bold text-muted-foreground mb-1">Empresa / Comprador</span>
+              <input
+                type="text"
+                value={buyer}
+                onChange={(event) => setBuyer(event.target.value)}
+                placeholder="Ej: Alquería, Colanta, Parmalat, Quesería Don Pedro"
+                className="w-full px-3 py-2 rounded-xl border border-border bg-background text-xs"
               />
             </label>
           </div>
+
+          <MilkQualityParameters
+            basePrice={basePrice}
+            solidsBonus={solidsBonus}
+            ufcGrade={ufcGrade}
+            certifiedHerd={certifiedHerd}
+            coldTank={coldTank}
+            freightDeduction={freightDeduction}
+            applyFomento={applyFomento}
+            onBasePriceChange={setBasePrice}
+            onSolidsBonusChange={setSolidsBonus}
+            onUfcGradeChange={setUfcGrade}
+            onCertifiedHerdChange={setCertifiedHerd}
+            onColdTankChange={setColdTank}
+            onFreightDeductionChange={setFreightDeduction}
+            onApplyFomentoChange={setApplyFomento}
+          />
         </div>
 
-        <div className="p-4 rounded-2xl bg-cyan-50/60 dark:bg-cyan-950/20 border-2 border-cyan-200 dark:border-cyan-800 space-y-2">
-          <div className="flex items-center justify-between">
-            <label className="text-xs font-black text-cyan-900 dark:text-cyan-200 uppercase">Volumen Entregado (Litros)</label>
-            <button
-              type="button"
-              onClick={loadPeriodLiters}
-              disabled={loadingLiters}
-              className="text-[11px] font-bold text-cyan-800 dark:text-cyan-300 hover:underline flex items-center gap-1"
-            >
-              {loadingLiters ? <Loader2 className="w-3 h-3 animate-spin" /> : '⚡ Cargar Litros del Ordeño'}
-            </button>
-          </div>
-          <div className="flex items-center gap-3">
-            <input
-              type="number"
-              inputMode="numeric"
-              value={liters}
-              onChange={(event) => setLiters(event.target.value)}
-              placeholder="Ej: 3500"
-              className="w-full px-3 py-2.5 rounded-xl border-2 border-cyan-300 dark:border-cyan-700 bg-background text-xl font-black text-foreground"
-              required
-            />
-            <span className="text-sm font-black text-cyan-900 dark:text-cyan-300">Litros</span>
-          </div>
-          <label>
-            <span className="block text-[11px] font-bold text-muted-foreground mb-1">Empresa / Comprador</span>
-            <input
-              type="text"
-              value={buyer}
-              onChange={(event) => setBuyer(event.target.value)}
-              placeholder="Ej: Alquería, Colanta, Parmalat, Quesería Don Pedro"
-              className="w-full px-3 py-2 rounded-xl border border-border bg-background text-xs"
-            />
-          </label>
+        <div className="lg:col-span-5 space-y-4">
+          <MilkSettlementSummary
+            settlement={settlement}
+            createFinancial={createFinancial}
+            saving={saving}
+            onCreateFinancialChange={setCreateFinancial}
+          />
         </div>
-
-        <MilkQualityParameters
-          basePrice={basePrice}
-          solidsBonus={solidsBonus}
-          ufcGrade={ufcGrade}
-          certifiedHerd={certifiedHerd}
-          coldTank={coldTank}
-          freightDeduction={freightDeduction}
-          applyFomento={applyFomento}
-          onBasePriceChange={setBasePrice}
-          onSolidsBonusChange={setSolidsBonus}
-          onUfcGradeChange={setUfcGrade}
-          onCertifiedHerdChange={setCertifiedHerd}
-          onColdTankChange={setColdTank}
-          onFreightDeductionChange={setFreightDeduction}
-          onApplyFomentoChange={setApplyFomento}
-        />
-
-        <MilkSettlementSummary
-          settlement={settlement}
-          createFinancial={createFinancial}
-          saving={saving}
-          onCreateFinancialChange={setCreateFinancial}
-        />
       </form>
     </ModalWrapper>
   );

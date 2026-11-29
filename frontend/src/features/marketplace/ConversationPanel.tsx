@@ -52,8 +52,14 @@ export function ConversationPanel({ id, onClose }: { id: string; onClose: () => 
   const validPhone = phone && /^3\d{9}$/.test(phone);
   return <GenericModal isOpen onOpenChange={open => { if (!open && !busy) onClose(); }} size="2xl" themeColor="emerald"
     title={thread ? `Conversación: ${thread.offer.product_name}` : 'Cargando conversación'}
-    description="Historial privado entre las dos personas que participan en el intercambio." bodyClassName="overflow-y-auto p-0" preventCloseOnOutsideClick>
-    <div className="market market-conversation">
+    description="Historial privado entre las dos personas que participan en el intercambio." preventCloseOnOutsideClick
+    footer={
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 px-5 sm:px-6 py-3.5">
+        <p className="text-xs text-muted-foreground">La entrega y el pago se coordinan entre ustedes. No compartas claves, códigos de verificación ni anticipos a desconocidos.</p>
+        <button type="button" className="market-button shrink-0" disabled={busy} onClick={onClose}>Cerrar</button>
+      </div>
+    }>
+    <div className="market market-conversation !p-0">
       {query.isPending && <div role="status" className="market-skeleton animate-pulse">Cargando historial…</div>}
       {query.isError && <MarketNotice message={marketError(query.error)} retry={() => void query.refetch()} />}
       {error && <MarketNotice message={error} retry={() => { setError(''); void query.refetch(); }} />}
@@ -79,7 +85,6 @@ export function ConversationPanel({ id, onClose }: { id: string; onClose: () => 
             <label htmlFor="market-message">Tu mensaje<textarea id="market-message" required maxLength={2000} rows={3} value={message} onChange={e => setMessage(e.target.value)} placeholder="Pregunta por el producto o coordina la entrega…" /></label>
             <button className="market-button market-primary" disabled={busy || !message.trim()} type="submit"><Send size={17} aria-hidden="true" />{busy ? 'Enviando…' : 'Enviar mensaje'}</button>
           </form>)}
-        <p className="market-help">La entrega y el pago se coordinan entre ustedes. No compartas claves, códigos de verificación ni anticipos a desconocidos.</p>
       </>}
     </div>
   </GenericModal>;

@@ -1,6 +1,5 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { Button } from '@/shared/ui/button';
-import { useCallback } from 'react';
 import { GenericModal } from '@/shared/ui/common/GenericModal';
 import { useToast } from '@/app/providers/ToastContext';
 import { treatmentsService } from '@/entities/treatment/api/treatments.service';
@@ -113,9 +112,26 @@ export const HealthInterventionWizard: React.FC<HealthInterventionWizardProps> =
       isOpen={isOpen}
       onOpenChange={(o) => !o && onClose()}
       title="Registrar Intervención Sanitaria"
-      size="xl"
+      size="3xl"
+      footer={
+        <div className="flex justify-between px-5 sm:px-6 py-3 border-t border-border/60 bg-muted/25 rounded-b-2xl">
+          <Button variant="outline" onClick={step === 1 ? onClose : handlePrev} size="lg">
+            {step === 1 ? 'Cancelar' : <><ChevronLeft className="w-4 h-4 mr-2" /> Atrás</>}
+          </Button>
+
+          {step < 3 ? (
+            <Button onClick={handleNext} disabled={(step === 1 && !animalId) || (step === 2 && !diagnosis)} size="lg">
+              Siguiente <ChevronRight className="w-4 h-4 ml-2" />
+            </Button>
+          ) : (
+            <Button onClick={handleSubmit} disabled={loading} size="lg">
+              {loading ? 'Guardando...' : <><Check className="w-4 h-4 mr-2" /> Finalizar</>}
+            </Button>
+          )}
+        </div>
+      }
     >
-      <div className="space-y-6 py-4">
+      <div className="space-y-6">
         {/* Steps indicator */}
         <div className="flex justify-between items-center mb-6">
           <div className={`flex flex-col items-center ${step >= 1 ? 'text-primary' : 'text-muted-foreground'}`}>
@@ -189,7 +205,7 @@ export const HealthInterventionWizard: React.FC<HealthInterventionWizardProps> =
                   <Syringe className="w-5 h-5" />
                   <h4>Vacunas</h4>
                 </div>
-                <div className="max-h-60 overflow-y-auto space-y-2 pr-2">
+                <div className="space-y-2">
                   {vaccines.map(v => (
                     <label key={v.id} className={`flex items-center gap-3 p-3 rounded-lg border cursor-pointer transition-colors ${selectedVaccines.includes(v.id) ? 'bg-primary/10 border-primary' : 'bg-card hover:bg-secondary/50'}`}>
                       <input
@@ -211,7 +227,7 @@ export const HealthInterventionWizard: React.FC<HealthInterventionWizardProps> =
                   <Pill className="w-5 h-5" />
                   <h4>Medicamentos</h4>
                 </div>
-                <div className="max-h-60 overflow-y-auto space-y-2 pr-2">
+                <div className="space-y-2">
                   {medications.map(m => (
                     <label key={m.id} className={`flex items-center gap-3 p-3 rounded-lg border cursor-pointer transition-colors ${selectedMedications.includes(m.id) ? 'bg-primary/10 border-primary' : 'bg-card hover:bg-secondary/50'}`}>
                       <input
@@ -229,23 +245,6 @@ export const HealthInterventionWizard: React.FC<HealthInterventionWizardProps> =
             </div>
           </div>
         )}
-
-        {/* Navigation */}
-        <div className="flex justify-between mt-8 pt-4 border-t">
-          <Button variant="outline" onClick={step === 1 ? onClose : handlePrev} size="lg">
-            {step === 1 ? 'Cancelar' : <><ChevronLeft className="w-4 h-4 mr-2" /> Atrás</>}
-          </Button>
-
-          {step < 3 ? (
-            <Button onClick={handleNext} disabled={step === 1 && !animalId || step === 2 && !diagnosis} size="lg">
-              Siguiente <ChevronRight className="w-4 h-4 ml-2" />
-            </Button>
-          ) : (
-            <Button onClick={handleSubmit} disabled={loading} size="lg">
-              {loading ? 'Guardando...' : <><Check className="w-4 h-4 mr-2" /> Finalizar</>}
-            </Button>
-          )}
-        </div>
       </div>
     </GenericModal>
   );

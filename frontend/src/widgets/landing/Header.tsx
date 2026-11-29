@@ -47,7 +47,7 @@ export default function NavBar() {
       navigate(dashboardRoute);
       return;
     }
-    window.alert('Debes iniciar sesión para acceder al panel.');
+    navigate('/login');
   };
 
   const menuItems: MenuItem[] = useMemo(
@@ -88,7 +88,7 @@ export default function NavBar() {
 
   return (
     <nav className="sticky top-0 z-50 w-full border-b border-border bg-background text-foreground shadow-sm">
-      <div className="container mx-auto flex h-10 items-center justify-between px-4">
+      <div className="container mx-auto flex min-h-[56px] items-center justify-between px-4 py-1.5">
         {/* Brand */}
         <div className="flex items-center gap-3 text-foreground">
           <img
@@ -133,11 +133,12 @@ export default function NavBar() {
         {isDesktop && <div className="hidden sm:flex items-center gap-2">
           {!isAuthenticated ? (
             <Button
-              className="bg-success-700 text-white font-semibold hover:bg-success-800 focus:outline-2 focus:outline-offset-2 focus:outline-primary focus:ring-2 focus:ring-primary focus:ring-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+              className="min-h-[40px] px-4 gap-2 bg-success-700 text-white font-semibold hover:bg-success-800 focus:outline-2 focus:outline-offset-2 focus:outline-primary focus:ring-2 focus:ring-primary focus:ring-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
               onClick={() => navigate("/login")}
               aria-label="Iniciar sesión"
             >
               <LogIn className="h-4 w-4" />
+              <span>Ingresar</span>
             </Button>
           ) : (
             <Button

@@ -9,6 +9,7 @@ import {
 import { GenericModal } from "@/shared/ui/common/GenericModal";
 import { BreedResponse } from "@/shared/api/generated/swaggerTypes";
 import { Badge } from "@/shared/ui/badge";
+import { Button } from "@/shared/ui/button";
 import { AnimalDetailModal } from "@/widgets/dashboard/animals/AnimalDetailModal";
 
 // Importar servicios
@@ -86,12 +87,12 @@ export const BreedActionsMenu: React.FC<BreedActionsMenuProps> = ({
     }
 
     return (
-      <div className="space-y-3 max-h-[500px] overflow-y-auto">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
         {animals.map((animal, index) => (
           <div
             key={animal.id || index}
             onClick={() => animal.id && setSelectedAnimalId(animal.id)}
-            className="border border-border rounded-lg p-4 bg-card hover:bg-accent/50 hover:border-primary/40 cursor-pointer transition-all shadow-sm group"
+            className="border border-border rounded-xl p-4 bg-card hover:bg-accent/50 hover:border-primary/40 cursor-pointer transition-all shadow-sm group"
           >
             <div className="space-y-2 text-sm">
               <div className="flex justify-between items-center">
@@ -116,9 +117,9 @@ export const BreedActionsMenu: React.FC<BreedActionsMenuProps> = ({
               </div>
 
               <div className="flex justify-between">
-                <span className="font-medium text-foreground">Género:</span>
+                <span className="font-medium text-foreground">Sexo:</span>
                 <span className="text-muted-foreground">
-                  {animal.gender || "-"}
+                  {animal.sex || animal.gender || "-"}
                 </span>
               </div>
 
@@ -195,9 +196,16 @@ export const BreedActionsMenu: React.FC<BreedActionsMenuProps> = ({
         isOpen={showAnimalsModal}
         onOpenChange={setShowAnimalsModal}
         title={`Animales de la raza ${breed.name || "Raza"}`}
-        description={`Listado de animales registrados`}
+        description="Listado de animales registrados"
         size="2xl"
         enableBackdropBlur
+        footer={
+          <div className="flex justify-end px-5 sm:px-6 py-3 border-t border-border/60 bg-muted/25 rounded-b-2xl">
+            <Button type="button" variant="outline" onClick={() => setShowAnimalsModal(false)}>
+              Cerrar
+            </Button>
+          </div>
+        }
         className="bg-card/95 backdrop-blur-md text-card-foreground border-border/50"
       >
         <div className="space-y-4">{renderAnimalsList()}</div>

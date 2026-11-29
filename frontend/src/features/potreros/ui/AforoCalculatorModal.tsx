@@ -188,15 +188,16 @@ export const AforoCalculatorModal: React.FC<AforoCalculatorModalProps> = ({
       title="Calculadora de Aforo y Carga de Pastos"
       subtitle="Planificación zootécnica de forraje y rotación de ganado"
       description="Ingresa las muestras tomadas con el marco de 1m² para calcular la oferta forrajera y los días de pastoreo garantizados."
-      size="xl"
+      size="4xl"
+      themeColor="emerald"
       footer={
-        <div className="flex flex-col-reverse sm:flex-row items-center justify-between gap-3 w-full border-t border-border/50 bg-card/60 px-4 py-3">
+        <div className="flex flex-col-reverse sm:flex-row items-center justify-between gap-3 w-full px-5 sm:px-6 py-3">
           <div className="flex items-center gap-2 text-xs text-muted-foreground">
             <Info className="w-4 h-4 text-primary shrink-0" />
             <span>1 UGM = 450 kg de peso vivo (consumo ~10% PV en forraje verde).</span>
           </div>
           <div className="flex items-center gap-2 w-full sm:w-auto justify-end">
-            <Button variant="outline" onClick={onClose} disabled={isSaving} className="min-h-[44px]">
+            <Button variant="outline" onClick={onClose} disabled={isSaving} className="min-h-[44px] w-full sm:w-auto rounded-xl">
               Cerrar
             </Button>
             <Button
@@ -204,7 +205,7 @@ export const AforoCalculatorModal: React.FC<AforoCalculatorModalProps> = ({
               onClick={handleSaveAforo}
               loading={isSaving}
               disabled={isSaving || !activeField || calculations.avgKgPerM2 <= 0}
-              className="gap-2 bg-emerald-600 hover:bg-emerald-700 text-white shadow-md shadow-emerald-600/20 min-h-[44px]"
+              className="gap-2 bg-emerald-600 hover:bg-emerald-700 text-white shadow-md shadow-emerald-600/20 min-h-[44px] w-full sm:w-auto rounded-xl"
             >
               <Save className="w-4 h-4" />
               Guardar Aforo en Potrero
@@ -213,7 +214,7 @@ export const AforoCalculatorModal: React.FC<AforoCalculatorModalProps> = ({
         </div>
       }
     >
-      <div className="space-y-6">
+      <div className="space-y-4">
         {/* Selector de potrero y resumen del área */}
         <div className="p-4 rounded-2xl bg-muted/40 border border-border/60 space-y-3">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">

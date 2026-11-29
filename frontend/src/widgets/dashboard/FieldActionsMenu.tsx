@@ -13,6 +13,7 @@ import { GenericModal } from "@/shared/ui/common/GenericModal";
 import { FieldResponse } from "@/shared/api/generated/swaggerTypes";
 import { getTodayColombia } from "@/shared/utils/dateUtils";
 import { Button } from "@/shared/ui/button";
+import { useToast } from "@/app/providers/ToastContext";
 import { FieldAnimalsModal } from "@/widgets/dashboard/fields/FieldAnimalsModal";
 
 // Importar servicios
@@ -30,6 +31,7 @@ type ModalMode = "create" | "list";
 export const FieldActionsMenu: React.FC<FieldActionsMenuProps> = ({
   field,
 }) => {
+  const { showToast } = useToast();
   const [openModal, setOpenModal] = useState<ModalType>(null);
   const [modalMode, setModalMode] = useState<ModalMode>("create");
   const [formData, setFormData] = useState<any>({});
@@ -119,9 +121,10 @@ export const FieldActionsMenu: React.FC<FieldActionsMenuProps> = ({
 
     try {
       if (!formData.animal_id || !formData.field_id) {
-        throw new Error("Animal y campo son obligatorios");
+        throw new Error("Animal y potrero son obligatorios");
       }
       await animalFieldsService.createAnimalField(formData);
+      showToast("Animal asignado al potrero exitosamente", "success");
       handleCloseModal();
     } catch (err: any) {
       setError(
@@ -143,14 +146,15 @@ export const FieldActionsMenu: React.FC<FieldActionsMenuProps> = ({
         removal_date: getTodayColombia(),
       });
 
-      alert("Animal retirado del potrero exitosamente");
+      showToast("Animal retirado del potrero exitosamente", "success");
       setShowRemoveConfirm(false);
       setSelectedAnimalField(null);
     } catch (err: any) {
-      alert(
+      showToast(
         err?.response?.data?.message ||
           err.message ||
           "Error al retirar el animal",
+        "error",
       );
     } finally {
       setLoading(false);
@@ -159,7 +163,7 @@ export const FieldActionsMenu: React.FC<FieldActionsMenuProps> = ({
 
   const handleMoveAnimal = async () => {
     if (!selectedAnimalField || !targetFieldId) {
-      alert("Debe seleccionar un potrero de destino");
+      showToast("Debe seleccionar un potrero de destino", "warning");
       return;
     }
 
@@ -179,15 +183,16 @@ export const FieldActionsMenu: React.FC<FieldActionsMenuProps> = ({
         notes: `Movido desde ${field.name || `Potrero ${field.id}`}`,
       });
 
-      alert("Animal movido exitosamente");
+      showToast("Animal movido exitosamente", "success");
       setShowMoveModal(false);
       setSelectedAnimalField(null);
       setTargetFieldId(undefined);
     } catch (err: any) {
-      alert(
+      showToast(
         err?.response?.data?.message ||
           err.message ||
           "Error al mover el animal",
+        "error",
       );
     } finally {
       setLoading(false);
@@ -196,13 +201,13 @@ export const FieldActionsMenu: React.FC<FieldActionsMenuProps> = ({
 
   const renderFormContent = () => {
     const inputClass =
-      "w-full px-3 py-2 text-sm rounded-md border border-input bg-background ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 transition-colors";
-    const labelClass = "block text-sm font-medium mb-1.5 text-foreground";
+      "w-full h-10 px-3 py-2 text-sm rounded-lg border border-input bg-background ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 transition-colors";
+    const labelClass = "block text-xs font-semibold uppercase tracking-wide mb-1.5 text-muted-foreground";
     const selectClass =
-      "w-full px-3 py-2 text-sm rounded-md border border-input bg-background ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 transition-colors";
+      "w-full h-10 px-3 py-2 text-sm rounded-lg border border-input bg-background ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 transition-colors";
 
     return (
-      <div className="space-y-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div>
           <label className={labelClass}>Potrero</label>
           <input
@@ -251,7 +256,7 @@ export const FieldActionsMenu: React.FC<FieldActionsMenuProps> = ({
             className={inputClass}
           />
         </div>
-        <div>
+        <div className="sm:col-span-2">
           <label className={labelClass}>Notas</label>
           <textarea
             value={formData.notes || ""}
@@ -260,7 +265,7 @@ export const FieldActionsMenu: React.FC<FieldActionsMenuProps> = ({
             }
             placeholder="Observaciones adicionales"
             rows={3}
-            className={inputClass}
+            className="w-full px-3 py-2 text-sm rounded-lg border border-input bg-background ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 transition-colors"
           />
         </div>
       </div>
@@ -322,6 +327,16 @@ export const FieldActionsMenu: React.FC<FieldActionsMenuProps> = ({
         title={getModalTitle()}
         size="2xl"
         enableBackdropBlur
+        footer={
+          <div className="flex justify-end gap-2 px-5 sm:px-6 py-3 border-t border-border/60 bg-muted/25 rounded-b-2xl">
+            <Button type="button" variant="outline" onClick={handleCloseModal} disabled={loading}>
+              Cancelar
+            </Button>
+            <Button type="button" onClick={handleSubmit} disabled={loading}>
+              {loading ? "Guardando..." : "Guardar"}
+            </Button>
+          </div>
+        }
         className="bg-card/95 backdrop-blur-md text-card-foreground border-border/50"
       >
         <div className="space-y-4">
@@ -331,23 +346,6 @@ export const FieldActionsMenu: React.FC<FieldActionsMenuProps> = ({
               {error}
             </div>
           )}
-
-          <div className="flex justify-end gap-2 pt-4 border-t border-border">
-            <button
-              onClick={handleCloseModal}
-              className="px-4 py-2 text-sm rounded-md border border-input bg-background hover:bg-accent hover:text-accent-foreground transition-colors"
-              disabled={loading}
-            >
-              Cancelar
-            </button>
-            <button
-              onClick={handleSubmit}
-              className="px-4 py-2 text-sm rounded-md bg-primary text-primary-foreground hover:bg-primary/90 transition-colors shadow-sm"
-              disabled={loading}
-            >
-              {loading ? "Guardando..." : "Guardar"}
-            </button>
-          </div>
         </div>
       </GenericModal>
 
@@ -366,18 +364,10 @@ export const FieldActionsMenu: React.FC<FieldActionsMenuProps> = ({
         description="¿Está seguro que desea retirar este animal del potrero?"
         size="md"
         enableBackdropBlur
-        className="bg-card/95 backdrop-blur-md text-card-foreground border-border/50"
-      >
-        <div className="space-y-4">
-          <div className="p-4 bg-muted/50 rounded-lg border border-border">
-            <p className="text-sm text-muted-foreground">
-              Esta acción marcará el animal como retirado del potrero con la
-              fecha de hoy. El animal ya no contará en la ocupación del potrero.
-            </p>
-          </div>
-
-          <div className="flex justify-end gap-2 pt-4 border-t border-border">
+        footer={
+          <div className="flex justify-end gap-2 px-5 sm:px-6 py-3 border-t border-border/60 bg-muted/25 rounded-b-2xl">
             <Button
+              type="button"
               variant="outline"
               onClick={() => {
                 setShowRemoveConfirm(false);
@@ -388,6 +378,7 @@ export const FieldActionsMenu: React.FC<FieldActionsMenuProps> = ({
               Cancelar
             </Button>
             <Button
+              type="button"
               variant="destructive"
               onClick={handleRemoveAnimal}
               disabled={loading}
@@ -395,6 +386,14 @@ export const FieldActionsMenu: React.FC<FieldActionsMenuProps> = ({
               {loading ? "Retirando..." : "Retirar Animal"}
             </Button>
           </div>
+        }
+        className="bg-card/95 backdrop-blur-md text-card-foreground border-border/50"
+      >
+        <div className="p-4 bg-muted/50 rounded-xl border border-border">
+          <p className="text-sm text-muted-foreground">
+            Esta acción marcará el animal como retirado del potrero con la
+            fecha de hoy. El animal ya no contará en la ocupación del potrero.
+          </p>
         </div>
       </GenericModal>
 
@@ -406,36 +405,10 @@ export const FieldActionsMenu: React.FC<FieldActionsMenuProps> = ({
         description="Seleccione el potrero de destino"
         size="md"
         enableBackdropBlur
-        className="bg-card/95 backdrop-blur-md text-card-foreground border-border/50"
-      >
-        <div className="space-y-4">
-          <div className="space-y-2">
-            <label className="block text-sm font-medium text-foreground">
-              Potrero de Destino *
-            </label>
-            <select
-              value={targetFieldId || ""}
-              onChange={(e) => setTargetFieldId(parseInt(e.target.value))}
-              className="w-full px-3 py-2 text-sm rounded-md border border-input bg-background ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-            >
-              <option value="">Seleccionar potrero</option>
-              {fieldOptions.map((opt) => (
-                <option key={opt.value} value={opt.value}>
-                  {opt.label}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className="p-4 bg-muted/50 rounded-lg border border-border">
-            <p className="text-sm text-muted-foreground">
-              Esta acción retirará el animal del potrero actual y lo asignará
-              automáticamente al potrero seleccionado con la fecha de hoy.
-            </p>
-          </div>
-
-          <div className="flex justify-end gap-2 pt-4 border-t border-border">
+        footer={
+          <div className="flex justify-end gap-2 px-5 sm:px-6 py-3 border-t border-border/60 bg-muted/25 rounded-b-2xl">
             <Button
+              type="button"
               variant="outline"
               onClick={() => {
                 setShowMoveModal(false);
@@ -447,11 +420,40 @@ export const FieldActionsMenu: React.FC<FieldActionsMenuProps> = ({
               Cancelar
             </Button>
             <Button
+              type="button"
               onClick={handleMoveAnimal}
               disabled={loading || !targetFieldId}
             >
               {loading ? "Moviendo..." : "Mover Animal"}
             </Button>
+          </div>
+        }
+        className="bg-card/95 backdrop-blur-md text-card-foreground border-border/50"
+      >
+        <div className="space-y-4">
+          <div className="space-y-2">
+            <label className="block text-sm font-medium text-foreground">
+              Potrero de Destino *
+            </label>
+            <select
+              value={targetFieldId || ""}
+              onChange={(e) => setTargetFieldId(parseInt(e.target.value))}
+              className="w-full h-10 px-3 py-2 text-sm rounded-lg border border-input bg-background ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+            >
+              <option value="">Seleccionar potrero</option>
+              {fieldOptions.map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {opt.label}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="p-4 bg-muted/50 rounded-xl border border-border">
+            <p className="text-sm text-muted-foreground">
+              Esta acción retirará el animal del potrero actual y lo asignará
+              automáticamente al potrero seleccionado con la fecha de hoy.
+            </p>
           </div>
         </div>
       </GenericModal>

@@ -1071,12 +1071,12 @@ export const AnimalHistoryModal = ({
             <ICAComplianceBadge animalId={animal.idAnimal} />
           </span>
         </ModalHeader>
-        <ModalContent className="flex flex-col overflow-hidden">
-          <ModalBody className="flex-1 overflow-hidden p-0">
-            <div className="flex flex-col h-full">
+        <ModalContent>
+          <ModalBody>
+            <div className="flex flex-col space-y-4">
 
               {/* ─── BANNER DE RESUMEN DEL ANIMAL ─── */}
-              <div className="shrink-0 px-4 py-3 bg-gradient-to-r from-primary/5 via-primary/3 to-transparent border-b border-border/50">
+              <div className="shrink-0 rounded-xl px-4 py-3 bg-gradient-to-r from-primary/5 via-primary/3 to-transparent border border-border/50">
                 <div className="flex flex-wrap items-center gap-3 md:gap-5">
                   {/* Avatar */}
                   <div className="w-10 h-10 rounded-full bg-primary/10 border-2 border-primary/20 flex items-center justify-center shrink-0">
@@ -1147,12 +1147,12 @@ export const AnimalHistoryModal = ({
                 </div>
               ) : (
                 // --- Tabs: Tratamientos, Potreros, Enfermedades, Controles, Reproducción ---
-                <div className="flex flex-col h-full">
+                <div className="flex flex-col">
                   <Tabs
                     defaultValue="treatments"
-                    className="flex flex-col h-full"
+                    className="flex flex-col"
                   >
-                    <TabsList className="grid w-full grid-cols-6 shrink-0 mb-0">
+                    <TabsList className="grid w-full grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 h-auto gap-1 shrink-0 mb-0">
                       <TabsTrigger value="timeline" className="text-xs">
                         Línea de tiempo
                       </TabsTrigger>
@@ -1186,7 +1186,7 @@ export const AnimalHistoryModal = ({
                     </TabsList>
                     <TabsContent
                       value="timeline"
-                      className="flex-1 overflow-y-auto px-4 py-4 mt-0"
+                      className="pt-4 mt-0"
                     >
                       {timelineEvents.length === 0 ? (
                         <div className="flex flex-col items-center justify-center py-16 gap-4 text-center">
@@ -1260,7 +1260,7 @@ export const AnimalHistoryModal = ({
 
                     <TabsContent
                       value="treatments"
-                      className="flex-1 overflow-y-auto px-4 py-4 mt-0"
+                      className="pt-4 mt-0"
                     >
                       {treatmentRows.length === 0 ? (
                         <div className="flex flex-col items-center justify-center py-16 gap-4 text-center">
@@ -1352,7 +1352,7 @@ export const AnimalHistoryModal = ({
 
                     <TabsContent
                       value="fields"
-                      className="flex-1 overflow-y-auto px-4 py-4 mt-0"
+                      className="pt-4 mt-0"
                     >
                       {fieldRows.length === 0 ? (
                         <div className="flex flex-col items-center justify-center py-16 gap-4 text-center">
@@ -1450,7 +1450,7 @@ export const AnimalHistoryModal = ({
 
                     <TabsContent
                       value="diseases"
-                      className="flex-1 overflow-y-auto px-4 py-4 mt-0"
+                      className="pt-4 mt-0"
                     >
                       {diseaseRows.length === 0 ? (
                         <div className="flex flex-col items-center justify-center py-16 gap-4 text-center">
@@ -1569,7 +1569,7 @@ export const AnimalHistoryModal = ({
 
                     <TabsContent
                       value="controls"
-                      className="flex-1 overflow-y-auto px-4 py-4 mt-0"
+                      className="pt-4 mt-0"
                     >
                       {controlRows.length === 0 ? (
                         <div className="flex flex-col items-center justify-center py-16 gap-4 text-center">
@@ -1707,7 +1707,7 @@ export const AnimalHistoryModal = ({
                     {/* Tab Reproducción — usa remoteHistory.timeline filtrado por type=reproductive */}
                     <TabsContent
                       value="reproductive"
-                      className="flex-1 overflow-y-auto px-4 py-4 mt-0"
+                      className="pt-4 mt-0"
                     >
                       {(() => {
                         const reproEvents = (

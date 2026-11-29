@@ -109,6 +109,62 @@ export function ItemDetailModal({
         return `${entityNames[type] || 'Detalle'} #${item.id}`;
     };
 
+    const footerContent = (
+        <div className="flex flex-wrap items-center justify-end gap-3 px-5 sm:px-6 py-3 border-t border-border/60 bg-muted/25 rounded-b-2xl">
+            {onDelete && (
+                <Button
+                    variant={showDeleteConfirm ? "destructive" : "outline"}
+                    onClick={handleDeleteClick}
+                    className={cn(
+                        "rounded-xl px-4 mr-auto",
+                        showDeleteConfirm ? "bg-danger text-danger-foreground hover:bg-danger/90" : "text-danger border-danger/30 hover:bg-danger/10"
+                    )}
+                    disabled={isDeleting}
+                >
+                    {isDeleting ? (
+                        <>
+                            <div className="w-3 h-3 border-2 border-white/50 border-t-white rounded-full animate-spin mr-2" />
+                            Eliminando...
+                        </>
+                    ) : showDeleteConfirm ? (
+                        <>
+                            <X className="h-4 w-4 mr-2" />
+                            ¿Seguro?
+                        </>
+                    ) : (
+                        <>
+                            <Trash2 className="h-4 w-4 mr-2" />
+                            Eliminar
+                        </>
+                    )}
+                </Button>
+            )}
+
+            <Button variant="outline" onClick={onClose} className="rounded-xl px-6">
+                Cerrar
+            </Button>
+            {onReplicate && (
+                <Button
+                    onClick={onReplicate}
+                    variant="secondary"
+                    className="rounded-xl px-6 bg-secondary/80 hover:bg-secondary text-secondary-foreground shadow-sm hover:opacity-90 active:scale-95 transition-all"
+                >
+                    <Copy className="h-4 w-4 mr-2" />
+                    Replicar
+                </Button>
+            )}
+            {onEdit && (
+                <Button
+                    onClick={onEdit}
+                    className="rounded-xl px-6 bg-primary text-white shadow-lg shadow-primary/20 hover:opacity-90 active:scale-95 transition-all"
+                >
+                    <Edit className="h-4 w-4 mr-2" />
+                    Editar Registro
+                </Button>
+            )}
+        </div>
+    );
+
     return (
         <GenericModal
             isOpen={true}
@@ -117,10 +173,11 @@ export function ItemDetailModal({
             description="Información detallada del registro"
             size="2xl"
             enableBackdropBlur
+            footer={footerContent}
             className="bg-card/95 backdrop-blur-md text-card-foreground border-border/10"
             zIndex={zIndex}
         >
-            <div className="space-y-4 py-2">
+            <div className="space-y-4">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     {/* Genetic Improvement */}
                     {type === 'genetic_improvement' && (
@@ -315,71 +372,16 @@ export function ItemDetailModal({
                 </div>
 
                 {/* Auditoría del Sistema */}
-                <div className="bg-secondary/30/50 dark:bg-slate-950/20 rounded-xl p-3 border border-border/10">
+                <div className="bg-muted/30 dark:bg-slate-950/20 rounded-xl p-3 border border-border/30">
                     <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-widest text-muted-foreground/60 mb-2">
                         <Calendar className="w-3 h-3" />
                         Registro del Sistema
                     </div>
-                    <div className="grid grid-cols-2 gap-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <InfoField label="Creado" value={formatDateTime(item.created_at)} />
                         <InfoField label="Actualizado" value={item.updated_at ? formatDateTime(item.updated_at) : '-'} />
                     </div>
                 </div>
-            </div>
-
-            {/* Footer */}
-            <div className="flex items-center justify-end gap-3 pt-6 mt-4 border-t border-border/40">
-                {onDelete && (
-                    <Button
-                        variant={showDeleteConfirm ? "destructive" : "outline"}
-                        onClick={handleDeleteClick}
-                        className={cn(
-                            "rounded-xl px-4 mr-auto",
-                            showDeleteConfirm ? "bg-danger text-danger-foreground hover:bg-danger/90" : "text-danger border-danger/30 hover:bg-danger/10"
-                        )}
-                        disabled={isDeleting}
-                    >
-                        {isDeleting ? (
-                            <>
-                                <div className="w-3 h-3 border-2 border-white/50 border-t-white rounded-full animate-spin mr-2" />
-                                Eliminando...
-                            </>
-                        ) : showDeleteConfirm ? (
-                            <>
-                                <X className="h-4 w-4 mr-2" />
-                                ¿Seguro?
-                            </>
-                        ) : (
-                            <>
-                                <Trash2 className="h-4 w-4 mr-2" />
-                                Eliminar
-                            </>
-                        )}
-                    </Button>
-                )}
-
-                <Button variant="outline" onClick={onClose} className="rounded-xl px-6">
-                    Cerrar
-                </Button>
-                {onReplicate && (
-                    <Button
-                        onClick={onReplicate}
-                        variant="secondary"
-                        className="rounded-xl px-6 bg-secondary/80 hover:bg-secondary text-secondary-foreground shadow-sm hover:opacity-90 active:scale-95 transition-all"
-                    >
-                        <Copy className="h-4 w-4 mr-2" />
-                        Replicar
-                    </Button>
-                )}
-                {onEdit && (
-                    <Button
-                        onClick={onEdit}
-                        className="rounded-xl px-6 bg-primary text-white shadow-lg shadow-primary/20 hover:opacity-90 active:scale-95 transition-all"
-                    >
-                        <Edit className="h-4 w-4 mr-2" />
-                        Editar Registro
-                    </Button>
-                )}
             </div>
         </GenericModal>
     );

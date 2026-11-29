@@ -1,5 +1,5 @@
 import React from 'react';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/shared/ui/dialog';
+import { GenericModal } from '@/shared/ui/common/GenericModal';
 import { Button } from '@/shared/ui/button';
 import { Badge } from '@/shared/ui/badge';
 import type { TechnicalAssistanceRequest } from '@/entities/campesino';
@@ -60,38 +60,50 @@ export const AssistanceDetailDialog = React.memo<AssistanceDetailDialogProps>(({
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-xl max-h-[90dvh] overflow-y-auto p-6 rounded-2xl gap-4">
-        {/* Encabezado con zona de resguardo para el botón flotante de cierre */}
-        <DialogHeader className="pr-10 text-left space-y-2">
-          <div className="flex items-start gap-3 min-w-0">
-            <div className={`shrink-0 w-11 h-11 rounded-xl ${cat.bg} border ${cat.border} flex items-center justify-center shadow-xs`}>
-              <CatIcon className={`w-5 h-5 ${cat.color}`} aria-hidden />
-            </div>
-            <div className="flex-1 min-w-0">
-              <div className="flex flex-wrap items-center gap-1.5 mb-1">
-                <span className={`text-[11px] font-black uppercase tracking-wider ${cat.color}`}>
-                  {cat.label}
-                </span>
-                <Badge variant={statusCfg.badge} size="sm" className="text-fluid-xs font-semibold">
-                  {statusCfg.label}
-                </Badge>
-                <Badge variant={priorityCfg.badge} size="sm" className="text-fluid-xs font-semibold">
-                  <span className={`inline-block w-1.5 h-1.5 rounded-full mr-1 ${priorityCfg.dotColor}`} />
-                  {priorityCfg.label}
-                </Badge>
-              </div>
-              <DialogTitle className="text-lg sm:text-xl font-bold text-foreground leading-snug">
-                {item.title || 'Solicitud sin título'}
-              </DialogTitle>
-              <DialogDescription className="sr-only">
-                Detalle y seguimiento de la solicitud de asistencia técnica.
-              </DialogDescription>
-            </div>
-          </div>
-        </DialogHeader>
-
-        {/* Respuesta destacada del profesional si ya fue emitida */}
+    <GenericModal
+      isOpen={open}
+      onOpenChange={onOpenChange}
+      size="3xl"
+      themeColor="teal"
+      icon={<CatIcon className="w-4 h-4 text-white" aria-hidden />}
+      title={item.title || 'Solicitud sin título'}
+      subtitle={`${cat.label} · ${statusCfg.label}`}
+      description="Detalle y seguimiento de la solicitud de asistencia técnica."
+      headerExtra={
+        <div className="hidden sm:flex items-center gap-1.5">
+          <Badge className="bg-white/15 text-white border border-white/25 text-xs font-semibold">
+            {statusCfg.label}
+          </Badge>
+          <Badge className="bg-white/15 text-white border border-white/25 text-xs font-semibold">
+            {priorityCfg.label}
+          </Badge>
+        </div>
+      }
+      footer={
+        <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 px-5 py-3.5 sm:px-6 bg-background">
+          <Button
+            type="button"
+            variant="outline"
+            className="h-10 w-full sm:w-auto px-5 rounded-xl font-semibold"
+            onClick={() => onOpenChange(false)}
+          >
+            Cerrar
+          </Button>
+          {item.status === 'open' && onResolve && (
+            <Button
+              type="button"
+              variant="secondary"
+              className="h-10 w-full sm:w-auto px-5 rounded-xl font-bold"
+              onClick={() => onResolve(item)}
+            >
+              <CheckCircle2 className="w-4 h-4 mr-2 text-emerald-600" />
+              Marcar como resuelta
+            </Button>
+          )}
+        </div>
+      }
+    >
+      <div className="space-y-4">
         {hasAnswer && (
           <div className="rounded-2xl bg-gradient-to-br from-emerald-50 to-emerald-100/40 dark:from-emerald-950/40 dark:to-emerald-900/20 border border-emerald-300 dark:border-emerald-800 p-4 space-y-2 shadow-xs">
             <div className="flex items-center gap-2 text-emerald-900 dark:text-emerald-200 font-bold text-sm">
@@ -104,141 +116,128 @@ export const AssistanceDetailDialog = React.memo<AssistanceDetailDialogProps>(({
           </div>
         )}
 
-        {/* Descripción del caso reportado */}
-        <div className="space-y-1.5 rounded-xl bg-muted/30 p-3.5 border border-border/40">
-          <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
-            Descripción del problema reportado
-          </h3>
-          <p className="text-sm text-foreground leading-relaxed">
-            {item.description || 'Sin descripción detallada.'}
-          </p>
-        </div>
-
-        {/* Archivos adjuntos (Fotos / Audios) */}
-        <AssistanceAttachmentPreview attachment={item.attachment} />
-
-        {/* Metadatos y Asignación */}
-        <div className="rounded-xl border border-border/40 p-3.5 space-y-2.5 bg-card text-sm">
-          <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground mb-1">
-            Información del caso
-          </h3>
-          <div className="grid gap-2 text-xs sm:text-sm">
-            {item.requested_at && (
-              <div className="flex items-center gap-2 text-muted-foreground min-w-0">
-                <Calendar className="w-4 h-4 shrink-0 text-primary" />
-                <span>Fecha de reporte: <strong className="text-foreground">{formatDateLong(item.requested_at)}</strong></span>
-              </div>
-            )}
-            <div className="flex items-center gap-2 text-muted-foreground min-w-0">
-              <User className="w-4 h-4 shrink-0 text-primary" />
-              <span>
-                Profesional a cargo:{' '}
-                <strong className={item.assignee?.fullname ? 'text-foreground' : 'text-amber-700 dark:text-amber-400'}>
-                  {item.assignee?.fullname || 'Esperando asignación'}
-                </strong>
-              </span>
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
+          <div className="space-y-4">
+            <div className="space-y-1.5 rounded-xl bg-muted/30 p-4 border border-border/50">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                Descripción del problema reportado
+              </h3>
+              <p className="text-sm text-foreground leading-relaxed">
+                {item.description || 'Sin descripción detallada.'}
+              </p>
             </div>
-            {item.assignee_credential?.status === 'Verificado' && (
-              <div className="flex items-center gap-2 text-emerald-700 dark:text-emerald-300 min-w-0">
-                <BadgeCheck className="w-4 h-4 shrink-0" />
-                <span className="text-xs font-medium">
-                  Matrícula profesional verificada
-                  {item.assignee_credential.specialization ? ` · ${item.assignee_credential.specialization}` : ''}
-                </span>
-              </div>
-            )}
-            {item.resolved_at && (
-              <div className="flex items-center gap-2 text-emerald-700 dark:text-emerald-300 min-w-0">
-                <CheckCircle2 className="w-4 h-4 shrink-0" />
-                <span className="text-xs font-semibold">Resuelto: {formatDateLong(item.resolved_at)}</span>
-              </div>
-            )}
-          </div>
-        </div>
 
-        {/* Canal directo de chat seguro */}
-        {canChat && (
-          <section className="rounded-2xl border border-primary/30 bg-primary/5 p-4">
-            <div className="flex items-start gap-3">
-              <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-primary" aria-hidden />
-              <div className="min-w-0 flex-1">
-                <h3 className="text-sm font-bold text-foreground">Chat directo de seguimiento</h3>
-                <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-                  Comunícate con {item.assignee?.fullname} para coordinar visitas o aclarar dudas del tratamiento.
-                </p>
-                <Button
-                  type="button"
-                  variant="secondary"
-                  onClick={handleOpenChat}
-                  className="mt-3 min-h-11 w-full sm:w-auto font-bold rounded-xl shadow-xs"
-                >
-                  <MessageCircle className="mr-2 h-4 w-4" aria-hidden />
-                  Abrir conversación segura
-                </Button>
-              </div>
-            </div>
-          </section>
-        )}
+            <AssistanceAttachmentPreview attachment={item.attachment} />
 
-        {/* Línea de tiempo del estado */}
-        <div className="rounded-xl border border-border/40 p-3.5 space-y-3">
-          <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
-            Línea de tiempo de atención
-          </h3>
-          <div className="space-y-0">
-            {STATUS_STEPS.map((step, idx) => {
-              const StepIcon = step.icon;
-              const active = isStepActive(idx, currentStatus);
-              const current = idx === currentStatusIdx && currentStatus !== 'closed';
-              const cancelled = currentStatus === 'closed' && idx === 3;
-              return (
-                <div key={step.key} className={`flex items-start gap-3 pb-3 last:pb-0 ${cancelled ? 'opacity-100' : ''}`}>
-                  <div className="flex flex-col items-center">
-                    <div className={`w-7 h-7 rounded-full flex items-center justify-center ${
-                      cancelled
-                        ? 'bg-slate-100 dark:bg-slate-800 text-muted-foreground'
-                        : active
-                        ? 'bg-primary text-primary-foreground font-bold'
-                        : 'bg-muted text-muted-foreground'
-                    } ${current ? 'ring-2 ring-primary/40' : ''}`}>
-                      <StepIcon className="w-3.5 h-3.5" />
-                    </div>
-                    {idx < STATUS_STEPS.length - 1 && (
-                      <div className={[
-                        'w-0.5 h-6 mt-1',
-                        isLineActive(idx, currentStatus) ? 'bg-primary' : cancelled ? 'bg-slate-300 dark:bg-slate-700' : 'bg-border/60'
-                      ].filter(Boolean).join(' ')} />
-                    )}
-                  </div>
-                  <div className="pt-0.5">
-                    <p className={`text-xs font-bold ${
-                      cancelled ? 'text-muted-foreground' :
-                      current ? 'text-primary' : active ? 'text-foreground' : 'text-muted-foreground'
-                    }`}>
-                      {step.label}
+            {canChat && (
+              <section className="rounded-2xl border border-primary/30 bg-primary/5 p-4">
+                <div className="flex items-start gap-3">
+                  <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-primary" aria-hidden />
+                  <div className="min-w-0 flex-1">
+                    <h3 className="text-sm font-bold text-foreground">Chat directo de seguimiento</h3>
+                    <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+                      Comunícate con {item.assignee?.fullname} para coordinar visitas o aclarar dudas del tratamiento.
                     </p>
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      onClick={handleOpenChat}
+                      className="mt-3 h-10 w-full sm:w-auto font-bold rounded-xl shadow-xs"
+                    >
+                      <MessageCircle className="mr-2 h-4 w-4" aria-hidden />
+                      Abrir conversación segura
+                    </Button>
                   </div>
                 </div>
-              );
-            })}
+              </section>
+            )}
+          </div>
+
+          <div className="space-y-4">
+            <div className="rounded-xl border border-border/50 p-4 space-y-2.5 bg-card text-sm">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                Información del caso
+              </h3>
+              <div className="grid gap-2 text-xs sm:text-sm">
+                {item.requested_at && (
+                  <div className="flex items-center gap-2 text-muted-foreground min-w-0">
+                    <Calendar className="w-4 h-4 shrink-0 text-primary" />
+                    <span>Fecha de reporte: <strong className="text-foreground">{formatDateLong(item.requested_at)}</strong></span>
+                  </div>
+                )}
+                <div className="flex items-center gap-2 text-muted-foreground min-w-0">
+                  <User className="w-4 h-4 shrink-0 text-primary" />
+                  <span>
+                    Profesional a cargo:{' '}
+                    <strong className={item.assignee?.fullname ? 'text-foreground' : 'text-amber-700 dark:text-amber-400'}>
+                      {item.assignee?.fullname || 'Esperando asignación'}
+                    </strong>
+                  </span>
+                </div>
+                {item.assignee_credential?.status === 'Verificado' && (
+                  <div className="flex items-center gap-2 text-emerald-700 dark:text-emerald-300 min-w-0">
+                    <BadgeCheck className="w-4 h-4 shrink-0" />
+                    <span className="text-xs font-medium">
+                      Matrícula profesional verificada
+                      {item.assignee_credential.specialization ? ` · ${item.assignee_credential.specialization}` : ''}
+                    </span>
+                  </div>
+                )}
+                {item.resolved_at && (
+                  <div className="flex items-center gap-2 text-emerald-700 dark:text-emerald-300 min-w-0">
+                    <CheckCircle2 className="w-4 h-4 shrink-0" />
+                    <span className="text-xs font-semibold">Resuelto: {formatDateLong(item.resolved_at)}</span>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            <div className="rounded-xl border border-border/50 p-4 space-y-3 bg-card">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                Línea de tiempo de atención
+              </h3>
+              <div className="space-y-0">
+                {STATUS_STEPS.map((step, idx) => {
+                  const StepIcon = step.icon;
+                  const active = isStepActive(idx, currentStatus);
+                  const current = idx === currentStatusIdx && currentStatus !== 'closed';
+                  const cancelled = currentStatus === 'closed' && idx === 3;
+                  return (
+                    <div key={step.key} className={`flex items-start gap-3 pb-3 last:pb-0 ${cancelled ? 'opacity-100' : ''}`}>
+                      <div className="flex flex-col items-center">
+                        <div className={`w-7 h-7 rounded-full flex items-center justify-center ${
+                          cancelled
+                            ? 'bg-slate-100 dark:bg-slate-800 text-muted-foreground'
+                            : active
+                            ? 'bg-primary text-primary-foreground font-bold'
+                            : 'bg-muted text-muted-foreground'
+                        } ${current ? 'ring-2 ring-primary/40' : ''}`}>
+                          <StepIcon className="w-3.5 h-3.5" />
+                        </div>
+                        {idx < STATUS_STEPS.length - 1 && (
+                          <div className={[
+                            'w-0.5 h-5 mt-1',
+                            isLineActive(idx, currentStatus) ? 'bg-primary' : cancelled ? 'bg-slate-300 dark:bg-slate-700' : 'bg-border/60'
+                          ].filter(Boolean).join(' ')} />
+                        )}
+                      </div>
+                      <div className="pt-0.5">
+                        <p className={`text-xs font-bold ${
+                          cancelled ? 'text-muted-foreground' :
+                          current ? 'text-primary' : active ? 'text-foreground' : 'text-muted-foreground'
+                        }`}>
+                          {step.label}
+                        </p>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
           </div>
         </div>
-
-        {/* Acción de resolver (si aplica) */}
-        {item.status === 'open' && onResolve && (
-          <div className="pt-2">
-            <Button
-              variant="secondary"
-              className="w-full min-h-11 rounded-xl font-bold"
-              onClick={() => onResolve(item)}
-            >
-              <CheckCircle2 className="w-4 h-4 mr-2 text-emerald-600" />
-              Marcar como resuelta
-            </Button>
-          </div>
-        )}
-      </DialogContent>
-    </Dialog>
+      </div>
+    </GenericModal>
   );
 });
 

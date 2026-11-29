@@ -381,26 +381,30 @@ const FormField = memo<{
         />
       )}
 
-      <div className="min-h-[16px] flex flex-col gap-1 overflow-hidden">
-        {showWarning && field.type !== "checkbox" && (
-          <p id={`${String(field.name)}-error`} className="text-[11px] font-semibold text-destructive flex items-center gap-1.5 mt-1 animate-in slide-in-from-top-1 duration-200">
-            <span className="h-1.5 w-1.5 rounded-full bg-destructive flex-shrink-0 animate-pulse" />
-            <span>{error || "Este campo es obligatorio."}</span>
-          </p>
-        )}
+      {(showWarning && field.type !== "checkbox") ||
+      (field.helperText && !error) ||
+      (field.type === "date" && isBirthDateField && value && value > today) ? (
+        <div className="flex flex-col gap-1 overflow-hidden">
+          {showWarning && field.type !== "checkbox" && (
+            <p id={`${String(field.name)}-error`} className="text-[11px] font-semibold text-destructive flex items-center gap-1.5 mt-0.5 animate-in slide-in-from-top-1 duration-200">
+              <span className="h-1.5 w-1.5 rounded-full bg-destructive flex-shrink-0 animate-pulse" />
+              <span>{error || "Este campo es obligatorio."}</span>
+            </p>
+          )}
 
-        {field.helperText && !error && (
-          <p className="text-[11px] sm:text-[11px] text-muted-foreground/50 italic leading-tight group-focus-within/field:text-muted-foreground/80 transition-colors duration-300">
-            {field.helperText}
-          </p>
-        )}
+          {field.helperText && !error && (
+            <p className="text-[11px] sm:text-[11px] text-muted-foreground/50 italic leading-tight group-focus-within/field:text-muted-foreground/80 transition-colors duration-300">
+              {field.helperText}
+            </p>
+          )}
 
-        {field.type === "date" && isBirthDateField && value && value > today && (
-          <p className="text-[11px] font-bold text-destructive animate-in slide-in-from-top-1 duration-300">
-            La fecha de nacimiento no puede ser futura.
-          </p>
-        )}
-      </div>
+          {field.type === "date" && isBirthDateField && value && value > today && (
+            <p className="text-[11px] font-bold text-destructive animate-in slide-in-from-top-1 duration-300">
+              La fecha de nacimiento no puede ser futura.
+            </p>
+          )}
+        </div>
+      ) : null}
     </div>
   );
 });
@@ -422,6 +426,29 @@ export function CRUDForm<T extends { id?: number }>({
   additionalFormContent,
 }: CRUDFormProps<T>) {
   const t = useT();
+  const formId = React.useId();
+
+  const visibleSections = useMemo(
+    () => formSections.filter((section) => section.showIf?.(formData) !== false),
+    [formSections, formData]
+  );
+
+  const visibleFieldsCount = useMemo(
+    () =>
+      visibleSections.reduce(
+        (total, section) =>
+          total + section.fields.filter((field) => field.showIf?.(formData) !== false).length,
+        0
+      ),
+    [visibleSections, formData]
+  );
+
+  const modalSize = useMemo(() => {
+    if (visibleFieldsCount <= 4) return "xl" as const;
+    if (visibleFieldsCount <= 8) return "3xl" as const;
+    return "5xl" as const;
+  }, [visibleFieldsCount]);
+
   useEffect(() => {
     if (!isOpen || !fieldErrors) return;
     const firstKey = Object.keys(fieldErrors)[0];
@@ -465,9 +492,9 @@ export function CRUDForm<T extends { id?: number }>({
 
   // Renderizar secciones del formulario
   const renderFormSections = useMemo(() => {
-    return formSections.filter((section) => section.showIf?.(formData) !== false).map((section, sectionIndex) => {
+    return visibleSections.map((section, sectionIndex) => {
       const gridCols = section.gridCols ?? 3;
-      const gridClass = `grid grid-cols-1 ${gridCols >= 2 ? "sm:grid-cols-2" : ""} ${gridCols >= 3 ? "lg:grid-cols-3" : ""} gap-3 sm:gap-4 lg:gap-5`;
+      const gridClass = `grid grid-cols-1 ${gridCols >= 2 ? "sm:grid-cols-2" : ""} ${gridCols >= 3 ? "lg:grid-cols-3 xl:grid-cols-4" : ""} gap-3 sm:gap-4 lg:gap-5`;
 
       return (
         <div key={section.title || sectionIndex} className={cn(
@@ -505,34 +532,70 @@ export function CRUDForm<T extends { id?: number }>({
         </div>
       );
     });
-  }, [formSections, formData, saving, editingItem, handleFieldChange, fieldErrors]);
+  }, [visibleSections, formData, saving, editingItem, handleFieldChange, fieldErrors]);
+
+  const footerContent = (
+    <div className="flex flex-col sm:flex-row gap-2 sm:justify-end px-5 sm:px-6 py-3 border-t border-border/60 bg-muted/25 rounded-b-2xl">
+      <Button
+        type="button"
+        variant="outline"
+        size="sm"
+        onClick={() => onOpenChange(false)}
+        disabled={saving}
+        className="flex-1 sm:flex-initial transition-all duration-150 hover:shadow-sm active:scale-[0.98]"
+      >
+        {t("common.cancel", "Cancelar")}
+      </Button>
+      <Button
+        type="submit"
+        form={formId}
+        size="sm"
+        disabled={saving}
+        title={editingItem ? `${t("common.update", "Guardar Cambios")} (Ctrl+Enter)` : `${t("common.create", "Crear Registro")} (Ctrl+Enter)`}
+        className="flex-1 sm:flex-initial transition-all duration-150 hover:shadow-sm active:scale-[0.98]"
+      >
+        {saving ? (
+          <span className="flex items-center gap-2">
+            <Loader2 className="h-4 w-4 animate-spin" />
+            {t("common.saving", "Procesando...")}
+          </span>
+        ) : (
+          <span className="flex items-center gap-2">
+            {editingItem ? t("common.update", "Guardar Cambios") : t("common.create", "Crear Registro")}
+            <ChevronRight className="h-4 w-4" />
+          </span>
+        )}
+      </Button>
+    </div>
+  );
 
   return (
     <GenericModal
       isOpen={isOpen}
       onOpenChange={onOpenChange}
       title={title}
-      size="full"
+      size={modalSize}
       variant="compact"
       allowFullScreenToggle
       enableBackdropBlur
       preventCloseOnOutsideClick={true}
+      footer={footerContent}
       className="bg-card text-card-foreground border-border shadow-lg transition-all duration-200 ease-out"
     >
       <form
+        id={formId}
         onSubmit={onSubmit}
         onKeyDown={(e) => {
           if ((e.ctrlKey || e.metaKey) && e.key === 'Enter' && !saving) {
             e.preventDefault();
-            const submitBtn = e.currentTarget.querySelector('button[type="submit"]') as HTMLButtonElement | null;
-            if (submitBtn) {
-              submitBtn.click();
+            if (typeof e.currentTarget.requestSubmit === 'function') {
+              e.currentTarget.requestSubmit();
             } else {
               onSubmit(e);
             }
           }
         }}
-        className="space-y-4 h-full flex flex-col text-[13px] sm:text-sm"
+        className="space-y-4 flex flex-col text-[13px] sm:text-sm"
       >
         {formErrorMessages && formErrorMessages.length > 0 && (
           <div
@@ -570,43 +633,6 @@ export function CRUDForm<T extends { id?: number }>({
             </div>
           </div>
         )}
-
-        <div className={cn(
-          "flex flex-col sm:flex-row gap-2 sm:justify-end pt-4 mt-6",
-          "sticky bottom-0 -mx-3 sm:-mx-4 -mb-2 py-3 px-4 sm:px-5",
-          "bg-gradient-to-r from-muted/30 via-muted/20 to-muted/30",
-          "border-t border-border/40 z-20"
-        )}>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => onOpenChange(false)}
-            disabled={saving}
-            className="flex-1 sm:flex-initial transition-all duration-150 hover:shadow-sm active:scale-[0.98]"
-          >
-            {t("common.cancel", "Cancelar")}
-          </Button>
-          <Button
-            type="submit"
-            size="sm"
-            disabled={saving}
-            title={editingItem ? `${t("common.update", "Guardar Cambios")} (Ctrl+Enter)` : `${t("common.create", "Crear Registro")} (Ctrl+Enter)`}
-            className="flex-1 sm:flex-initial transition-all duration-150 hover:shadow-sm active:scale-[0.98]"
-          >
-            {saving ? (
-              <span className="flex items-center gap-2">
-                <Loader2 className="h-4 w-4 animate-spin" />
-                {t("common.saving", "Procesando...")}
-              </span>
-            ) : (
-              <span className="flex items-center gap-2">
-                {editingItem ? t("common.update", "Guardar Cambios") : t("common.create", "Crear Registro")}
-                <ChevronRight className="h-4 w-4" />
-              </span>
-            )}
-          </Button>
-        </div>
       </form>
     </GenericModal>
   );

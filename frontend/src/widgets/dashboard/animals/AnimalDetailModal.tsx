@@ -10,6 +10,7 @@ import DescendantsTreeModal from '@/widgets/dashboard/DescendantsTreeModal';
 import { animalsService } from '@/entities/animal/api/animal.service';
 import { breedsService } from '@/entities/breed/api/breeds.service';
 import { useAuth } from '@/features/auth/model/useAuth';
+import { DEFAULT_TREE_FIELDS } from '@/entities/animal/model/tree.types';
 import {
   useAnimalTreeApi,
   graphToAncestorLevels,
@@ -362,7 +363,7 @@ export function AnimalDetailModal({
     }
     const idNum = Number(record?.id ?? 0);
     if (!idNum) return;
-    const resp = await ancestorsApi.fetchAncestors(idNum, 3, 'id,record,sex,breeds_id,idFather,idMother');
+    const resp = await ancestorsApi.fetchAncestors(idNum, 3, DEFAULT_TREE_FIELDS);
     if (!resp) {
       setAncestorsAnimal(record);
       setAncestorsLevels([]);
@@ -386,7 +387,7 @@ export function AnimalDetailModal({
     }
     const idNum = Number(record?.id ?? 0);
     if (!idNum) return;
-    const resp = await descendantsApi.fetchDescendants(idNum, 3, 'id,record,sex,breeds_id,idFather,idMother');
+    const resp = await descendantsApi.fetchDescendants(idNum, 3, DEFAULT_TREE_FIELDS);
     if (!resp) {
       setDescendantsAnimal(record);
       setDescendantsLevels([]);
@@ -459,7 +460,7 @@ export function AnimalDetailModal({
         }}
         title={currentAnimal ? `Detalle del Animal: ${currentAnimal.record || currentAnimal.id}` : 'Cargando información del animal...'}
         description="Ficha integral y trazabilidad médica y productiva"
-        size="full"
+        size="7xl"
         variant="compact"
         enableBackdropBlur
         enableNavigation={Array.isArray(animals) && animals.length > 1}
@@ -528,19 +529,33 @@ export function AnimalDetailModal({
         }}
         animal={ancestorsAnimal}
         levels={ancestorsLevels}
+        graph={ancestorsApi.graph}
         counts={ancestorCounts}
         summary={ancestorSummary}
         edgeExamples={ancestorEdgeExamples}
         dependencyInfo={ancestorsApi.dependencyInfo}
         treeError={ancestorsApi.error}
         loadingMore={ancestorsApi.loading}
+        onEditAnimal={(target) => {
+          setIsAncestorsOpen(false);
+          if (onEdit) {
+            onEdit();
+            return;
+          }
+          const targetIdNum = Number(target?.id ?? target?.idAnimal ?? currentAnimal?.id ?? 0);
+          if (!targetIdNum || typeof window === 'undefined') return;
+          const search = new URLSearchParams(window.location.search);
+          search.set('edit', String(targetIdNum));
+          navigate(`?${search.toString()}`);
+          handleModalClose();
+        }}
         onNavigateToAnimal={handleOpenAncestors}
         onOpenDescendantsTreeForAnimal={handleOpenDescendants}
         onLoadMore={async () => {
           if (!ancestorsRootId || !ancestorsApi.graph) return;
           const merged = await ancestorsApi.loadMore('ancestors', ancestorsRootId, ancestorsApi.graph, {
             increment: 2,
-            fields: 'id,record,sex,breeds_id,idFather,idMother',
+            fields: DEFAULT_TREE_FIELDS,
           });
           if (merged) {
             setAncestorsAnimal(merged.nodes[merged.rootId]);
@@ -562,19 +577,33 @@ export function AnimalDetailModal({
         }}
         animal={descendantsAnimal}
         levels={descendantsLevels}
+        graph={descendantsApi.graph}
         counts={descendantsCounts}
         summary={descendantsSummary}
         edgeExamples={descendantsEdgeExamples}
         dependencyInfo={descendantsApi.dependencyInfo}
         treeError={descendantsApi.error}
         loadingMore={descendantsApi.loading}
+        onEditAnimal={(target) => {
+          setIsDescendantsOpen(false);
+          if (onEdit) {
+            onEdit();
+            return;
+          }
+          const targetIdNum = Number(target?.id ?? target?.idAnimal ?? currentAnimal?.id ?? 0);
+          if (!targetIdNum || typeof window === 'undefined') return;
+          const search = new URLSearchParams(window.location.search);
+          search.set('edit', String(targetIdNum));
+          navigate(`?${search.toString()}`);
+          handleModalClose();
+        }}
         onNavigateToAnimal={handleOpenDescendants}
         onOpenAncestorsTreeForAnimal={handleOpenAncestors}
         onLoadMore={async () => {
           if (!descendantsRootId || !descendantsApi.graph) return;
           const merged = await descendantsApi.loadMore('descendants', descendantsRootId, descendantsApi.graph, {
             increment: 2,
-            fields: 'id,record,sex,breeds_id,idFather,idMother',
+            fields: DEFAULT_TREE_FIELDS,
           });
           if (merged) {
             setDescendantsAnimal(merged.nodes[merged.rootId]);

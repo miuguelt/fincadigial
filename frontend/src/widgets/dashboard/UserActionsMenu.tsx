@@ -18,6 +18,7 @@ import {
   DropdownMenuSubContent,
 } from "@/shared/ui/dropdown-menu";
 import { GenericModal } from "@/shared/ui/common/GenericModal";
+import { Button } from "@/shared/ui/button";
 import { UserResponse } from "@/shared/api/generated/swaggerTypes";
 import { getTodayColombia } from "@/shared/utils/dateUtils";
 
@@ -367,65 +368,47 @@ export const UserActionsMenu: React.FC<UserActionsMenuProps> = ({ user }) => {
 
     if (listData.length === 0) {
       return (
-        <div className="space-y-4">
-          <div className="flex justify-end p-4 pb-0">
-            <button
-              onClick={() => handleOpenModal(openModal, "create")}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-primary bg-primary/10 hover:bg-primary/20 rounded-md transition-colors"
-            >
-              <Plus className="h-3.5 w-3.5" />
-              Nuevo...
-            </button>
-          </div>
-          <div className="pb-10 text-center">
-            {error ? (
-              <p className="text-destructive">{error}</p>
-            ) : (
-              <p className="text-muted-foreground">
-                No hay registros para este usuario
-              </p>
-            )}
-          </div>
+        <div className="py-10 text-center">
+          {error ? (
+            <p className="text-destructive">{error}</p>
+          ) : (
+            <p className="text-muted-foreground">
+              No hay registros para este usuario
+            </p>
+          )}
         </div>
       );
     }
 
     return (
-      <div className="space-y-3 max-h-[500px] overflow-y-auto">
-        <div className="flex justify-end mb-2">
-          <button
-            onClick={() => handleOpenModal(openModal, "create")}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-primary bg-primary/10 hover:bg-primary/20 rounded-md transition-colors"
-          >
-            <Plus className="h-3.5 w-3.5" />
-            Nuevo...
-          </button>
-        </div>
+      <div className="space-y-4">
         {error && (
           <div className="p-3 bg-destructive/10 border border-destructive/30 rounded-md text-sm text-destructive">
             {error}
           </div>
         )}
-        {listData.map((item, index) => (
-          <div
-            key={item.id || index}
-            className="border border-border rounded-lg p-4 bg-card hover:bg-accent/50 transition-colors"
-          >
-            <div className="flex flex-col gap-3">
-              {renderListItem(item)}
-              <div className="flex justify-end">
-                <button
-                  onClick={() => handleDeleteRecord(item)}
-                  className="inline-flex items-center gap-1.5 text-sm text-destructive hover:text-destructive/80"
-                  disabled={deletingId === item?.id}
-                >
-                  <Trash2 className="h-4 w-4" />
-                  {deletingId === item?.id ? "Eliminando..." : "Eliminar"}
-                </button>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          {listData.map((item, index) => (
+            <div
+              key={item.id || index}
+              className="border border-border rounded-xl p-4 bg-card hover:bg-accent/50 transition-colors"
+            >
+              <div className="flex flex-col gap-3">
+                {renderListItem(item)}
+                <div className="flex justify-end pt-2 border-t border-border/40">
+                  <button
+                    onClick={() => handleDeleteRecord(item)}
+                    className="inline-flex items-center gap-1.5 text-sm text-destructive hover:text-destructive/80"
+                    disabled={deletingId === item?.id}
+                  >
+                    <Trash2 className="h-4 w-4" />
+                    {deletingId === item?.id ? "Eliminando..." : "Eliminar"}
+                  </button>
+                </div>
               </div>
             </div>
-          </div>
-        ))}
+          ))}
+        </div>
       </div>
     );
   };
@@ -528,15 +511,15 @@ export const UserActionsMenu: React.FC<UserActionsMenuProps> = ({ user }) => {
 
   const renderFormContent = () => {
     const inputClass =
-      "w-full px-3 py-2 text-sm rounded-md border border-input bg-background ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 transition-colors";
-    const labelClass = "block text-sm font-medium mb-1.5 text-foreground";
+      "w-full h-10 px-3 py-2 text-sm rounded-lg border border-input bg-background ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 transition-colors";
+    const labelClass = "block text-xs font-semibold uppercase tracking-wide mb-1.5 text-muted-foreground";
     const selectClass =
-      "w-full px-3 py-2 text-sm rounded-md border border-input bg-background ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 transition-colors";
+      "w-full h-10 px-3 py-2 text-sm rounded-lg border border-input bg-background ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 transition-colors";
 
     switch (openModal) {
       case "animal_disease":
         return (
-          <div className="space-y-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className={labelClass}>Instructor</label>
               <input
@@ -611,7 +594,7 @@ export const UserActionsMenu: React.FC<UserActionsMenuProps> = ({ user }) => {
                 <option value="Curado">Curado</option>
               </select>
             </div>
-            <div>
+            <div className="sm:col-span-2">
               <label className={labelClass}>Notas</label>
               <textarea
                 value={formData.notes || ""}
@@ -620,7 +603,7 @@ export const UserActionsMenu: React.FC<UserActionsMenuProps> = ({ user }) => {
                 }
                 placeholder="Observaciones"
                 rows={3}
-                className={inputClass}
+                className="w-full px-3 py-2 text-sm rounded-lg border border-input bg-background ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 transition-colors"
               />
             </div>
           </div>
@@ -628,7 +611,7 @@ export const UserActionsMenu: React.FC<UserActionsMenuProps> = ({ user }) => {
 
       case "vaccination":
         return (
-          <div className="space-y-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className={labelClass}>Usuario</label>
               <input
@@ -799,6 +782,28 @@ export const UserActionsMenu: React.FC<UserActionsMenuProps> = ({ user }) => {
         }
         size="2xl"
         enableBackdropBlur
+        footer={
+          modalMode === "list" ? (
+            <div className="flex justify-end gap-2 px-5 sm:px-6 py-3 border-t border-border/60 bg-muted/25 rounded-b-2xl">
+              <Button type="button" variant="outline" onClick={handleCloseModal}>
+                Cerrar
+              </Button>
+              <Button type="button" onClick={() => handleOpenModal(openModal, "create")}>
+                <Plus className="h-4 w-4 mr-1.5" />
+                Nuevo registro
+              </Button>
+            </div>
+          ) : (
+            <div className="flex justify-end gap-2 px-5 sm:px-6 py-3 border-t border-border/60 bg-muted/25 rounded-b-2xl">
+              <Button type="button" variant="outline" onClick={handleCloseModal} disabled={loading}>
+                Cancelar
+              </Button>
+              <Button type="button" onClick={handleSubmit} disabled={loading}>
+                {loading ? "Guardando..." : "Guardar"}
+              </Button>
+            </div>
+          )
+        }
         className="bg-card/95 backdrop-blur-md text-card-foreground border-border/50"
       >
         <div className="space-y-4">
@@ -813,23 +818,6 @@ export const UserActionsMenu: React.FC<UserActionsMenuProps> = ({ user }) => {
                   {error}
                 </div>
               )}
-
-              <div className="flex justify-end gap-2 pt-4 border-t border-border">
-                <button
-                  onClick={handleCloseModal}
-                  className="px-4 py-2 text-sm rounded-md border border-input bg-background hover:bg-accent hover:text-accent-foreground transition-colors"
-                  disabled={loading}
-                >
-                  Cancelar
-                </button>
-                <button
-                  onClick={handleSubmit}
-                  className="px-4 py-2 text-sm rounded-md bg-primary text-primary-foreground hover:bg-primary/90 transition-colors shadow-sm"
-                  disabled={loading}
-                >
-                  {loading ? "Guardando..." : "Guardar"}
-                </button>
-              </div>
             </>
           )}
         </div>

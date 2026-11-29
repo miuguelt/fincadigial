@@ -25,13 +25,13 @@ const IndexSection = () => {
         className="absolute inset-0 h-full w-full object-cover object-center"
       />
       <div className="relative z-10 text-center px-4">
-        <h2 className="text-4xl font-bold mb-4 text-white">
+        <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold mb-4 text-white tracking-tight">
           Sistema de Gestión Finca Villa Luz
-        </h2>
-        <p className="text-xl mb-8 text-zinc-100">
-          Optimizando la administración y producción agrícola
+        </h1>
+        <p className="text-lg sm:text-xl mb-8 text-zinc-100">
+          Gestión integral del ganado, potreros y controles sanitarios en tiempo real
         </p>
-        <Button className="bg-success-700 text-white text-lg hover:bg-success-800" onClick={() => navigate("/login")}>
+        <Button className="min-h-[48px] px-6 bg-success-700 text-white text-lg hover:bg-success-800" onClick={() => navigate("/login")}>
           Ingresar al Sistema <ChevronRight className="ml-2" />
         </Button>
       </div>

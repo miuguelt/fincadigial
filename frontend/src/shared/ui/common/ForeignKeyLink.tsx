@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { ExternalLink } from 'lucide-react';
 import { GenericModal } from './GenericModal';
-import { Card, CardHeader, CardTitle, CardContent } from '@/shared/ui/card';
 import { Button } from '@/shared/ui/button';
 import { isDialogClosingRecently } from '@/shared/utils/modalGuard';
 
@@ -90,7 +89,7 @@ export const ForeignKeyLink: React.FC<ForeignKeyLinkProps> = ({
   fields,
   className = '',
   showIcon = true,
-  size = 'lg',
+  size = '2xl',
   enableFullScreenToggle = false,
   children
 }) => {
@@ -148,30 +147,35 @@ export const ForeignKeyLink: React.FC<ForeignKeyLinkProps> = ({
     }
 
     return (
-      <Card className="shadow-sm">
-        <CardHeader>
-          <CardTitle>Información Detallada</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <dl className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
-            {fields.map((field) => {
-              const value = item[field.key];
-              const displayValue = field.render
-                ? field.render(value, item)
-                : value !== null && value !== undefined
-                  ? String(value)
-                  : '-';
+      <div className="space-y-4">
+        <h3 className="text-sm font-bold uppercase tracking-wider text-muted-foreground">
+          Información Detallada
+        </h3>
+        <dl className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 text-sm">
+          {fields.map((field) => {
+            const value = item[field.key];
+            const displayValue = field.render
+              ? field.render(value, item)
+              : value !== null && value !== undefined
+                ? String(value)
+                : '-';
 
-              return (
-                <div key={field.key}>
-                  <dt className="text-muted-foreground">{field.label}</dt>
-                  <dd className="font-medium">{displayValue}</dd>
-                </div>
-              );
-            })}
-          </dl>
-        </CardContent>
-      </Card>
+            return (
+              <div
+                key={field.key}
+                className="rounded-xl border border-border/50 bg-muted/25 p-3.5 space-y-1 min-w-0"
+              >
+                <dt className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                  {field.label}
+                </dt>
+                <dd className="font-medium text-foreground break-words">
+                  {displayValue}
+                </dd>
+              </div>
+            );
+          })}
+        </dl>
+      </div>
     );
   };
 
@@ -291,6 +295,18 @@ export const ForeignKeyLink: React.FC<ForeignKeyLinkProps> = ({
         enableBackdropBlur
         allowFullScreenToggle={enableFullScreenToggle}
         className="bg-card/95 backdrop-blur-md text-card-foreground border-border/50"
+        footer={
+          <div className="flex items-center justify-end gap-2 px-5 sm:px-6 py-3 border-t border-border/60 bg-muted/25 rounded-b-2xl">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => setShowModal(false)}
+            >
+              Cerrar
+            </Button>
+          </div>
+        }
       >
         {renderModalContent()}
       </GenericModal>

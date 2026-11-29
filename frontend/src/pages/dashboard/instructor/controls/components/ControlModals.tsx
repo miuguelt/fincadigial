@@ -4,7 +4,7 @@ import { getAutoStatusClass } from '@/shared/utils/badgeStyles';
 import { Input } from '@/shared/ui/input';
 import { Textarea } from '@/shared/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/shared/ui/select';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/shared/ui/dialog';
+import { GenericModal } from '@/shared/ui/common/GenericModal';
 import { ImageManager } from '@/shared/ui/common/ImageManager';
 import { Control } from '@/entities/control/model/types';
 import { AnimalResponse } from '@/shared/api/generated/swaggerTypes';
@@ -38,7 +38,7 @@ export function ControlModals({
   onInputChange, onCreate, onEdit, onReset,
 }: ControlModalsProps) {
   const commonForm = (_edit = false) => (
-    <div className="space-y-4 py-4">
+    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
       <div className="space-y-2">
         <label className="text-sm font-medium">Animal *</label>
         <Select value={formData.animal_id?.toString()} onValueChange={(v) => onInputChange('animal_id', parseInt(v))}>
@@ -54,17 +54,15 @@ export function ControlModals({
         <label className="text-sm font-medium">Fecha de Control *</label>
         <Input type="date" value={formData.checkup_date || ''} onChange={(e) => onInputChange('checkup_date', e.target.value)} />
       </div>
-      <div className="grid grid-cols-2 gap-4">
-        <div className="space-y-2">
-          <label className="text-sm font-medium">Peso (kg)</label>
-          <Input type="number" step="0.1" value={formData.weight || ''} onChange={(e) => onInputChange('weight', parseFloat(e.target.value))} />
-        </div>
-        <div className="space-y-2">
-          <label className="text-sm font-medium">Altura (m)</label>
-          <Input type="number" step="0.01" value={formData.height || ''} onChange={(e) => onInputChange('height', parseFloat(e.target.value))} />
-        </div>
+      <div className="space-y-2">
+        <label className="text-sm font-medium">Peso (kg)</label>
+        <Input type="number" step="0.1" value={formData.weight || ''} onChange={(e) => onInputChange('weight', parseFloat(e.target.value))} />
       </div>
       <div className="space-y-2">
+        <label className="text-sm font-medium">Altura (m)</label>
+        <Input type="number" step="0.01" value={formData.height || ''} onChange={(e) => onInputChange('height', parseFloat(e.target.value))} />
+      </div>
+      <div className="space-y-2 sm:col-span-2">
         <label className="text-sm font-medium">Estado de Salud *</label>
         <Select value={formData.health_status} onValueChange={(v) => onInputChange('health_status', v)}>
           <SelectTrigger><SelectValue placeholder="Selecciona un estado" /></SelectTrigger>
@@ -75,7 +73,7 @@ export function ControlModals({
           </SelectContent>
         </Select>
       </div>
-      <div className="space-y-2">
+      <div className="space-y-2 sm:col-span-2">
         <label className="text-sm font-medium">Descripción</label>
         <Textarea value={formData.description || ''} onChange={(e) => onInputChange('description', e.target.value)} placeholder="Observaciones del control..." rows={3} />
       </div>
@@ -84,109 +82,125 @@ export function ControlModals({
 
   return (
     <>
-      <Dialog open={showCreateModal} onOpenChange={setShowCreateModal}>
-        <DialogContent className="sm:max-w-[500px]">
-          <DialogHeader>
-            <DialogTitle>Crear Nuevo Control</DialogTitle>
-            <DialogDescription>Registra un nuevo control sanitario para un animal</DialogDescription>
-          </DialogHeader>
-          {commonForm()}
-          <div className="flex justify-end gap-2 pt-4 border-t">
+      <GenericModal
+        isOpen={showCreateModal}
+        onOpenChange={setShowCreateModal}
+        title="Crear Nuevo Control"
+        subtitle="Registra un nuevo control sanitario para un animal"
+        description="Registra un nuevo control sanitario para un animal"
+        icon={<Plus className="h-4 w-4 text-white" />}
+        themeColor="emerald"
+        size="2xl"
+        footer={
+          <div className="flex justify-end gap-2 px-5 sm:px-6 py-3.5">
             <Button variant="outline" onClick={() => setShowCreateModal(false)}>Cancelar</Button>
             <Button onClick={onCreate} disabled={saving}>
               {saving ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" /> Guardando...</> : <><Plus className="w-4 h-4 mr-2" /> Crear Control</>}
             </Button>
           </div>
-        </DialogContent>
-      </Dialog>
+        }
+      >
+        {commonForm()}
+      </GenericModal>
 
-      <Dialog open={showEditModal} onOpenChange={setShowEditModal}>
-        <DialogContent className="sm:max-w-[500px]">
-          <DialogHeader>
-            <DialogTitle>Editar Control</DialogTitle>
-            <DialogDescription>Modifica la información del control sanitario</DialogDescription>
-          </DialogHeader>
-          {commonForm(true)}
-          <div className="flex justify-end gap-2 pt-4 border-t">
+      <GenericModal
+        isOpen={showEditModal}
+        onOpenChange={(open) => { setShowEditModal(open); if (!open) onReset(); }}
+        title="Editar Control"
+        subtitle="Modifica la información del control sanitario"
+        description="Modifica la información del control sanitario"
+        icon={<Edit className="h-4 w-4 text-white" />}
+        themeColor="emerald"
+        size="2xl"
+        footer={
+          <div className="flex justify-end gap-2 px-5 sm:px-6 py-3.5">
             <Button variant="outline" onClick={() => { setShowEditModal(false); onReset(); }}>Cancelar</Button>
             <Button onClick={onEdit} disabled={saving}>
               {saving ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" /> Actualizando...</> : <><Edit className="w-4 h-4 mr-2" /> Actualizar Control</>}
             </Button>
           </div>
-        </DialogContent>
-      </Dialog>
+        }
+      >
+        {commonForm(true)}
+      </GenericModal>
 
-      <Dialog open={showDetailModal} onOpenChange={setShowDetailModal}>
-        <DialogContent className="sm:max-w-[800px] max-h-[90vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              Detalle del Control
-              {selectedControl && (
-                <Badge className={getAutoStatusClass(selectedControl.health_status || selectedControl.healt_status || 'Sano')}>
-                  {selectedControl.health_status || selectedControl.healt_status || 'Sano'}
-                </Badge>
-              )}
-            </DialogTitle>
-            <DialogDescription>Información completa del control sanitario</DialogDescription>
-          </DialogHeader>
-          {selectedControl && (
-            <div className="space-y-6">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="space-y-2">
-                  <label className="text-sm font-medium text-muted-foreground">ID del Control</label>
-                  <p className="text-base">{selectedControl.id}</p>
-                </div>
-                <div className="space-y-2">
-                  <label className="text-sm font-medium text-muted-foreground">Animal</label>
-                  <p className="text-base">{getAnimalName(selectedControl.animal_id)}</p>
-                </div>
-                <div className="space-y-2">
-                  <label className="text-sm font-medium text-muted-foreground">Fecha de Control</label>
-                  <p className="text-base">{new Date(selectedControl.checkup_date).toLocaleDateString('es-CO')}</p>
-                </div>
-                <div className="space-y-2">
-                  <label className="text-sm font-medium text-muted-foreground">Estado de Salud</label>
+      <GenericModal
+        isOpen={showDetailModal}
+        onOpenChange={(open) => { setShowDetailModal(open); if (!open) onReset(); }}
+        title="Detalle del Control"
+        subtitle="Información completa del control sanitario"
+        description="Información completa del control sanitario"
+        themeColor="emerald"
+        size="3xl"
+        headerExtra={
+          selectedControl ? (
+            <Badge className={getAutoStatusClass(getStatus(selectedControl))}>
+              {getStatus(selectedControl)}
+            </Badge>
+          ) : undefined
+        }
+        footer={
+          <div className="flex justify-end px-5 sm:px-6 py-3.5">
+            <Button onClick={() => { setShowDetailModal(false); onReset(); }}>Cerrar</Button>
+          </div>
+        }
+      >
+        {selectedControl && (
+          <div className="space-y-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <label className="text-sm font-medium text-muted-foreground">ID del Control</label>
+                <p className="text-base">{selectedControl.id}</p>
+              </div>
+              <div className="space-y-2">
+                <label className="text-sm font-medium text-muted-foreground">Animal</label>
+                <p className="text-base">{getAnimalName(selectedControl.animal_id)}</p>
+              </div>
+              <div className="space-y-2">
+                <label className="text-sm font-medium text-muted-foreground">Fecha de Control</label>
+                <p className="text-base">{new Date(selectedControl.checkup_date).toLocaleDateString('es-CO')}</p>
+              </div>
+              <div className="space-y-2">
+                <label className="text-sm font-medium text-muted-foreground">Estado de Salud</label>
+                <div>
                   <Badge className={getAutoStatusClass(getStatus(selectedControl))}>{getStatus(selectedControl)}</Badge>
                 </div>
               </div>
-              {(selectedControl.weight != null || selectedControl.height != null) && (
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  {selectedControl.weight != null && (
-                    <div className="space-y-2">
-                      <label className="text-sm font-medium text-muted-foreground">Peso</label>
-                      <p className="text-base">{Number(selectedControl.weight).toFixed(1)} kg</p>
-                    </div>
-                  )}
-                  {selectedControl.height != null && (
-                    <div className="space-y-2">
-                      <label className="text-sm font-medium text-muted-foreground">Altura</label>
-                      <p className="text-base">{Number(selectedControl.height).toFixed(1)} m</p>
-                    </div>
-                  )}
-                </div>
-              )}
-              {selectedControl.description && (
-                <div className="space-y-2">
-                  <label className="text-sm font-medium text-muted-foreground">Descripción</label>
-                  <p className="text-base bg-muted/50 p-3 rounded-lg">{selectedControl.description}</p>
-                </div>
-              )}
-              {selectedAnimal && (
-                <div className="space-y-4">
-                  <div className="flex items-center justify-between">
-                    <h3 className="text-lg font-semibold">Imágenes del Animal</h3>
-                    <Badge variant="secondary" className="text-xs">{selectedAnimal.record || `Animal #${selectedAnimal.id}`}</Badge>
-                  </div>
-                  <ImageManager animalId={selectedAnimal.id} title={`Imágenes de ${selectedAnimal.record || `Animal #${selectedAnimal.id}`}`} compact showControls />
-                </div>
-              )}
             </div>
-          )}
-          <div className="flex justify-end pt-4 border-t">
-            <Button onClick={() => { setShowDetailModal(false); onReset(); }}>Cerrar</Button>
+            {(selectedControl.weight != null || selectedControl.height != null) && (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {selectedControl.weight != null && (
+                  <div className="space-y-2">
+                    <label className="text-sm font-medium text-muted-foreground">Peso</label>
+                    <p className="text-base">{Number(selectedControl.weight).toFixed(1)} kg</p>
+                  </div>
+                )}
+                {selectedControl.height != null && (
+                  <div className="space-y-2">
+                    <label className="text-sm font-medium text-muted-foreground">Altura</label>
+                    <p className="text-base">{Number(selectedControl.height).toFixed(1)} m</p>
+                  </div>
+                )}
+              </div>
+            )}
+            {selectedControl.description && (
+              <div className="space-y-2">
+                <label className="text-sm font-medium text-muted-foreground">Descripción</label>
+                <p className="text-base bg-muted/50 p-3 rounded-lg">{selectedControl.description}</p>
+              </div>
+            )}
+            {selectedAnimal && (
+              <div className="space-y-4">
+                <div className="flex items-center justify-between">
+                  <h3 className="text-lg font-semibold">Imágenes del Animal</h3>
+                  <Badge variant="secondary" className="text-xs">{selectedAnimal.record || `Animal #${selectedAnimal.id}`}</Badge>
+                </div>
+                <ImageManager animalId={selectedAnimal.id} title={`Imágenes de ${selectedAnimal.record || `Animal #${selectedAnimal.id}`}`} compact showControls />
+              </div>
+            )}
           </div>
-        </DialogContent>
-      </Dialog>
+        )}
+      </GenericModal>
     </>
   );
 }

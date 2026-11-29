@@ -1,12 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-  DialogFooter,
-} from '@/shared/ui/dialog';
+import { GenericModal } from '@/shared/ui/common/GenericModal';
 import { Button } from '@/shared/ui/button';
 import { Badge } from '@/shared/ui/badge';
 import {
@@ -145,31 +138,67 @@ export function QuickGuideModal({ guide, isOpen, onOpenChange }: QuickGuideModal
   };
 
   return (
-    <Dialog open={isOpen} onOpenChange={onOpenChange}>
-      <DialogContent
-        className="max-h-[90dvh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-border/70 p-6 shadow-2xl"
-        aria-describedby="quick-guide-description"
-      >
-        <DialogHeader className="pr-9 sm:pr-10">
-          <div className="flex flex-wrap items-center gap-2 pb-1">
-            <Badge variant="outline" className="border-emerald-600/40 bg-emerald-50 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300">
-              {guide.category}
-            </Badge>
-            <Badge variant="secondary" className="bg-primary/10 font-bold text-primary">
-              {guide.entity}
-            </Badge>
-            <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
-              <IconClock className="h-3.5 w-3.5" aria-hidden={true} />
-              {guide.readingTimeMinutes} min de lectura
-            </span>
-          </div>
-          <DialogTitle className="text-xl font-bold leading-tight sm:text-2xl">
-            {guide.title}
-          </DialogTitle>
-          <DialogDescription id="quick-guide-description" className="pt-1 text-sm text-muted-foreground">
-            {guide.summary}
-          </DialogDescription>
-        </DialogHeader>
+    <GenericModal
+      isOpen={isOpen}
+      onOpenChange={onOpenChange}
+      title={guide.title}
+      subtitle={guide.summary}
+      description={guide.summary}
+      themeColor="emerald"
+      size="3xl"
+      headerExtra={
+        <div className="hidden sm:flex items-center gap-1.5">
+          <Badge variant="outline" className="border-white/25 bg-white/15 text-white text-[11px]">
+            {guide.category}
+          </Badge>
+          <Badge variant="outline" className="border-white/25 bg-white/15 text-white text-[11px] font-bold">
+            {guide.entity}
+          </Badge>
+          <span className="inline-flex items-center gap-1 text-xs text-white/85 ml-1">
+            <IconClock className="h-3.5 w-3.5" aria-hidden={true} />
+            {guide.readingTimeMinutes} min
+          </span>
+        </div>
+      }
+      footer={
+        <div className="flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-between px-5 sm:px-6 py-3.5">
+          {guide.officialReference ? (
+            <a
+              href={guide.officialReference.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700 hover:underline dark:text-emerald-400"
+            >
+              <IconExternalLink className="h-3.5 w-3.5" aria-hidden={true} />
+              Fuente: {guide.officialReference.name}
+            </a>
+          ) : (
+            <span />
+          )}
+
+          <Button
+            variant="outline"
+            className="min-h-11 w-full sm:w-auto"
+            onClick={() => onOpenChange(false)}
+          >
+            Entendido, volver a guías
+          </Button>
+        </div>
+      }
+    >
+      <div className="space-y-5">
+        <div className="flex flex-wrap items-center gap-2 sm:hidden">
+          <Badge variant="outline" className="border-emerald-600/40 bg-emerald-50 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300">
+            {guide.category}
+          </Badge>
+          <Badge variant="secondary" className="bg-primary/10 font-bold text-primary">
+            {guide.entity}
+          </Badge>
+          <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
+            <IconClock className="h-3.5 w-3.5" aria-hidden={true} />
+            {guide.readingTimeMinutes} min de lectura
+          </span>
+        </div>
 
         {/* Barra de Audio-Guía Nativa (Accesibilidad en potrero / manos libres) */}
         {hasSpeechSupport && (
@@ -305,31 +334,7 @@ export function QuickGuideModal({ guide, isOpen, onOpenChange }: QuickGuideModal
             </div>
           </section>
         )}
-
-        <DialogFooter className="flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-between pt-2">
-          {guide.officialReference ? (
-            <a
-              href={guide.officialReference.url}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700 hover:underline dark:text-emerald-400"
-            >
-              <IconExternalLink className="h-3.5 w-3.5" aria-hidden={true} />
-              Fuente: {guide.officialReference.name}
-            </a>
-          ) : (
-            <span />
-          )}
-
-          <Button
-            variant="outline"
-            className="min-h-11 w-full sm:w-auto"
-            onClick={() => onOpenChange(false)}
-          >
-            Entendido, volver a guías
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+      </div>
+    </GenericModal>
   );
 }

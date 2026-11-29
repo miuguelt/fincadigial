@@ -82,6 +82,15 @@ function CarePlanStages({ plan }: { plan: AnimalCarePlan }) {
 const AdminCarePlansPage: React.FC = () => {
 	const { animalOptions, loadingAnimals } = useRecommendationAnimals();
 	const [selected, setSelected] = useState<AnimalCarePlan | null>(null);
+	const [currentItems, setCurrentItems] = useState<AnimalCarePlan[]>([]);
+	const resolvedSelected = useMemo(
+		() =>
+			selected
+				? currentItems.find((item) => Number(item.id) === Number(selected.id)) ??
+					selected
+				: null,
+		[selected, currentItems],
+	);
 
 	const animalMap = useMemo(
 		() => new Map((animalOptions || []).map((option) => [option.value, option.label])),
@@ -132,6 +141,7 @@ const AdminCarePlansPage: React.FC = () => {
 				initialFormData={initialCarePlanForm()}
 				mapResponseToForm={mapCarePlanToForm}
 				validateForm={validateCarePlan}
+				onAllItemsChange={setCurrentItems}
 				onOpenDetail={setSelected}
 				realtime={true}
 				pollIntervalMs={0}
@@ -139,48 +149,47 @@ const AdminCarePlansPage: React.FC = () => {
 				refetchOnReconnect={true}
 			/>
 			<GenericModal
-				isOpen={Boolean(selected)}
+				isOpen={Boolean(resolvedSelected)}
 				onOpenChange={(open) => {
 					if (!open) setSelected(null);
 				}}
 				title="Detalle del plan de manejo"
 				subtitle={
-					selected?.animal?.record ||
-					(selected ? `Animal ${selected.animal_id}` : undefined)
+					resolvedSelected?.animal?.record ||
+					(resolvedSelected ? `Animal ${resolvedSelected.animal_id}` : undefined)
 				}
 				size="5xl"
 				allowFullScreenToggle
-				fullWidth
 				themeColor="purple"
 				icon={<ClipboardList aria-hidden="true" className="h-5 w-5" />}
 			>
-				{selected && (
+				{resolvedSelected && (
 					<div className="space-y-5 pb-2">
 						<div className="rounded-xl border border-purple-200/60 bg-purple-50/20 p-4 dark:bg-purple-950/10">
 							<div className="flex flex-wrap items-center justify-between gap-2">
-								<h3 className="text-lg font-bold">{selected.name}</h3>
+								<h3 className="text-lg font-bold">{resolvedSelected.name}</h3>
 								<div className="flex gap-2">
 									<span className="rounded-full bg-purple-100 px-3 py-1 text-xs font-bold text-purple-800 dark:bg-purple-900/50 dark:text-purple-200">
-										{PLAN_TYPES.find((option) => option.value === selected.plan_type)
-											?.label || selected.plan_type}
+										{PLAN_TYPES.find((option) => option.value === resolvedSelected.plan_type)
+											?.label || resolvedSelected.plan_type}
 									</span>
 									<span className="rounded-full bg-emerald-100 px-3 py-1 text-xs font-bold text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-200">
-										{PLAN_STATUSES.find((option) => option.value === selected.status)
-											?.label || selected.status}
+										{PLAN_STATUSES.find((option) => option.value === resolvedSelected.status)
+											?.label || resolvedSelected.status}
 									</span>
 								</div>
 							</div>
-							{selected.description && (
+							{resolvedSelected.description && (
 								<p className="mt-2 whitespace-pre-wrap text-sm leading-6">
-									{selected.description}
+									{resolvedSelected.description}
 								</p>
 							)}
 							<p className="mt-2 text-sm text-muted-foreground">
-								{formatDate(selected.start_date)} → {formatDate(selected.end_date)}
+								{formatDate(resolvedSelected.start_date)} → {formatDate(resolvedSelected.end_date)}
 							</p>
-							{selected.notes && (
+							{resolvedSelected.notes && (
 								<p className="mt-2 rounded-lg border border-border/50 bg-muted/20 p-3 text-sm">
-									<span className="font-semibold">Notas:</span> {selected.notes}
+									<span className="font-semibold">Notas:</span> {resolvedSelected.notes}
 								</p>
 							)}
 						</div>
@@ -191,7 +200,7 @@ const AdminCarePlansPage: React.FC = () => {
 									Etapas del plan
 								</h3>
 							</div>
-							<CarePlanStages plan={selected} />
+							<CarePlanStages plan={resolvedSelected} />
 						</section>
 					</div>
 				)}

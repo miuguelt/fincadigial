@@ -185,6 +185,10 @@ class ImageUpload(Resource):
                         first_image.is_primary = True
                         db.session.commit()
 
+                from app.utils.pedigree_cache import invalidate_animal_tree_cache_for
+
+                invalidate_animal_tree_cache_for(animal_id, finca_id=animal.finca_id)
+
             else:
                 db.session.rollback()
 
@@ -304,6 +308,10 @@ class AnimalImageDetail(Resource):
                     next_image.is_primary = True
                     db.session.commit()
 
+            from app.utils.pedigree_cache import invalidate_animal_tree_cache_for
+
+            invalidate_animal_tree_cache_for(animal_id, finca_id=image.finca_id)
+
             return APIResponse.success(
                 message="Imagen eliminada exitosamente",
                 data={"id": image_id, "animal_id": animal_id},
@@ -339,6 +347,14 @@ class SetPrimaryImage(Resource):
             # Marcar esta imagen como principal
             image.is_primary = True
             db.session.commit()
+
+            from app.utils.pedigree_cache import invalidate_animal_tree_cache_for
+
+            animal = Animals.query.get(image.animal_id)
+            invalidate_animal_tree_cache_for(
+                image.animal_id,
+                finca_id=animal.finca_id if animal else image.finca_id,
+            )
 
             return APIResponse.success(
                 message="Imagen establecida como principal",

@@ -1,5 +1,5 @@
 import React from 'react';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/shared/ui/dialog';
+import { GenericModal } from '@/shared/ui/common/GenericModal';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/shared/ui/select';
 import { Input } from '@/shared/ui/input';
 import { Textarea } from '@/shared/ui/textarea';
@@ -28,89 +28,17 @@ export const CreateControlModal: React.FC<CreateControlModalProps> = ({
   saving,
 }) => {
   return (
-    <Dialog open={showCreateModal} onOpenChange={setShowCreateModal}>
-      <DialogContent className="sm:max-w-[500px]">
-        <DialogHeader>
-          <DialogTitle>Crear Nuevo Control</DialogTitle>
-          <DialogDescription>
-            Registra un nuevo control sanitario para un animal
-          </DialogDescription>
-        </DialogHeader>
-        <div className="space-y-4 py-4">
-          <div className="space-y-2">
-            <label className="text-sm font-medium">Animal *</label>
-            <Select value={formData.animal_id?.toString()} onValueChange={(value) => handleInputChange('animal_id', parseInt(value))}>
-              <SelectTrigger>
-                <SelectValue placeholder="Selecciona un animal" />
-              </SelectTrigger>
-              <SelectContent>
-                {animals.map((animal) => (
-                  <SelectItem key={animal.id} value={animal.id.toString()}>
-                    {animal.record || `Animal #${animal.id}`}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-
-          <div className="space-y-2">
-            <label className="text-sm font-medium">Fecha de Control *</label>
-            <Input
-              type="date"
-              value={formData.checkup_date || ''}
-              onChange={(e) => handleInputChange('checkup_date', e.target.value)}
-            />
-          </div>
-
-          <div className="grid grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <label className="text-sm font-medium">Peso (kg)</label>
-              <Input
-                type="number"
-                step="0.1"
-                value={formData.weight || ''}
-                onChange={(e) => handleInputChange('weight', parseFloat(e.target.value))}
-              />
-            </div>
-
-            <div className="space-y-2">
-              <label className="text-sm font-medium">Altura (m)</label>
-              <Input
-                type="number"
-                step="0.01"
-                value={formData.height || ''}
-                onChange={(e) => handleInputChange('height', parseFloat(e.target.value))}
-              />
-            </div>
-          </div>
-
-          <div className="space-y-2">
-            <label className="text-sm font-medium">Estado de Salud *</label>
-            <Select value={formData.health_status} onValueChange={(value) => handleInputChange('health_status', value)}>
-              <SelectTrigger>
-                <SelectValue placeholder="Selecciona un estado" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="Excelente">Excelente</SelectItem>
-                <SelectItem value="Bueno">Bueno</SelectItem>
-                <SelectItem value="Sano">Sano</SelectItem>
-                <SelectItem value="Regular">Regular</SelectItem>
-                <SelectItem value="Malo">Malo</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-
-          <div className="space-y-2">
-            <label className="text-sm font-medium">Descripción</label>
-            <Textarea
-              value={formData.description || ''}
-              onChange={(e) => handleInputChange('description', e.target.value)}
-              placeholder="Observaciones del control..."
-              rows={3}
-            />
-          </div>
-        </div>
-        <div className="flex justify-end gap-2 pt-4 border-t">
+    <GenericModal
+      isOpen={showCreateModal}
+      onOpenChange={setShowCreateModal}
+      title="Crear Nuevo Control"
+      subtitle="Registra un nuevo control sanitario para un animal"
+      description="Registra un nuevo control sanitario para un animal"
+      icon={<IconPlus size="sm" className="text-white" />}
+      themeColor="emerald"
+      size="2xl"
+      footer={
+        <div className="flex justify-end gap-2 px-5 sm:px-6 py-3.5">
           <Button variant="outline" onClick={() => setShowCreateModal(false)}>
             Cancelar
           </Button>
@@ -128,7 +56,80 @@ export const CreateControlModal: React.FC<CreateControlModalProps> = ({
             )}
           </Button>
         </div>
-      </DialogContent>
-    </Dialog>
+      }
+    >
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div className="space-y-2">
+          <label className="text-sm font-medium">Animal *</label>
+          <Select value={formData.animal_id?.toString()} onValueChange={(value) => handleInputChange('animal_id', parseInt(value))}>
+            <SelectTrigger>
+              <SelectValue placeholder="Selecciona un animal" />
+            </SelectTrigger>
+            <SelectContent>
+              {animals.map((animal) => (
+                <SelectItem key={animal.id} value={animal.id.toString()}>
+                  {animal.record || `Animal #${animal.id}`}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+
+        <div className="space-y-2">
+          <label className="text-sm font-medium">Fecha de Control *</label>
+          <Input
+            type="date"
+            value={formData.checkup_date || ''}
+            onChange={(e) => handleInputChange('checkup_date', e.target.value)}
+          />
+        </div>
+
+        <div className="space-y-2">
+          <label className="text-sm font-medium">Peso (kg)</label>
+          <Input
+            type="number"
+            step="0.1"
+            value={formData.weight || ''}
+            onChange={(e) => handleInputChange('weight', parseFloat(e.target.value))}
+          />
+        </div>
+
+        <div className="space-y-2">
+          <label className="text-sm font-medium">Altura (m)</label>
+          <Input
+            type="number"
+            step="0.01"
+            value={formData.height || ''}
+            onChange={(e) => handleInputChange('height', parseFloat(e.target.value))}
+          />
+        </div>
+
+        <div className="space-y-2 sm:col-span-2">
+          <label className="text-sm font-medium">Estado de Salud *</label>
+          <Select value={formData.health_status} onValueChange={(value) => handleInputChange('health_status', value)}>
+            <SelectTrigger>
+              <SelectValue placeholder="Selecciona un estado" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="Excelente">Excelente</SelectItem>
+              <SelectItem value="Bueno">Bueno</SelectItem>
+              <SelectItem value="Sano">Sano</SelectItem>
+              <SelectItem value="Regular">Regular</SelectItem>
+              <SelectItem value="Malo">Malo</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+
+        <div className="space-y-2 sm:col-span-2">
+          <label className="text-sm font-medium">Descripción</label>
+          <Textarea
+            value={formData.description || ''}
+            onChange={(e) => handleInputChange('description', e.target.value)}
+            placeholder="Observaciones del control..."
+            rows={3}
+          />
+        </div>
+      </div>
+    </GenericModal>
   );
 };

@@ -216,6 +216,13 @@ def _cache_clear_local(model_name: str):
         logger.info(
             f"Detail cache cleared for model {model_name}: {num_entries} entries invalidated"
         )
+    if model_name in ("Animals", "AnimalImages"):
+        try:
+            from app.utils.pedigree_cache import invalidate_finca_tree_cache
+
+            invalidate_finca_tree_cache()
+        except Exception:
+            pass
 
 
 def _detail_cache_get(

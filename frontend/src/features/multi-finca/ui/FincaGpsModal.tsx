@@ -1,12 +1,5 @@
 import React, { useEffect, useState } from "react";
-import {
-	Dialog,
-	DialogContent,
-	DialogDescription,
-	DialogFooter,
-	DialogHeader,
-	DialogTitle,
-} from "@/shared/ui/dialog";
+import { GenericModal } from "@/shared/ui/common/GenericModal";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
 import { Label } from "@/shared/ui/label";
@@ -159,114 +152,17 @@ export const FincaGpsModal: React.FC<FincaGpsModalProps> = ({
 	};
 
 	return (
-		<Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-			<DialogContent className="sm:max-w-md bg-card text-card-foreground border-border/90">
-				<DialogHeader>
-					<div className="flex items-center gap-3">
-						<div className="p-3 rounded-2xl bg-primary/10 text-primary border border-primary/30 shadow-sm">
-							<MapPin className="w-6 h-6 animate-pulse" />
-						</div>
-						<div>
-							<DialogTitle className="text-xl font-bold tracking-tight text-foreground">
-								Asignar Coordenadas GPS
-							</DialogTitle>
-							<DialogDescription className="text-sm text-muted-foreground mt-1">
-								{fincaName ? `Finca: ${fincaName}` : "Ubicación geográfica de la finca"}
-							</DialogDescription>
-						</div>
-					</div>
-				</DialogHeader>
-
-				<div className="space-y-5">
-					<div className="p-4 rounded-2xl bg-muted border border-border space-y-4 shadow-sm">
-						<p className="text-sm sm:text-base font-medium text-foreground leading-relaxed">
-							📱 Si estás en la finca, presiona el botón para capturar automáticamente
-							las coordenadas exactas con el GPS de tu celular o portátil.
-						</p>
-
-						<Button
-							type="button"
-							onClick={handleCaptureGps}
-							disabled={isCapturing}
-							className="w-full h-12 text-base font-semibold bg-primary hover:bg-primary/90 text-primary-foreground shadow-md rounded-lg transition-all duration-300 hover:scale-[1.02] active:scale-[0.98]"
-						>
-							{isCapturing ? (
-								<>
-									<Loader2 className="w-5 h-5 mr-2 animate-spin text-primary-foreground" />
-									Obteniendo señal GPS...
-								</>
-							) : (
-								<>
-									<Navigation className="w-5 h-5 mr-2 text-primary-foreground" />
-									Capturar Mi Ubicación GPS
-								</>
-							)}
-						</Button>
-
-						{accuracy !== null && (
-							<div className="flex items-center justify-between text-xs pt-1 px-1">
-								<span className="text-foreground/80 flex items-center gap-1">
-									<Compass className="w-3.5 h-3.5 text-primary" />
-									Precisión obtenida:
-								</span>
-								<Badge
-									variant="outline"
-									className="bg-primary/10 border-primary/40 text-primary-700 dark:text-primary-300"
-								>
-									± {accuracy} metros
-								</Badge>
-							</div>
-						)}
-					</div>
-
-					{errorMsg && (
-						<div className="p-3.5 rounded-xl bg-warning/10 border border-warning/40 text-warning-800 dark:text-warning-200 text-sm flex items-start gap-2.5">
-							<AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-warning-700 dark:text-warning-300" />
-							<span>{errorMsg}</span>
-						</div>
-					)}
-
-					{capturedSuccess && (
-						<div className="p-3 rounded-xl bg-success/10 border border-success/40 text-success-800 dark:text-success-200 text-sm flex items-center gap-2">
-							<CheckCircle2 className="w-4 h-4 shrink-0 text-success-700 dark:text-success-300" />
-							<span>GPS capturado correctamente. Confirma guardando a continuación.</span>
-						</div>
-					)}
-
-					<div className="grid grid-cols-1 gap-4 pt-2 sm:grid-cols-2">
-						<div className="space-y-2">
-							<Label htmlFor="latitude" className="text-sm font-semibold text-foreground">
-								Latitud
-							</Label>
-							<Input
-								id="latitude"
-								type="number"
-								step="any"
-								placeholder="Ej: 7.1196"
-								value={latitude}
-								onChange={(e) => setLatitude(e.target.value)}
-								className="bg-background border-input text-foreground placeholder:text-muted-foreground focus:border-primary focus:ring-2 focus:ring-primary/20 rounded-lg transition-colors"
-							/>
-						</div>
-
-						<div className="space-y-2">
-							<Label htmlFor="longitude" className="text-sm font-semibold text-foreground">
-								Longitud
-							</Label>
-							<Input
-								id="longitude"
-								type="number"
-								step="any"
-								placeholder="Ej: -73.1227"
-								value={longitude}
-								onChange={(e) => setLongitude(e.target.value)}
-								className="bg-background border-input text-foreground placeholder:text-muted-foreground focus:border-primary focus:ring-2 focus:ring-primary/20 rounded-lg transition-colors"
-							/>
-						</div>
-					</div>
-				</div>
-
-				<DialogFooter className="gap-2 px-5 py-4 sm:gap-0 sm:px-6 sm:py-5 bg-muted/30 border-t border-border mt-0">
+		<GenericModal
+			isOpen={isOpen}
+			onOpenChange={(open) => !open && onClose()}
+			title="Asignar Coordenadas GPS"
+			subtitle={fincaName ? `Finca: ${fincaName}` : "Ubicación geográfica de la finca"}
+			description="Captura o ingresa las coordenadas geográficas de la finca."
+			icon={<MapPin className="w-4 h-4 text-white" />}
+			themeColor="emerald"
+			size="xl"
+			footer={
+				<div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 px-5 sm:px-6 py-3.5">
 					<Button
 						type="button"
 						variant="ghost"
@@ -290,8 +186,97 @@ export const FincaGpsModal: React.FC<FincaGpsModalProps> = ({
 							"Guardar Ubicación"
 						)}
 					</Button>
-				</DialogFooter>
-			</DialogContent>
-		</Dialog>
+				</div>
+			}
+		>
+			<div className="space-y-5">
+				<div className="p-4 rounded-2xl bg-muted border border-border space-y-4 shadow-sm">
+					<p className="text-sm sm:text-base font-medium text-foreground leading-relaxed">
+						Si estás en la finca, presiona el botón para capturar automáticamente
+						las coordenadas exactas con el GPS de tu celular o portátil.
+					</p>
+
+					<Button
+						type="button"
+						onClick={handleCaptureGps}
+						disabled={isCapturing}
+						className="w-full h-12 text-base font-semibold bg-primary hover:bg-primary/90 text-primary-foreground shadow-md rounded-lg transition-all duration-300 hover:scale-[1.01] active:scale-[0.99]"
+					>
+						{isCapturing ? (
+							<>
+								<Loader2 className="w-5 h-5 mr-2 animate-spin text-primary-foreground" />
+								Obteniendo señal GPS...
+							</>
+						) : (
+							<>
+								<Navigation className="w-5 h-5 mr-2 text-primary-foreground" />
+								Capturar Mi Ubicación GPS
+							</>
+						)}
+					</Button>
+
+					{accuracy !== null && (
+						<div className="flex items-center justify-between text-xs pt-1 px-1">
+							<span className="text-foreground/80 flex items-center gap-1">
+								<Compass className="w-3.5 h-3.5 text-primary" />
+								Precisión obtenida:
+							</span>
+							<Badge
+								variant="outline"
+								className="bg-primary/10 border-primary/40 text-primary-700 dark:text-primary-300"
+							>
+								± {accuracy} metros
+							</Badge>
+						</div>
+					)}
+				</div>
+
+				{errorMsg && (
+					<div className="p-3.5 rounded-xl bg-warning/10 border border-warning/40 text-warning-800 dark:text-warning-200 text-sm flex items-start gap-2.5">
+						<AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-warning-700 dark:text-warning-300" />
+						<span>{errorMsg}</span>
+					</div>
+				)}
+
+				{capturedSuccess && (
+					<div className="p-3 rounded-xl bg-success/10 border border-success/40 text-success-800 dark:text-success-200 text-sm flex items-center gap-2">
+						<CheckCircle2 className="w-4 h-4 shrink-0 text-success-700 dark:text-success-300" />
+						<span>GPS capturado correctamente. Confirma guardando a continuación.</span>
+					</div>
+				)}
+
+				<div className="grid grid-cols-1 gap-4 pt-1 sm:grid-cols-2">
+					<div className="space-y-2">
+						<Label htmlFor="latitude" className="text-sm font-semibold text-foreground">
+							Latitud
+						</Label>
+						<Input
+							id="latitude"
+							type="number"
+							step="any"
+							placeholder="Ej: 7.1196"
+							value={latitude}
+							onChange={(e) => setLatitude(e.target.value)}
+							className="bg-background border-input text-foreground placeholder:text-muted-foreground focus:border-primary focus:ring-2 focus:ring-primary/20 rounded-lg transition-colors"
+						/>
+					</div>
+
+					<div className="space-y-2">
+						<Label htmlFor="longitude" className="text-sm font-semibold text-foreground">
+							Longitud
+						</Label>
+						<Input
+							id="longitude"
+							type="number"
+							step="any"
+							placeholder="Ej: -73.1227"
+							value={longitude}
+							onChange={(e) => setLongitude(e.target.value)}
+							className="bg-background border-input text-foreground placeholder:text-muted-foreground focus:border-primary focus:ring-2 focus:ring-primary/20 rounded-lg transition-colors"
+						/>
+					</div>
+				</div>
+			</div>
+		</GenericModal>
 	);
 };

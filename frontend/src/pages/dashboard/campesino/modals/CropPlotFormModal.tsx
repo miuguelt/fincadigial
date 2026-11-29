@@ -53,24 +53,72 @@ export function CropPlotFormModal({
 			open={open}
 			onClose={onClose}
 			title={editId ? "Editar Parcela de Cultivo" : "Nueva Parcela de Cultivo"}
+			subtitle={`Paso ${step} de 3`}
+			themeColor="emerald"
+			size="2xl"
+			footer={
+				<div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 px-5 sm:px-6 py-3.5">
+					{step > 1 ? (
+						<Button
+							type="button"
+							variant="outline"
+							onClick={() => setStep((s) => (s - 1) as FormStep)}
+							className="rounded-xl"
+						>
+							Atrás
+						</Button>
+					) : (
+						<Button type="button" variant="outline" onClick={onClose} className="rounded-xl">
+							Cancelar
+						</Button>
+					)}
+					{step < 3 ? (
+						<Button
+							type="button"
+							onClick={() => {
+								if (step === 1 && (!form.name || !form.crop_name)) return;
+								setStep((s) => (s + 1) as FormStep);
+							}}
+							className="bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-bold"
+						>
+							Siguiente →
+						</Button>
+					) : (
+						<Button
+							type="button"
+							onClick={handleSave}
+							disabled={saving}
+							className="bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-bold"
+						>
+							{saving ? (
+								<>
+									<Loader2 className="w-4 h-4 mr-2 animate-spin" /> Guardando...
+								</>
+							) : (
+								"Guardar Parcela"
+							)}
+						</Button>
+					)}
+				</div>
+			}
 		>
-			<div className="flex gap-1 px-5 pt-4">
-				{[1, 2, 3].map((s) => (
-					<div
-						key={s}
-						className={`flex-1 h-1.5 rounded-full transition-all ${s <= step ? "bg-emerald-500" : "bg-muted"}`}
-					/>
-				))}
-			</div>
+			<div className="space-y-4">
+				<div className="flex gap-1.5">
+					{[1, 2, 3].map((s) => (
+						<div
+							key={s}
+							className={`flex-1 h-1.5 rounded-full transition-all ${s <= step ? "bg-emerald-500" : "bg-muted"}`}
+						/>
+					))}
+				</div>
 
-			<div className="p-5 space-y-4">
 				{step === 1 && (
 					<motion.div
 						initial={{ opacity: 0 }}
 						animate={{ opacity: 1 }}
-						className="space-y-4"
+						className="grid grid-cols-1 sm:grid-cols-2 gap-4"
 					>
-						<p className="text-sm font-semibold text-emerald-700 dark:text-emerald-400">
+						<p className="sm:col-span-2 text-sm font-semibold text-emerald-700 dark:text-emerald-400">
 							¿Cómo se llama y qué cultiva?
 						</p>
 						<div>
@@ -88,7 +136,7 @@ export function CropPlotFormModal({
 								onChange={(e) =>
 									setForm((f) => ({ ...f, name: e.target.value }))
 								}
-								className="w-full px-4 py-3 rounded-xl border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/30"
+								className="w-full px-4 py-2.5 rounded-xl border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/30"
 							/>
 						</div>
 						<div>
@@ -106,15 +154,10 @@ export function CropPlotFormModal({
 								onChange={(e) =>
 									setForm((f) => ({ ...f, crop_name: e.target.value }))
 								}
-								className="w-full px-4 py-3 rounded-xl border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/30"
+								className="w-full px-4 py-2.5 rounded-xl border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/30"
 							/>
-							{form.crop_name && (
-								<div className="mt-2 text-center text-3xl">
-									{getCropEmoji(form.crop_name)}
-								</div>
-							)}
 						</div>
-						<div>
+						<div className="sm:col-span-2">
 							<label
 								htmlFor="crop-plot-variety"
 								className="block text-sm font-medium text-foreground mb-1.5"
@@ -129,9 +172,14 @@ export function CropPlotFormModal({
 								onChange={(e) =>
 									setForm((f) => ({ ...f, variety: e.target.value }))
 								}
-								className="w-full px-4 py-3 rounded-xl border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/30"
+								className="w-full px-4 py-2.5 rounded-xl border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/30"
 							/>
 						</div>
+						{form.crop_name && (
+							<div className="sm:col-span-2 text-center text-2xl">
+								{getCropEmoji(form.crop_name)}
+							</div>
+						)}
 					</motion.div>
 				)}
 
@@ -139,59 +187,57 @@ export function CropPlotFormModal({
 					<motion.div
 						initial={{ opacity: 0 }}
 						animate={{ opacity: 1 }}
-						className="space-y-4"
+						className="grid grid-cols-1 sm:grid-cols-2 gap-4"
 					>
-						<p className="text-sm font-semibold text-emerald-700 dark:text-emerald-400">
+						<p className="sm:col-span-2 text-sm font-semibold text-emerald-700 dark:text-emerald-400">
 							¿Cuánto mide y cuándo la sembró?
 						</p>
-						<div className="flex gap-3">
-							<div className="flex-1">
-								<label
-									htmlFor="crop-plot-area"
-									className="block text-sm font-medium text-foreground mb-1.5"
-								>
-									Área
-								</label>
-								<input
-									id="crop-plot-area"
-									type="number"
-									min="0"
-									step="0.01"
-									placeholder="0"
-									value={form.area}
-									onChange={(e) =>
-										setForm((f) => ({ ...f, area: e.target.value }))
-									}
-									className="w-full px-4 py-3 rounded-xl border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/30"
-								/>
-							</div>
-							<div className="w-36">
-								<label
-									htmlFor="crop-plot-area-unit"
-									className="block text-sm font-medium text-foreground mb-1.5"
-								>
-									Unidad
-								</label>
-								<select
-									id="crop-plot-area-unit"
-									value={form.area_unit}
-									onChange={(e) =>
-										setForm((f) => ({ ...f, area_unit: e.target.value }))
-									}
-									className="w-full px-3 py-3 rounded-xl border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/30"
-								>
-									<option value="ha">Hectáreas</option>
-									<option value="m2">Metros²</option>
-									<option value="fanegada">Fanegadas</option>
-								</select>
-							</div>
+						<div>
+							<label
+								htmlFor="crop-plot-area"
+								className="block text-sm font-medium text-foreground mb-1.5"
+							>
+								Área
+							</label>
+							<input
+								id="crop-plot-area"
+								type="number"
+								min="0"
+								step="0.01"
+								placeholder="0"
+								value={form.area}
+								onChange={(e) =>
+									setForm((f) => ({ ...f, area: e.target.value }))
+								}
+								className="w-full px-4 py-2.5 rounded-xl border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/30"
+							/>
+						</div>
+						<div>
+							<label
+								htmlFor="crop-plot-area-unit"
+								className="block text-sm font-medium text-foreground mb-1.5"
+							>
+								Unidad
+							</label>
+							<select
+								id="crop-plot-area-unit"
+								value={form.area_unit}
+								onChange={(e) =>
+									setForm((f) => ({ ...f, area_unit: e.target.value }))
+								}
+								className="w-full px-3 py-2.5 rounded-xl border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/30"
+							>
+								<option value="ha">Hectáreas</option>
+								<option value="m2">Metros²</option>
+								<option value="fanegada">Fanegadas</option>
+							</select>
 						</div>
 						<div>
 							<label
 								htmlFor="crop-plot-sowing-date"
 								className="block text-sm font-medium text-foreground mb-1.5"
 							>
-								📅 Fecha de Siembra
+								Fecha de Siembra
 							</label>
 							<input
 								id="crop-plot-sowing-date"
@@ -200,7 +246,7 @@ export function CropPlotFormModal({
 								onChange={(e) =>
 									setForm((f) => ({ ...f, sowing_date: e.target.value }))
 								}
-								className="w-full px-4 py-3 rounded-xl border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/30"
+								className="w-full px-4 py-2.5 rounded-xl border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/30"
 							/>
 						</div>
 						<div>
@@ -208,7 +254,7 @@ export function CropPlotFormModal({
 								htmlFor="crop-plot-harvest-date"
 								className="block text-sm font-medium text-foreground mb-1.5"
 							>
-								🌾 Fecha Estimada de Cosecha
+								Fecha Estimada de Cosecha
 							</label>
 							<input
 								id="crop-plot-harvest-date"
@@ -220,11 +266,11 @@ export function CropPlotFormModal({
 										expected_harvest_date: e.target.value,
 									}))
 								}
-								className="w-full px-4 py-3 rounded-xl border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/30"
+								className="w-full px-4 py-2.5 rounded-xl border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/30"
 							/>
 						</div>
 						{fields.length > 0 && (
-							<div>
+							<div className="sm:col-span-2">
 								<label
 									htmlFor="crop-plot-field"
 									className="block text-sm font-medium text-foreground mb-1.5"
@@ -237,7 +283,7 @@ export function CropPlotFormModal({
 									onChange={(e) =>
 										setForm((f) => ({ ...f, field_id: e.target.value }))
 									}
-									className="w-full px-3 py-3 rounded-xl border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/30"
+									className="w-full px-3 py-2.5 rounded-xl border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/30"
 								>
 									<option value="">Sin potrero</option>
 									{fields.map((f) => (
@@ -260,7 +306,7 @@ export function CropPlotFormModal({
 						<p className="text-sm font-semibold text-emerald-700 dark:text-emerald-400">
 							¿En qué estado está?
 						</p>
-						<div className="grid grid-cols-2 gap-2">
+						<div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
 							{Object.entries(STATUS_CONFIG).map(([key, cfg]) => (
 								<button
 									type="button"
@@ -287,47 +333,10 @@ export function CropPlotFormModal({
 								onChange={(e) =>
 									setForm((f) => ({ ...f, notes: e.target.value }))
 								}
-								className="w-full px-4 py-3 rounded-xl border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/30 resize-none"
+								className="w-full px-4 py-2.5 rounded-xl border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/30 resize-none"
 							/>
 						</div>
 					</motion.div>
-				)}
-			</div>
-
-			<div className="flex gap-3 px-5 pb-5">
-				{step > 1 && (
-					<Button
-						variant="outline"
-						onClick={() => setStep((s) => (s - 1) as FormStep)}
-						className="flex-1 rounded-xl"
-					>
-						Atrás
-					</Button>
-				)}
-				{step < 3 ? (
-					<Button
-						onClick={() => {
-							if (step === 1 && (!form.name || !form.crop_name)) return;
-							setStep((s) => (s + 1) as FormStep);
-						}}
-						className="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl"
-					>
-						Siguiente →
-					</Button>
-				) : (
-					<Button
-						onClick={handleSave}
-						disabled={saving}
-						className="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl"
-					>
-						{saving ? (
-							<>
-								<Loader2 className="w-4 h-4 mr-2 animate-spin" /> Guardando...
-							</>
-						) : (
-							"✅ Guardar Parcela"
-						)}
-					</Button>
 				)}
 			</div>
 		</CampesinoModal>

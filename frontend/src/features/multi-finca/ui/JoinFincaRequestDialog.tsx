@@ -1,6 +1,4 @@
-﻿import React, { useState, useEffect } from "react";
-import { motion } from "framer-motion";
-import { useCallback } from "react";
+﻿import React, { useState, useEffect, useCallback } from "react";
 import { fincaService, Finca } from "@/entities/finca/api/finca.service";
 import { membershipService } from "@/entities/user/api/membership.service";
 import { useToast } from "@/shared/hooks/use-toast";
@@ -112,11 +110,34 @@ export const JoinFincaRequestDialog: React.FC<JoinFincaRequestDialogProps> = ({
       isOpen={isOpen}
       onOpenChange={(open) => !open && onClose()}
       title="Unirse a una Finca"
+      subtitle="Busca una finca disponible y solicita acceso al administrador."
       description="Busca una finca y solicita unirte a su ecosistema."
-      size="md"
+      icon={<UserPlus className="h-4 w-4 text-white" />}
+      themeColor="emerald"
+      size="2xl"
+      footer={
+        <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 px-5 sm:px-6 py-3.5">
+          <Button variant="outline" onClick={onClose} disabled={submitting}>
+            Cancelar
+          </Button>
+          <Button
+            onClick={handleSubmit}
+            disabled={!selectedFinca || submitting}
+            className="gap-2"
+          >
+            {submitting ? (
+              "Enviando..."
+            ) : (
+              <>
+                <UserPlus className="h-4 w-4" /> Solicitar Acceso
+              </>
+            )}
+          </Button>
+        </div>
+      }
     >
-      <div className="space-y-6 py-2">
-        <div className="bg-info/5 border border-blue-100 p-3 rounded-lg flex gap-3">
+      <div className="space-y-5">
+        <div className="bg-info/5 border border-blue-200 dark:border-blue-900/40 p-3 rounded-xl flex gap-3">
           <Info className="h-5 w-5 text-info flex-shrink-0" />
           <p className="text-xs text-info leading-relaxed">
             Tu solicitud será revisada por el administrador de la finca
@@ -124,7 +145,7 @@ export const JoinFincaRequestDialog: React.FC<JoinFincaRequestDialogProps> = ({
           </p>
         </div>
 
-        <div className="space-y-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div className="space-y-2">
             <label className="text-sm font-medium flex items-center gap-2">
               <Search className="h-4 w-4 text-primary" />
@@ -141,104 +162,74 @@ export const JoinFincaRequestDialog: React.FC<JoinFincaRequestDialogProps> = ({
             </div>
           </div>
 
-          <div className="max-h-[200px] overflow-y-auto border rounded-md p-1 space-y-1">
-            {loading ? (
-              <div className="p-4 text-center text-sm text-muted-foreground">
-                Cargando fincas...
-              </div>
-            ) : filteredFincas.length === 0 ? (
-              <div className="p-4 text-center text-sm text-muted-foreground">
-                {searchTerm
-                  ? "No se encontraron fincas con ese nombre"
-                  : "No hay más fincas disponibles para unirte"}
-              </div>
-            ) : (
-              filteredFincas.map((finca) => (
-                <div
-                  key={finca.id}
-                  onClick={() => setSelectedFinca(finca.id)}
-                  className={`p-3 rounded-md cursor-pointer transition-colors flex items-center justify-between ${
-                    selectedFinca === finca.id
-                      ? "bg-primary/10 border border-primary/30"
-                      : "hover:bg-accent border border-transparent"
-                  }`}
-                >
-                  <div className="flex items-center gap-3">
-                    <div className="h-8 w-8 rounded-full bg-primary/20 flex items-center justify-center text-primary">
-                      <Building2 className="h-4 w-4" />
-                    </div>
-                    <div>
-                      <p className="text-sm font-medium">{finca.name}</p>
-                      <p className="text-xs text-muted-foreground">
-                        {finca.type}
-                      </p>
-                    </div>
-                  </div>
-                  {selectedFinca === finca.id && (
-                    <Badge variant={"primary" as any} className="h-5 text-[11px]">
-                      Seleccionada
-                    </Badge>
-                  )}
-                </div>
-              ))
-            )}
-          </div>
-
-          <div className="grid grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <label className="text-sm font-medium">Rol solicitado</label>
-              <Select value={role} onValueChange={setRole}>
-                <SelectTrigger>
-                  <SelectValue placeholder="Seleccionar rol" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="Aprendiz">Aprendiz</SelectItem>
-                  <SelectItem value="Operario">Operario</SelectItem>
-                  <SelectItem value="Veterinario">Veterinario</SelectItem>
-                  <SelectItem value="Instructor">Instructor</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-          </div>
-
           <div className="space-y-2">
-            <label className="text-sm font-medium">Mensaje (opcional)</label>
-            <Textarea
-              placeholder="¿Por qué deseas unirte? (Ej: Soy aprendiz del SENA)"
-              value={message}
-              onChange={(e) => setMessage(e.target.value)}
-              className="resize-none h-20"
-            />
+            <label className="text-sm font-medium">Rol solicitado</label>
+            <Select value={role} onValueChange={setRole}>
+              <SelectTrigger>
+                <SelectValue placeholder="Seleccionar rol" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="Aprendiz">Aprendiz</SelectItem>
+                <SelectItem value="Operario">Operario</SelectItem>
+                <SelectItem value="Veterinario">Veterinario</SelectItem>
+                <SelectItem value="Instructor">Instructor</SelectItem>
+              </SelectContent>
+            </Select>
           </div>
         </div>
 
-        <motion.div
-          initial="hidden"
-          animate="visible"
-          variants={{ visible: { transition: { staggerChildren: 0.1 } }, hidden: {} }}
-          className="flex justify-end gap-3 pt-2"
-        >
-          <motion.div variants={{ hidden: { opacity: 0, x: -10 }, visible: { opacity: 1, x: 0 } }}>
-          <Button variant="outline" onClick={onClose} disabled={submitting}>
-            Cancelar
-          </Button>
-          </motion.div>
-          <motion.div variants={{ hidden: { opacity: 0, x: 10 }, visible: { opacity: 1, x: 0 } }}>
-          <Button
-            onClick={handleSubmit}
-            disabled={!selectedFinca || submitting}
-            className="gap-2"
-          >
-            {submitting ? (
-              "Enviando..."
-            ) : (
-              <>
-                <UserPlus className="h-4 w-4" /> Solicitar Acceso
-              </>
-            )}
-          </Button>
-          </motion.div>
-        </motion.div>
+        <div className="border rounded-xl p-2 grid grid-cols-1 sm:grid-cols-2 gap-2">
+          {loading ? (
+            <div className="sm:col-span-2 p-4 text-center text-sm text-muted-foreground">
+              Cargando fincas...
+            </div>
+          ) : filteredFincas.length === 0 ? (
+            <div className="sm:col-span-2 p-4 text-center text-sm text-muted-foreground">
+              {searchTerm
+                ? "No se encontraron fincas con ese nombre"
+                : "No hay más fincas disponibles para unirte"}
+            </div>
+          ) : (
+            filteredFincas.map((finca) => (
+              <div
+                key={finca.id}
+                onClick={() => setSelectedFinca(finca.id)}
+                className={`p-3 rounded-lg cursor-pointer transition-colors flex items-center justify-between ${
+                  selectedFinca === finca.id
+                    ? "bg-primary/10 border border-primary/30"
+                    : "hover:bg-accent border border-transparent"
+                }`}
+              >
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="h-8 w-8 rounded-full bg-primary/20 flex items-center justify-center text-primary shrink-0">
+                    <Building2 className="h-4 w-4" />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-sm font-medium break-words">{finca.name}</p>
+                    <p className="text-xs text-muted-foreground">
+                      {finca.type}
+                    </p>
+                  </div>
+                </div>
+                {selectedFinca === finca.id && (
+                  <Badge variant={"primary" as any} className="h-5 text-[11px] shrink-0">
+                    Seleccionada
+                  </Badge>
+                )}
+              </div>
+            ))
+          )}
+        </div>
+
+        <div className="space-y-2">
+          <label className="text-sm font-medium">Mensaje (opcional)</label>
+          <Textarea
+            placeholder="¿Por qué deseas unirte? (Ej: Soy aprendiz del SENA)"
+            value={message}
+            onChange={(e) => setMessage(e.target.value)}
+            className="resize-none h-20"
+          />
+        </div>
       </div>
     </GenericModal>
   );

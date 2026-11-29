@@ -1,6 +1,5 @@
 import { Loader2 } from "lucide-react";
-import type React from "react";
-import { useEffect, useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useToast } from "@/app/providers/ToastContext";
 import { animalsService } from "@/entities/animal/api/animal.service";
 import { breedsService } from "@/entities/breed/api/breeds.service";
@@ -36,6 +35,7 @@ export function DashboardQuickModals({
 	onSelectModalType,
 }: DashboardQuickModalsProps) {
 	const { showToast } = useToast();
+	const formId = React.useId();
 	const [loading, setLoading] = useState(false);
 	const [successItem, setSuccessItem] = useState<any | null>(null);
 	const [internalModalType, setInternalModalType] = useState<QuickModalType>(modalType);
@@ -50,22 +50,6 @@ export function DashboardQuickModals({
 		setSuccessItem(null);
 		setInternalModalType(newType);
 		onSelectModalType?.(newType);
-	};
-
-	const currentIdx = quickModalList.findIndex((item) => item.type === currentType);
-	const hasPrevType = currentIdx > 0;
-	const hasNextType = currentIdx >= 0 && currentIdx < quickModalList.length - 1;
-
-	const handlePrevType = () => {
-		if (hasPrevType) {
-			handleSwitchType(quickModalList[currentIdx - 1].type);
-		}
-	};
-
-	const handleNextType = () => {
-		if (hasNextType) {
-			handleSwitchType(quickModalList[currentIdx + 1].type);
-		}
 	};
 
 	// States for options
@@ -194,14 +178,14 @@ export function DashboardQuickModals({
 	if (!currentType) return null;
 
 	const modalTabs = (
-		<div className="flex gap-1 overflow-x-auto p-1 bg-muted/40 rounded-lg mx-3 my-2">
+		<div className="flex gap-1 overflow-x-auto px-4 sm:px-5 py-2 bg-muted/40">
 			{quickModalList.map((item) => (
 				<button
 					key={item.type}
 					type="button"
 					onClick={() => handleSwitchType(item.type)}
 					className={cn(
-						"flex-1 px-3 py-1.5 text-xs font-semibold rounded-md transition-all",
+						"flex-1 whitespace-nowrap px-3 py-1.5 text-xs font-semibold rounded-lg transition-all",
 						currentType === item.type
 							? "bg-background text-foreground shadow-sm"
 							: "text-muted-foreground hover:text-foreground hover:bg-background/50"
@@ -213,20 +197,39 @@ export function DashboardQuickModals({
 		</div>
 	);
 
+	const modalFooter = successItem ? (
+		<div className="flex justify-end px-5 sm:px-6 py-3 border-t border-border/60 bg-muted/25 rounded-b-2xl">
+			<Button type="button" onClick={onClose} className="w-full sm:w-auto">
+				Continuar
+			</Button>
+		</div>
+	) : (
+		<div className="flex justify-end gap-2 px-5 sm:px-6 py-3 border-t border-border/60 bg-muted/25 rounded-b-2xl">
+			<Button
+				type="button"
+				variant="outline"
+				onClick={onClose}
+				disabled={loading}
+			>
+				Cancelar
+			</Button>
+			<Button type="submit" form={formId} disabled={loading}>
+				{loading && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
+				Guardar
+			</Button>
+		</div>
+	);
+
 	return (
 		<GenericModal
 			isOpen={!!currentType}
 			onOpenChange={(open) => !open && onClose()}
 			title={getTitle()}
-			size="md"
+			size="2xl"
 			tabs={modalTabs}
-			enableNavigation
-			hasPrevious={hasPrevType}
-			hasNext={hasNextType}
-			onNavigatePrevious={handlePrevType}
-			onNavigateNext={handleNextType}
+			footer={modalFooter}
 		>
-			<div className="p-4">
+			<div>
 				{successItem ? (
 					<div className="space-y-4">
 						<div className="bg-green-50 dark:bg-green-900/20 text-green-800 dark:text-green-300 p-4 rounded-xl text-center">
@@ -254,14 +257,11 @@ export function DashboardQuickModals({
 									</div>
 								))}
 						</div>
-						<Button onClick={onClose} className="w-full mt-4">
-							Continuar
-						</Button>
 					</div>
 				) : (
-					<form onSubmit={handleSubmit} className="space-y-4">
+					<form id={formId} onSubmit={handleSubmit} className="space-y-4">
 						{currentType === "animal" && (
-							<>
+							<div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
 								<div>
 									<label className="text-xs font-semibold mb-1 block">
 										Registro/Código *
@@ -291,45 +291,43 @@ export function DashboardQuickModals({
 										}
 									/>
 								</div>
-								<div className="grid grid-cols-2 gap-4">
-									<div>
-										<label className="text-xs font-semibold mb-1 block">
-											Peso Inicial (kg) *
-										</label>
-										<Input
-											required
-											type="number"
-											step="0.01"
-											value={animalForm.weight}
-											onChange={(e) =>
-												setAnimalForm({ ...animalForm, weight: e.target.value })
-											}
-										/>
-									</div>
-									<div>
-										<label className="text-xs font-semibold mb-1 block">
-											Sexo *
-										</label>
-										<select
-											required
-											className="w-full px-3 py-2 border rounded-lg bg-form-select text-sm"
-											value={animalForm.gender}
-											onChange={(e) =>
-												setAnimalForm({ ...animalForm, gender: e.target.value })
-											}
-										>
-											<option value="Hembra">Hembra</option>
-											<option value="Macho">Macho</option>
-										</select>
-									</div>
+								<div>
+									<label className="text-xs font-semibold mb-1 block">
+										Peso Inicial (kg) *
+									</label>
+									<Input
+										required
+										type="number"
+										step="0.01"
+										value={animalForm.weight}
+										onChange={(e) =>
+											setAnimalForm({ ...animalForm, weight: e.target.value })
+										}
+									/>
 								</div>
 								<div>
+									<label className="text-xs font-semibold mb-1 block">
+										Sexo *
+									</label>
+									<select
+										required
+										className="w-full h-10 px-3 py-2 border rounded-lg bg-form-select text-sm"
+										value={animalForm.gender}
+										onChange={(e) =>
+											setAnimalForm({ ...animalForm, gender: e.target.value })
+										}
+									>
+										<option value="Hembra">Hembra</option>
+										<option value="Macho">Macho</option>
+									</select>
+								</div>
+								<div className="sm:col-span-2">
 									<label className="text-xs font-semibold mb-1 block">
 										Raza *
 									</label>
 									<select
 										required
-										className="w-full px-3 py-2 border rounded-lg bg-form-select text-sm"
+										className="w-full h-10 px-3 py-2 border rounded-lg bg-form-select text-sm"
 										value={animalForm.breeds_id}
 										onChange={(e) =>
 											setAnimalForm({
@@ -346,11 +344,11 @@ export function DashboardQuickModals({
 										))}
 									</select>
 								</div>
-							</>
+							</div>
 						)}
 
 						{currentType === "user" && (
-							<>
+							<div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
 								<div>
 									<label className="text-xs font-semibold mb-1 block">
 										Nombre Completo *
@@ -380,44 +378,42 @@ export function DashboardQuickModals({
 										}
 									/>
 								</div>
-								<div className="grid grid-cols-2 gap-4">
-									<div>
-										<label className="text-xs font-semibold mb-1 block">
-											Contraseña *
-										</label>
-										<Input
-											required
-											type="password"
-											value={userForm.password}
-											onChange={(e) =>
-												setUserForm({ ...userForm, password: e.target.value })
-											}
-										/>
-									</div>
-									<div>
-										<label className="text-xs font-semibold mb-1 block">
-											Rol *
-										</label>
-										<select
-											required
-											className="w-full px-3 py-2 border rounded-lg bg-form-select text-sm"
-											value={userForm.role}
-											onChange={(e) =>
-												setUserForm({ ...userForm, role: e.target.value })
-											}
-										>
-											<option value="Operator">Operador</option>
-											<option value="Admin">Administrador</option>
-											<option value="Veterinarian">Veterinario</option>
-										</select>
-									</div>
+								<div>
+									<label className="text-xs font-semibold mb-1 block">
+										Contraseña *
+									</label>
+									<Input
+										required
+										type="password"
+										value={userForm.password}
+										onChange={(e) =>
+											setUserForm({ ...userForm, password: e.target.value })
+										}
+									/>
 								</div>
-							</>
+								<div>
+									<label className="text-xs font-semibold mb-1 block">
+										Rol *
+									</label>
+									<select
+										required
+										className="w-full h-10 px-3 py-2 border rounded-lg bg-form-select text-sm"
+										value={userForm.role}
+										onChange={(e) =>
+											setUserForm({ ...userForm, role: e.target.value })
+										}
+									>
+										<option value="Operator">Operador</option>
+										<option value="Admin">Administrador</option>
+										<option value="Veterinarian">Veterinario</option>
+									</select>
+								</div>
+							</div>
 						)}
 
 						{currentType === "field" && (
-							<>
-								<div>
+							<div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+								<div className="sm:col-span-2">
 									<label className="text-xs font-semibold mb-1 block">
 										Nombre del Potrero *
 									</label>
@@ -429,53 +425,51 @@ export function DashboardQuickModals({
 										}
 									/>
 								</div>
-								<div className="grid grid-cols-2 gap-4">
-									<div>
-										<label className="text-xs font-semibold mb-1 block">
-											Capacidad (Animales) *
-										</label>
-										<Input
-											required
-											type="number"
-											value={fieldForm.capacity}
-											onChange={(e) =>
-												setFieldForm({ ...fieldForm, capacity: e.target.value })
-											}
-										/>
-									</div>
-									<div>
-										<label className="text-xs font-semibold mb-1 block">
-											Tipo *
-										</label>
-										<select
-											required
-											className="w-full px-3 py-2 border rounded-lg bg-form-select text-sm"
-											value={fieldForm.field_type}
-											onChange={(e) =>
-												setFieldForm({
-													...fieldForm,
-													field_type: e.target.value,
-												})
-											}
-										>
-											<option value="Pasto">Pasto</option>
-											<option value="Corral">Corral</option>
-											<option value="Cuarentena">Cuarentena</option>
-										</select>
-									</div>
+								<div>
+									<label className="text-xs font-semibold mb-1 block">
+										Capacidad (Animales) *
+									</label>
+									<Input
+										required
+										type="number"
+										value={fieldForm.capacity}
+										onChange={(e) =>
+											setFieldForm({ ...fieldForm, capacity: e.target.value })
+										}
+									/>
 								</div>
-							</>
+								<div>
+									<label className="text-xs font-semibold mb-1 block">
+										Tipo *
+									</label>
+									<select
+										required
+										className="w-full h-10 px-3 py-2 border rounded-lg bg-form-select text-sm"
+										value={fieldForm.field_type}
+										onChange={(e) =>
+											setFieldForm({
+												...fieldForm,
+												field_type: e.target.value,
+											})
+										}
+									>
+										<option value="Pasto">Pasto</option>
+										<option value="Corral">Corral</option>
+										<option value="Cuarentena">Cuarentena</option>
+									</select>
+								</div>
+							</div>
 						)}
 
 						{currentType === "heat" && (
-							<>
+							<div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
 								<div>
 									<label className="text-xs font-semibold mb-1 block">
 										Animal (Hembra) *
 									</label>
 									<select
 										required
-										className="w-full px-3 py-2 border rounded-lg bg-form-select text-sm"
+										className="w-full h-10 px-3 py-2 border rounded-lg bg-form-select text-sm"
 										value={heatForm.animal_id}
 										onChange={(e) =>
 											setHeatForm({ ...heatForm, animal_id: e.target.value })
@@ -503,7 +497,7 @@ export function DashboardQuickModals({
 										}
 									/>
 								</div>
-								<div>
+								<div className="sm:col-span-2">
 									<label className="text-xs font-semibold mb-1 block">
 										Notas
 									</label>
@@ -515,23 +509,8 @@ export function DashboardQuickModals({
 										rows={2}
 									/>
 								</div>
-							</>
+							</div>
 						)}
-
-						<div className="flex justify-end gap-2 pt-4">
-							<Button
-								type="button"
-								variant="outline"
-								onClick={onClose}
-								disabled={loading}
-							>
-								Cancelar
-							</Button>
-							<Button type="submit" disabled={loading}>
-								{loading && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
-								Guardar
-							</Button>
-						</div>
 					</form>
 				)}
 			</div>

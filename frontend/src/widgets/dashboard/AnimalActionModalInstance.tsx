@@ -504,7 +504,7 @@ export const AnimalActionModalInstance: React.FC<AnimalActionModalInstanceProps>
     };
 
     return (
-      <div className="space-y-4 max-h-[60vh] overflow-y-auto pr-2 custom-scrollbar">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
         {listData.map((item, index) => {
           const borderColor = (type && borderMap[type]) || "border-l-primary";
           return (
@@ -576,6 +576,58 @@ export const AnimalActionModalInstance: React.FC<AnimalActionModalInstanceProps>
     );
   }
 
+  const modalFooter =
+    modalMode === "list" ? (
+      <div className="flex flex-wrap items-center justify-end gap-3 px-5 sm:px-6 py-3 border-t border-border/60 bg-muted/25 rounded-b-2xl">
+        <Button variant="outline" onClick={onClose} className="rounded-xl px-6">
+          Cerrar
+        </Button>
+        <Button
+          onClick={() => {
+            setEditingItem(null);
+            setModalMode("create");
+          }}
+          className="rounded-xl px-6 bg-primary text-white"
+        >
+          <Plus className="h-4 w-4 mr-2" />
+          Nueva Entrada
+        </Button>
+      </div>
+    ) : (
+      <div className="flex flex-col sm:flex-row items-center justify-end gap-3 px-5 sm:px-6 py-3 border-t border-border/60 bg-muted/25 rounded-b-2xl">
+        <Button
+          variant="outline"
+          onClick={() => {
+            if (listData.length > 0) setModalMode("list");
+            else onClose();
+          }}
+          disabled={loading}
+          className="w-full sm:w-auto rounded-xl px-6"
+        >
+          {listData.length > 0 ? "Cancelar" : "Cerrar"}
+        </Button>
+        {!editingItem && (
+          <Button
+            onClick={() => handleSubmit(true)}
+            disabled={loading || (type === "milk_production" && !(animal as any).is_lactating)}
+            variant="outline"
+            className="w-full sm:w-auto rounded-xl px-6 border-emerald-500/30 text-emerald-600"
+          >
+            <PlusCircle className="h-4 w-4 mr-2" />
+            Guardar y añadir otro
+          </Button>
+        )}
+        <Button
+          onClick={() => handleSubmit(false)}
+          disabled={loading || (!editingItem && type === "milk_production" && !(animal as any).is_lactating)}
+          className="w-full sm:w-auto rounded-xl px-8 bg-emerald-600 text-white"
+        >
+          <Save className="h-4 w-4 mr-2 sm:hidden" />
+          {loading ? "Procesando..." : editingItem ? "Actualizar Registro" : "Guardar y Cerrar"}
+        </Button>
+      </div>
+    );
+
   return (
     <>
       <GenericModal
@@ -585,27 +637,25 @@ export const AnimalActionModalInstance: React.FC<AnimalActionModalInstanceProps>
         description={`Gestión de ${(type && typeLabels[type]) || type} para el animal ${animal.record || animal.id}`}
         size="2xl"
         enableBackdropBlur
+        footer={modalFooter}
         className="bg-card/95 backdrop-blur-md text-card-foreground border-border/10"
         zIndex={zIndex}
       >
         <div className="space-y-4">
           {modalMode === "list" ? (
-            <>
-              {renderListContent()}
-              <div className="flex items-center justify-end gap-3 pt-4 border-t border-border/10">
-                <Button variant="ghost" onClick={onClose} className="rounded-xl px-6">
-                  Cerrar
-                </Button>
-                <Button onClick={() => { setEditingItem(null); setModalMode("create"); }} className="rounded-xl px-6 bg-primary text-white">
-                  <Plus className="h-4 w-4 mr-2" />Nueva Entrada
-                </Button>
-              </div>
-            </>
+            renderListContent()
           ) : (
             <>
               {listData.length > 0 && (
-                <div className="flex justify-start mb-2">
-                  <button onClick={() => { setModalMode("list"); setEditingItem(null); setError(null); }} className="text-xs font-bold text-primary hover:underline">
+                <div className="flex justify-start">
+                  <button
+                    onClick={() => {
+                      setModalMode("list");
+                      setEditingItem(null);
+                      setError(null);
+                    }}
+                    className="text-xs font-bold text-primary hover:underline"
+                  >
                     ← Volver a la lista
                   </button>
                 </div>
@@ -616,7 +666,7 @@ export const AnimalActionModalInstance: React.FC<AnimalActionModalInstanceProps>
                   <span>Esta res no figura en estado de lactancia activa. El ordeño solo se registra a vacas que han tenido parto y no han entrado en periodo de secado.</span>
                 </div>
               )}
-              <div className="py-2">
+              <div className="[&_form]:grid [&_form]:grid-cols-1 [&_form]:sm:grid-cols-2 [&_form]:gap-4 [&_.space-y-4]:grid [&_.space-y-4]:grid-cols-1 [&_.space-y-4]:sm:grid-cols-2 [&_.space-y-4]:gap-4 [&_.space-y-4]:space-y-0">
                 <FormRenderer
                   type={type}
                   formData={formData}
@@ -654,34 +704,6 @@ export const AnimalActionModalInstance: React.FC<AnimalActionModalInstanceProps>
                   </div>
                 </div>
               )}
-              <div className="flex flex-col sm:flex-row items-center justify-end gap-3 pt-6 mt-2 border-t border-border/10">
-                <Button
-                  variant="ghost"
-                  onClick={() => { if (listData.length > 0) setModalMode("list"); else onClose(); }}
-                  disabled={loading}
-                  className="w-full sm:w-auto rounded-xl px-6"
-                >
-                  {listData.length > 0 ? "Cancelar" : "Cerrar"}
-                </Button>
-                {!editingItem && (
-                  <Button
-                    onClick={() => handleSubmit(true)}
-                    disabled={loading || (type === "milk_production" && !(animal as any).is_lactating)}
-                    variant="outline"
-                    className="w-full sm:w-auto rounded-xl px-6 border-emerald-500/30 text-emerald-600"
-                  >
-                    <PlusCircle className="h-4 w-4 mr-2" />Guardar y añadir otro
-                  </Button>
-                )}
-                <Button
-                  onClick={() => handleSubmit(false)}
-                  disabled={loading || (!editingItem && type === "milk_production" && !(animal as any).is_lactating)}
-                  className="w-full sm:w-auto rounded-xl px-8 bg-emerald-600 text-white"
-                >
-                  <Save className="h-4 w-4 mr-2 sm:hidden" />
-                  {loading ? "Procesando..." : editingItem ? "Actualizar Registro" : "Guardar y Cerrar"}
-                </Button>
-              </div>
             </>
           )}
         </div>

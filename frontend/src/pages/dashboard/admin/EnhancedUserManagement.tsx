@@ -475,11 +475,11 @@ const EnhancedUserManagement: React.FC = () => {
         isOpen={isCreateDialogOpen}
         onOpenChange={setIsCreateDialogOpen}
         title="Crear Nuevo Usuario"
-        size="lg"
+        size="2xl"
         description="Completa la información para crear un nuevo usuario."
         enableBackdropBlur={false}
         footer={
-          <div className="flex justify-end gap-2 px-6 py-4 border-t border-border bg-card">
+          <div className="flex justify-end gap-2 px-5 sm:px-6 py-3.5">
             <Button variant="outline" onClick={() => setIsCreateDialogOpen(false)}>
               Cancelar
             </Button>
@@ -489,92 +489,72 @@ const EnhancedUserManagement: React.FC = () => {
           </div>
         }
       >
-        <div className="grid gap-4 py-4">
-          <div className="grid grid-cols-4 items-center gap-4">
-            <Label htmlFor="identification" className="text-right">
-              Identificación
-            </Label>
-            <div className="col-span-3 space-y-1">
-              <Input
-                id="identification"
-                value={formData.identification}
-                onChange={(e) => setField("identification", e.target.value)}
-                placeholder="Ingrese la identificación"
-                aria-invalid={Boolean(formErrors.identification)}
-              />
-              {formErrors.identification && (
-                <p className="text-xs text-destructive">{formErrors.identification}</p>
-              )}
-            </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="space-y-1.5">
+            <Label htmlFor="identification">Identificación</Label>
+            <Input
+              id="identification"
+              value={formData.identification}
+              onChange={(e) => setField("identification", e.target.value)}
+              placeholder="Ingrese la identificación"
+              aria-invalid={Boolean(formErrors.identification)}
+            />
+            {formErrors.identification && (
+              <p className="text-xs text-destructive">{formErrors.identification}</p>
+            )}
           </div>
-          <div className="grid grid-cols-4 items-center gap-4">
-            <Label htmlFor="fullname" className="text-right">
-              Nombre Completo
-            </Label>
-            <div className="col-span-3 space-y-1">
-              <Input
-                id="fullname"
-                value={formData.fullname}
-                onChange={(e) => setField("fullname", e.target.value)}
-                placeholder="Ingrese el nombre completo"
-                aria-invalid={Boolean(formErrors.fullname)}
-              />
-              {formErrors.fullname && (
-                <p className="text-xs text-destructive">{formErrors.fullname}</p>
-              )}
-            </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="fullname">Nombre Completo</Label>
+            <Input
+              id="fullname"
+              value={formData.fullname}
+              onChange={(e) => setField("fullname", e.target.value)}
+              placeholder="Ingrese el nombre completo"
+              aria-invalid={Boolean(formErrors.fullname)}
+            />
+            {formErrors.fullname && (
+              <p className="text-xs text-destructive">{formErrors.fullname}</p>
+            )}
           </div>
-          <div className="grid grid-cols-4 items-center gap-4">
-            <Label htmlFor="email" className="text-right">
-              Correo electrónico
-            </Label>
-            <div className="col-span-3 space-y-1">
-              <Input
-                id="email"
-                type="email"
-                value={formData.email}
-                onChange={(e) => setField("email", e.target.value)}
-                placeholder="Ingrese el correo electrónico"
-                aria-invalid={Boolean(formErrors.email)}
-              />
-              {formErrors.email && (
-                <p className="text-xs text-destructive">{formErrors.email}</p>
-              )}
-            </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="email">Correo electrónico</Label>
+            <Input
+              id="email"
+              type="email"
+              value={formData.email}
+              onChange={(e) => setField("email", e.target.value)}
+              placeholder="Ingrese el correo electrónico"
+              aria-invalid={Boolean(formErrors.email)}
+            />
+            {formErrors.email && (
+              <p className="text-xs text-destructive">{formErrors.email}</p>
+            )}
           </div>
-          <div className="grid grid-cols-4 items-center gap-4">
-            <Label htmlFor="phone" className="text-right">
-              Teléfono
-            </Label>
+          <div className="space-y-1.5">
+            <Label htmlFor="phone">Teléfono</Label>
             <Input
               id="phone"
               value={formData.phone}
               onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-              className="col-span-3"
               placeholder="Ingrese el teléfono"
             />
           </div>
-          <div className="grid grid-cols-4 items-center gap-4">
-            <Label htmlFor="address" className="text-right">
-              Dirección
-            </Label>
+          <div className="space-y-1.5 sm:col-span-2">
+            <Label htmlFor="address">Dirección</Label>
             <Input
               id="address"
               value={formData.address}
               onChange={(e) => setFormData({ ...formData, address: e.target.value })}
-              className="col-span-3"
               placeholder="Ingrese la dirección"
             />
           </div>
-          <div className="grid grid-cols-4 items-center gap-4">
-            <Label htmlFor="role" className="text-right">
-              Rol
-            </Label>
+          <div className="space-y-1.5">
+            <Label htmlFor="role">Rol</Label>
             <Select
               value={formData.role}
               onValueChange={(value) => setFormData({ ...formData, role: value as UserFormData["role"] })}
             >
-              <SelectTrigger className="col-span-3">
+              <SelectTrigger id="role">
                 <SelectValue placeholder="Seleccione un rol" />
               </SelectTrigger>
               <SelectContent>
@@ -584,33 +564,13 @@ const EnhancedUserManagement: React.FC = () => {
               </SelectContent>
             </Select>
           </div>
-          <div className="grid grid-cols-4 items-center gap-4">
-            <Label htmlFor="password" className="text-right">
-              Contraseña
-            </Label>
-            <div className="col-span-3 space-y-1">
-              <Input
-                id="password"
-                type="password"
-                value={formData.password || ""}
-                onChange={(e) => setField("password", e.target.value)}
-                placeholder="Ingrese la contraseña"
-                aria-invalid={Boolean(formErrors.password)}
-              />
-              {formErrors.password && (
-                <p className="text-xs text-destructive">{formErrors.password}</p>
-              )}
-            </div>
-          </div>
-          <div className="grid grid-cols-4 items-center gap-4">
-            <Label htmlFor="status" className="text-right">
-              Estado
-            </Label>
+          <div className="space-y-1.5">
+            <Label htmlFor="status">Estado</Label>
             <Select
               value={formData.status ? "true" : "false"}
               onValueChange={(value) => setFormData({ ...formData, status: value === "true" })}
             >
-              <SelectTrigger className="col-span-3">
+              <SelectTrigger id="status">
                 <SelectValue placeholder="Seleccione el estado" />
               </SelectTrigger>
               <SelectContent>
@@ -618,6 +578,20 @@ const EnhancedUserManagement: React.FC = () => {
                 <SelectItem value="false">Inactivo</SelectItem>
               </SelectContent>
             </Select>
+          </div>
+          <div className="space-y-1.5 sm:col-span-2">
+            <Label htmlFor="password">Contraseña</Label>
+            <Input
+              id="password"
+              type="password"
+              value={formData.password || ""}
+              onChange={(e) => setField("password", e.target.value)}
+              placeholder="Ingrese la contraseña"
+              aria-invalid={Boolean(formErrors.password)}
+            />
+            {formErrors.password && (
+              <p className="text-xs text-destructive">{formErrors.password}</p>
+            )}
           </div>
         </div>
       </GenericModal>
@@ -627,11 +601,11 @@ const EnhancedUserManagement: React.FC = () => {
         isOpen={isEditDialogOpen}
         onOpenChange={setIsEditDialogOpen}
         title="Editar Usuario"
-        size="lg"
+        size="2xl"
         description="Modifica la información del usuario."
         enableBackdropBlur={false}
         footer={
-          <div className="flex justify-end gap-2 px-6 py-4 border-t border-border bg-card">
+          <div className="flex justify-end gap-2 px-5 sm:px-6 py-3.5">
             <Button variant="outline" onClick={() => setIsEditDialogOpen(false)}>
               Cancelar
             </Button>
@@ -641,77 +615,60 @@ const EnhancedUserManagement: React.FC = () => {
           </div>
         }
       >
-        <div className="grid gap-4 py-4">
-          <div className="grid grid-cols-4 items-center gap-4">
-            <Label htmlFor="edit_identification" className="text-right">
-              Identificación
-            </Label>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="space-y-1.5">
+            <Label htmlFor="edit_identification">Identificación</Label>
             <Input
               id="edit_identification"
               value={formData.identification}
               onChange={(e) => setFormData({ ...formData, identification: e.target.value })}
-              className="col-span-3"
               placeholder="Ingrese la identificación"
             />
           </div>
-          <div className="grid grid-cols-4 items-center gap-4">
-            <Label htmlFor="edit_fullname" className="text-right">
-              Nombre Completo
-            </Label>
+          <div className="space-y-1.5">
+            <Label htmlFor="edit_fullname">Nombre Completo</Label>
             <Input
               id="edit_fullname"
               value={formData.fullname}
               onChange={(e) => setFormData({ ...formData, fullname: e.target.value })}
-              className="col-span-3"
               placeholder="Ingrese el nombre completo"
             />
           </div>
-          <div className="grid grid-cols-4 items-center gap-4">
-            <Label htmlFor="edit_email" className="text-right">
-              Correo electrónico
-            </Label>
+          <div className="space-y-1.5">
+            <Label htmlFor="edit_email">Correo electrónico</Label>
             <Input
               id="edit_email"
               type="email"
               value={formData.email}
               onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-              className="col-span-3"
               placeholder="Ingrese el correo electrónico"
             />
           </div>
-          <div className="grid grid-cols-4 items-center gap-4">
-            <Label htmlFor="edit_phone" className="text-right">
-              Teléfono
-            </Label>
+          <div className="space-y-1.5">
+            <Label htmlFor="edit_phone">Teléfono</Label>
             <Input
               id="edit_phone"
               value={formData.phone ?? ""}
               onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-              className="col-span-3"
               placeholder="Ingrese el teléfono"
             />
           </div>
-          <div className="grid grid-cols-4 items-center gap-4">
-            <Label htmlFor="edit_address" className="text-right">
-              Dirección
-            </Label>
+          <div className="space-y-1.5 sm:col-span-2">
+            <Label htmlFor="edit_address">Dirección</Label>
             <Input
               id="edit_address"
               value={formData.address}
               onChange={(e) => setFormData({ ...formData, address: e.target.value })}
-              className="col-span-3"
               placeholder="Ingrese la dirección"
             />
           </div>
-          <div className="grid grid-cols-4 items-center gap-4">
-            <Label htmlFor="edit_role" className="text-right">
-              Rol
-            </Label>
+          <div className="space-y-1.5">
+            <Label htmlFor="edit_role">Rol</Label>
             <Select
               value={formData.role}
               onValueChange={(value) => setFormData({ ...formData, role: value as UserFormData["role"] })}
             >
-              <SelectTrigger className="col-span-3">
+              <SelectTrigger id="edit_role">
                 <SelectValue placeholder="Seleccione un rol" />
               </SelectTrigger>
               <SelectContent>
@@ -721,28 +678,13 @@ const EnhancedUserManagement: React.FC = () => {
               </SelectContent>
             </Select>
           </div>
-          <div className="grid grid-cols-4 items-center gap-4">
-            <Label htmlFor="edit_password" className="text-right">
-              Contraseña
-            </Label>
-            <Input
-              id="edit_password"
-              type="password"
-              value={formData.password || ""}
-              onChange={(e) => setFormData({ ...formData, password: e.target.value })}
-              className="col-span-3"
-              placeholder="Ingrese la contraseña"
-            />
-          </div>
-          <div className="grid grid-cols-4 items-center gap-4">
-            <Label htmlFor="edit_status" className="text-right">
-              Estado
-            </Label>
+          <div className="space-y-1.5">
+            <Label htmlFor="edit_status">Estado</Label>
             <Select
               value={formData.status ? "true" : "false"}
               onValueChange={(value) => setFormData({ ...formData, status: value === "true" })}
             >
-              <SelectTrigger className="col-span-3">
+              <SelectTrigger id="edit_status">
                 <SelectValue placeholder="Seleccione el estado" />
               </SelectTrigger>
               <SelectContent>
@@ -750,6 +692,16 @@ const EnhancedUserManagement: React.FC = () => {
                 <SelectItem value="false">Inactivo</SelectItem>
               </SelectContent>
             </Select>
+          </div>
+          <div className="space-y-1.5 sm:col-span-2">
+            <Label htmlFor="edit_password">Contraseña</Label>
+            <Input
+              id="edit_password"
+              type="password"
+              value={formData.password || ""}
+              onChange={(e) => setFormData({ ...formData, password: e.target.value })}
+              placeholder="Ingrese la contraseña"
+            />
           </div>
         </div>
       </GenericModal>

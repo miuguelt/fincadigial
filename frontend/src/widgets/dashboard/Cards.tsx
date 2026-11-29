@@ -7,9 +7,11 @@ import {
   useAnimalTreeApi,
   graphToAncestorLevels,
 } from "@/entities/animal/model/useAnimalTreeApi";
-import type {
-  AnimalTreeSummary,
-  AnimalTreeEdgeExamples,
+import {
+  DEFAULT_TREE_FIELDS,
+  type AnimalTreeGraph,
+  type AnimalTreeSummary,
+  type AnimalTreeEdgeExamples,
 } from "@/entities/animal/model/tree.types";
 
 interface StatisticsCardProps {
@@ -33,11 +35,12 @@ const StatisticsCard = ({
 }: StatisticsCardProps) => {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const { animals } = useAnimals();
-  const { fetchAncestors, loadMore, graph, loading } = useAnimalTreeApi();
+  const { fetchAncestors, loadMore, graph, loading, error } = useAnimalTreeApi();
   const [selectedAnimalId, setSelectedAnimalId] = useState<number | null>(null);
   const [treeData, setTreeData] = useState<{
     animal: any | null;
     levels: any[];
+    graph?: AnimalTreeGraph | null;
     counts?: { nodes: number; edges: number };
     summary?: AnimalTreeSummary;
     edgeExamples?: AnimalTreeEdgeExamples;
@@ -61,13 +64,14 @@ const StatisticsCard = ({
             const id = getInitialAnimalId();
             if (!id) return;
             setTreeLoading(true);
-            const resp = await fetchAncestors(id, 3, "id,record,sex");
+            const resp = await fetchAncestors(id, 3, DEFAULT_TREE_FIELDS);
             setTreeLoading(false);
             if (!resp) return;
             setSelectedAnimalId(id);
             setTreeData({
               animal: resp.nodes?.[resp.rootId] ?? null,
               levels: graphToAncestorLevels(resp),
+              graph: resp,
               counts: resp.counts,
               summary: resp.summary,
               edgeExamples: resp.edge_examples,
@@ -124,9 +128,11 @@ const StatisticsCard = ({
             }}
             animal={treeData.animal}
             levels={treeData.levels}
+            graph={treeData.graph ?? graph}
             counts={treeData.counts}
             summary={treeData.summary}
             edgeExamples={treeData.edgeExamples}
+            treeError={error}
             loadingMore={loading || loadingMore}
             onLoadMore={async () => {
               if (!graph || !selectedAnimalId || !treeData?.levels) return;
@@ -135,13 +141,14 @@ const StatisticsCard = ({
                 "ancestors",
                 selectedAnimalId,
                 graph,
-                { increment: 2, fields: "id,record,sex" },
+                { increment: 2, fields: DEFAULT_TREE_FIELDS },
               );
               setLoadingMore(false);
               if (next) {
                 setTreeData({
                   animal: next.nodes?.[next.rootId] ?? treeData.animal,
                   levels: graphToAncestorLevels(next),
+                  graph: next,
                   counts: next.counts,
                   summary: next.summary,
                   edgeExamples: next.edge_examples,

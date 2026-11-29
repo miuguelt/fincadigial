@@ -1,12 +1,14 @@
 import { AlertTriangle, Check, Server, Smartphone } from "lucide-react";
 import type React from "react";
-import { useEffect, useState } from "react";
-import { useCallback } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { useAuth } from "@/features/auth/model/useAuth";
 import {
 	type SyncConflict,
 	SyncConflictsApi,
 } from "@/shared/api/offline/SyncConflictsApi";
+import { GenericModal } from "@/shared/ui/common/GenericModal";
+import { Button } from "@/shared/ui/button";
+import { Badge } from "@/shared/ui/badge";
 
 export const ConflictResolverModal: React.FC<{ onClose: () => void }> = ({
 	onClose,
@@ -59,18 +61,21 @@ export const ConflictResolverModal: React.FC<{ onClose: () => void }> = ({
 		]);
 
 		return (
-			<div className="text-sm font-mono bg-gray-50 rounded-lg p-2 max-h-48 overflow-y-auto">
-				<table className="w-full text-left">
+			<div className="overflow-x-auto rounded-xl border border-border bg-muted/40 p-3 text-xs sm:text-sm font-mono">
+				<table className="w-full min-w-[520px] text-left border-collapse">
 					<thead>
-						<tr className="text-gray-500 text-xs border-b">
-							<th className="pb-1">Campo</th>
-							<th className="pb-1 text-blue-600">Servidor (Actual)</th>
-							<th className="pb-1 text-emerald-600">Celular (Entrante)</th>
+						<tr className="text-muted-foreground text-xs border-b border-border">
+							<th className="pb-2 pr-3 font-bold">Campo</th>
+							<th className="pb-2 pr-3 font-bold text-blue-600 dark:text-blue-400">
+								Servidor (Actual)
+							</th>
+							<th className="pb-2 font-bold text-emerald-600 dark:text-emerald-400">
+								Celular (Entrante)
+							</th>
 						</tr>
 					</thead>
 					<tbody>
 						{Array.from(keys).map((key) => {
-							// Ignorar campos de auditoría
 							if (["updated_at", "created_at", "id", "finca_id"].includes(key))
 								return null;
 
@@ -82,18 +87,28 @@ export const ConflictResolverModal: React.FC<{ onClose: () => void }> = ({
 							return (
 								<tr
 									key={key}
-									className={`border-b border-gray-100 last:border-0 ${isDiff ? "bg-yellow-50/50" : ""}`}
+									className={`border-b border-border/50 last:border-0 ${
+										isDiff ? "bg-amber-500/10" : ""
+									}`}
 								>
-									<td className="py-1 pr-2 font-semibold text-gray-700">
+									<td className="py-1.5 pr-3 font-semibold text-foreground">
 										{key}
 									</td>
 									<td
-										className={`py-1 pr-2 ${isDiff ? "text-red-500 line-through" : "text-gray-600"}`}
+										className={`py-1.5 pr-3 break-anywhere ${
+											isDiff
+												? "text-rose-600 dark:text-rose-400 line-through"
+												: "text-muted-foreground"
+										}`}
 									>
 										{localVal}
 									</td>
 									<td
-										className={`py-1 ${isDiff ? "text-emerald-600 font-bold" : "text-gray-600"}`}
+										className={`py-1.5 break-anywhere ${
+											isDiff
+												? "text-emerald-600 dark:text-emerald-400 font-bold"
+												: "text-muted-foreground"
+										}`}
 									>
 										{incVal}
 									</td>
@@ -107,115 +122,110 @@ export const ConflictResolverModal: React.FC<{ onClose: () => void }> = ({
 	};
 
 	return (
-		<div className="vl-modal-overlay fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4">
-			<div
-				role="dialog"
-				aria-modal="true"
-				aria-label="Resolución de conflictos"
-				className="vl-modal-surface flex max-h-[92dvh] w-full max-w-[1600px] flex-col overflow-hidden rounded-t-2xl border border-border/80 bg-card p-4 text-foreground shadow-2xl sm:w-[95vw] sm:rounded-2xl sm:p-6"
-				style={{ fontFamily: "'Inter', sans-serif" }}
-			>
-				{/* Header */}
-				<div className="flex items-center justify-between border-b pb-4 border-gray-100">
-					<div className="flex items-center gap-3 text-orange-600">
-						<div className="bg-orange-100 p-2 rounded-lg">
-							<AlertTriangle size={24} />
-						</div>
-						<div>
-							<h2 className="text-xl font-bold text-gray-800">
-								Resolución de Conflictos
-							</h2>
-							<p className="text-sm text-gray-500">
-								Dos dispositivos modificaron el mismo dato estando sin internet.
-							</p>
-						</div>
-					</div>
-					<button
+		<GenericModal
+			isOpen={true}
+			onOpenChange={(open) => {
+				if (!open) onClose();
+			}}
+			size="5xl"
+			themeColor="amber"
+			icon={<AlertTriangle className="h-4 w-4 text-white" />}
+			title="Resolución de Conflictos"
+			subtitle="Dos dispositivos modificaron el mismo dato estando sin internet."
+			description="Comparación de datos y resolución de conflictos de sincronización"
+			headerExtra={
+				conflicts.length > 0 ? (
+					<Badge className="bg-white/20 text-white border border-white/25 font-bold text-xs">
+						{conflicts.length} pendiente{conflicts.length === 1 ? "" : "s"}
+					</Badge>
+				) : undefined
+			}
+			footer={
+				<div className="flex justify-end px-5 py-3.5 sm:px-6 bg-background">
+					<Button
 						type="button"
+						variant="outline"
 						onClick={onClose}
 						aria-label="Cerrar resolución de conflictos"
-						className="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 font-semibold rounded-lg text-sm transition-colors"
+						className="h-10 px-6 rounded-xl font-semibold"
 					>
 						Cerrar
-					</button>
+					</Button>
 				</div>
-
-				{/* Contenido */}
-				<div className="flex-1 overflow-y-auto py-4">
-					{loading ? (
-						<div className="flex justify-center p-8">
-							<div className="animate-spin rounded-full h-8 w-8 border-b-2 border-orange-500"></div>
-						</div>
-					) : conflicts.length === 0 ? (
-						<div className="text-center py-12">
-							<div className="bg-emerald-100 text-emerald-600 w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4">
-								<Check size={32} />
-							</div>
-							<h3 className="text-lg font-bold text-gray-800">Todo en orden</h3>
-							<p className="text-gray-500">
-								No hay conflictos pendientes de sincronización.
-							</p>
-						</div>
-					) : (
-						<div className="flex flex-col gap-6">
-							{conflicts.map((conflict) => (
-								<div
-									key={conflict.id}
-									className="border border-gray-200 rounded-xl overflow-hidden shadow-sm"
-								>
-									{/* Info Header */}
-									<div className="bg-gray-50 p-4 border-b border-gray-200 flex justify-between items-center">
-										<div>
-											<span className="text-xs font-bold uppercase text-gray-500 tracking-wider">
-												Entidad: {conflict.entity_type}
-											</span>
-											<h4 className="font-bold text-gray-900 text-lg">
-												ID: {conflict.entity_id || "Nuevo"}
-											</h4>
-											<p className="text-xs text-gray-500">
-												Detectado el{" "}
-												{new Date(conflict.created_at).toLocaleString('es-CO')}
-											</p>
-										</div>
-									</div>
-
-									{/* Diff Viewer */}
-									<div className="p-4">
-										{renderPayloadDiff(
-											conflict.local_payload,
-											conflict.incoming_payload,
-										)}
-									</div>
-
-									{/* Actions */}
-									<div className="p-4 bg-gray-50 border-t border-gray-200 flex gap-3">
-										<button
-											disabled={resolvingId === conflict.id}
-											onClick={() => handleResolve(conflict.id, "server")}
-											className="flex-1 flex items-center justify-center gap-2 py-2 bg-white border-2 border-blue-200 text-blue-700 hover:bg-blue-50 rounded-lg font-semibold transition-colors"
-										>
-											<Server size={18} />
-											Mantener Dato del Servidor
-										</button>
-
-										<button
-											disabled={resolvingId === conflict.id}
-											onClick={() => handleResolve(conflict.id, "local")}
-											className="flex-1 flex items-center justify-center gap-2 py-2 bg-emerald-600 text-white hover:bg-emerald-700 rounded-lg font-semibold transition-colors disabled:opacity-50"
-										>
-											<Smartphone size={18} />
-											Aceptar Dato del Celular
-											{resolvingId === conflict.id && (
-												<div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white ml-2"></div>
-											)}
-										</button>
-									</div>
+			}
+		>
+			{loading ? (
+				<div className="flex justify-center py-12">
+					<div className="animate-spin rounded-full h-8 w-8 border-b-2 border-amber-500" />
+				</div>
+			) : conflicts.length === 0 ? (
+				<div className="text-center py-12 space-y-3">
+					<div className="bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 w-16 h-16 rounded-full flex items-center justify-center mx-auto">
+						<Check size={30} />
+					</div>
+					<h3 className="text-lg font-bold text-foreground">Todo en orden</h3>
+					<p className="text-sm text-muted-foreground">
+						No hay conflictos pendientes de sincronización.
+					</p>
+				</div>
+			) : (
+				<div className="flex flex-col gap-5">
+					{conflicts.map((conflict) => (
+						<div
+							key={conflict.id}
+							className="border border-border rounded-xl overflow-hidden shadow-xs bg-card"
+						>
+							<div className="bg-muted/40 p-4 border-b border-border flex flex-wrap justify-between items-center gap-2">
+								<div>
+									<span className="text-xs font-bold uppercase text-muted-foreground tracking-wider">
+										Entidad: {conflict.entity_type}
+									</span>
+									<h4 className="font-bold text-foreground text-base sm:text-lg">
+										ID: {conflict.entity_id || "Nuevo"}
+									</h4>
 								</div>
-							))}
+								<p className="text-xs text-muted-foreground">
+									Detectado el{" "}
+									{new Date(conflict.created_at).toLocaleString("es-CO")}
+								</p>
+							</div>
+
+							<div className="p-4">
+								{renderPayloadDiff(
+									conflict.local_payload,
+									conflict.incoming_payload,
+								)}
+							</div>
+
+							<div className="p-4 bg-muted/30 border-t border-border flex flex-col sm:flex-row gap-3">
+								<Button
+									type="button"
+									variant="outline"
+									disabled={resolvingId === conflict.id}
+									onClick={() => handleResolve(conflict.id, "server")}
+									className="h-10 flex-1 gap-2 rounded-xl border-blue-500/40 text-blue-700 dark:text-blue-300 hover:bg-blue-500/10 font-semibold"
+								>
+									<Server size={16} />
+									Mantener Dato del Servidor
+								</Button>
+
+								<Button
+									type="button"
+									disabled={resolvingId === conflict.id}
+									onClick={() => handleResolve(conflict.id, "local")}
+									className="h-10 flex-1 gap-2 rounded-xl bg-emerald-600 text-white hover:bg-emerald-700 font-semibold"
+								>
+									<Smartphone size={16} />
+									Aceptar Dato del Celular
+									{resolvingId === conflict.id && (
+										<span className="animate-spin rounded-full h-4 w-4 border-b-2 border-white ml-1" />
+									)}
+								</Button>
+							</div>
 						</div>
-					)}
+					))}
 				</div>
-			</div>
-		</div>
+			)}
+		</GenericModal>
 	);
 };

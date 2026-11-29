@@ -42,21 +42,22 @@ interface GenericModalProps {
   bodyClassName?: string;
   icon?: React.ReactNode;
   preventCloseOnOutsideClick?: boolean;
+  onOpenAutoFocus?: (event: Event) => void;
 }
 
 // Mapeo de tamaños a clases Tailwind
 const sizeClasses: Record<ModalSize, string> = {
-  sm: "sm:max-w-sm",
-  md: "sm:max-w-md",
-  lg: "sm:max-w-lg",
-  xl: "sm:max-w-xl",
-  "2xl": "sm:max-w-3xl",
-  "3xl": "sm:max-w-4xl",
-  "4xl": "sm:max-w-5xl",
-  "5xl": "sm:max-w-6xl",
-  "6xl": "sm:max-w-7xl",
-  "7xl": "sm:max-w-[90vw]",
-  full: "sm:max-w-[95vw]",
+  sm: "sm:max-w-lg",
+  md: "sm:max-w-2xl",
+  lg: "sm:max-w-3xl",
+  xl: "sm:max-w-4xl",
+  "2xl": "sm:max-w-5xl",
+  "3xl": "sm:max-w-6xl",
+  "4xl": "sm:max-w-7xl",
+  "5xl": "sm:max-w-[88vw] xl:max-w-[1400px]",
+  "6xl": "sm:max-w-[92vw] 2xl:max-w-[1560px]",
+  "7xl": "sm:max-w-[95vw] 2xl:max-w-[1720px]",
+  full: "sm:max-w-[96vw]",
 };
 
 const headerGradients: Record<string, string> = {
@@ -103,8 +104,10 @@ export const GenericModal: React.FC<GenericModalProps> = ({
   bodyClassName,
   icon,
   preventCloseOnOutsideClick,
+  onOpenAutoFocus,
 }) => {
-  const useFullWidth = fullWidth || size === "full" || size === "7xl";
+  const hasExplicitNonFullSize = size !== "full";
+  const useFullWidth = size === "full" || (fullWidth && !hasExplicitNonFullSize);
   const overlayClasses = cn(
     "fixed inset-0 flex items-start justify-center px-1.5 py-2",
     "sm:px-3 sm:py-4 lg:px-4",
@@ -225,22 +228,13 @@ export const GenericModal: React.FC<GenericModalProps> = ({
     // Pantalla completa: anula todo
     computedFullScreen && "!w-screen !max-w-none !h-dvh !max-h-none !min-h-0 !rounded-none !border-0 !ring-0",
 
-    // Modo fullWidth: usa casi todo el ancho disponible, útil para tablas y formularios densos
-    !computedFullScreen && useFullWidth && cn(
-      "w-[99vw] sm:w-[98vw] md:w-[97vw]",
-      "max-w-[99vw] sm:max-w-[98vw] md:max-w-[97vw]",
-      "min-w-[300px] sm:min-w-[400px]",
+    // Base de ancho respetando siempre la escala sizeClasses salvo en pantalla completa
+    !computedFullScreen && cn(
+      "w-[96vw] sm:w-[94vw]",
+      "min-w-0",
+      "max-w-[96vw]",
+      sizeClasses[size],
     ),
-
-    // Modo normal: prioriza ancho útil sin llegar a pantalla completa.
-    !computedFullScreen && !useFullWidth && cn(
-      "w-[97vw] sm:w-[94vw] lg:w-[88vw]",
-      "min-w-[300px] sm:min-w-[400px]",
-      "max-w-[97vw] sm:max-w-[94vw] lg:max-w-[88vw]",
-    ),
-
-    // Tamaño específico: solo se aplica si no es fullWidth (el default full no aplica sizeClasses)
-    !computedFullScreen && !useFullWidth && sizeClasses[size],
 
     !disableAnimations && "transition-all duration-300 ease-out",
     variant === "compact" && "max-sm:text-sm",
@@ -253,6 +247,7 @@ export const GenericModal: React.FC<GenericModalProps> = ({
         zIndex={zIndex}
         fullWidth={useFullWidth}
         preventCloseOnOutsideClick={preventCloseOnOutsideClick}
+        onOpenAutoFocus={onOpenAutoFocus}
         ref={dialogRef}
         className={cn(modalClasses)}
         overlayClassName={overlayClasses}
@@ -267,8 +262,8 @@ export const GenericModal: React.FC<GenericModalProps> = ({
             "relative shadow-sm",
             themeColor ? headerGradients[themeColor] : "bg-gradient-to-r from-slate-900 via-slate-850 to-indigo-950 dark:from-slate-950 dark:via-slate-900 dark:to-slate-950 border-b border-white/10 text-white",
             variant === "compact"
-              ? allowFullScreenToggle ? "px-4 sm:px-5 py-3 pr-14 sm:pr-16" : "px-4 sm:px-5 py-3 pr-11 sm:pr-12"
-              : allowFullScreenToggle ? "px-4 sm:px-5 py-3.5 pr-14 sm:pr-16" : "px-4 sm:px-5 py-3.5 pr-11 sm:pr-12",
+              ? "px-4 sm:px-5 py-3 pr-16 sm:pr-[4.5rem]"
+              : "px-4 sm:px-5 py-3.5 pr-16 sm:pr-[4.5rem]",
             draggable && "cursor-grab active:cursor-grabbing select-none"
           )}
           onMouseDown={handleMouseDown}
@@ -284,7 +279,7 @@ export const GenericModal: React.FC<GenericModalProps> = ({
             {title ? (
               <div className="min-w-0 flex-1 text-left">
                 <DialogTitle
-                  className="break-words pr-1 text-base font-bold leading-tight text-white drop-shadow-md sm:text-lg"
+                  className="break-words pr-1 text-base font-bold leading-tight text-white [&_*:not([class*='bg-']):not([class*='bg-']_*)]:text-white drop-shadow-md sm:text-lg"
                 >
                   {title}
                 </DialogTitle>
@@ -300,28 +295,30 @@ export const GenericModal: React.FC<GenericModalProps> = ({
               </DialogTitle>
             )}
 
-            <div className="flex-shrink-0 flex items-center gap-1.5 ml-auto mr-9 sm:mr-10">
-              {headerExtra}
-              {allowFullScreenToggle && (
-                <button
-                  type="button"
-                  aria-label={computedFullScreen ? "Salir de pantalla completa" : "Pantalla completa"}
-                  className="inline-flex items-center justify-center h-8 w-8 rounded-full bg-white/10 text-white hover:bg-white/20 shadow-sm motion-safe:transition-all duration-200 hover:scale-105 active:scale-95"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    const next = !fsInternal;
-                    setFsInternal(next);
-                    onFullScreenChange?.(next);
-                  }}
-                >
-                  {computedFullScreen ? (
-                    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3" /><path d="M16 3h3a2 2 0 0 1 2 2v3" /><path d="M21 16v3a2 2 0 0 1-2 2h-3" /><path d="M3 16v3a2 2 0 0 0 2 2h3" /></svg>
-                  ) : (
-                    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M3 3h7v7H3z" /><path d="M14 3h7v7h-7z" /><path d="M3 14h7v7H3z" /><path d="M14 14h7v7h-7z" /></svg>
-                  )}
-                </button>
-              )}
-            </div>
+            {(headerExtra || allowFullScreenToggle) && (
+              <div className="flex-shrink-0 flex items-center gap-1.5 ml-auto">
+                {headerExtra}
+                {allowFullScreenToggle && (
+                  <button
+                    type="button"
+                    aria-label={computedFullScreen ? "Salir de pantalla completa" : "Pantalla completa"}
+                    className="inline-flex items-center justify-center h-8 w-8 rounded-full bg-white/10 text-white hover:bg-white/20 shadow-sm motion-safe:transition-all duration-200 hover:scale-105 active:scale-95"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      const next = !fsInternal;
+                      setFsInternal(next);
+                      onFullScreenChange?.(next);
+                    }}
+                  >
+                    {computedFullScreen ? (
+                      <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3" /><path d="M16 3h3a2 2 0 0 1 2 2v3" /><path d="M21 16v3a2 2 0 0 1-2 2h-3" /><path d="M3 16v3a2 2 0 0 0 2 2h3" /></svg>
+                    ) : (
+                      <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M3 3h7v7H3z" /><path d="M14 3h7v7h-7z" /><path d="M3 14h7v7H3z" /><path d="M14 14h7v7h-7z" /></svg>
+                    )}
+                  </button>
+                )}
+              </div>
+            )}
           </div>
 
           <DialogDescription className="sr-only">
@@ -340,13 +337,14 @@ export const GenericModal: React.FC<GenericModalProps> = ({
           className={bodyClassName !== undefined ? bodyClassName : cn(
             "overflow-x-hidden overflow-y-auto overscroll-contain focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/20 flex-1 min-h-0",
             variant === "compact" ? "px-4 sm:px-5 py-3 sm:py-3.5" : "px-5 sm:px-6 py-4",
+            enableNavigation && (hasPrevious || hasNext) && "sm:px-14",
             variant === "compact" && "max-[360px]:text-xs"
           )}>
           {children}
         </div>
 
         {footer && (
-          <div className="flex-shrink-0">
+          <div className="flex-shrink-0 border-t border-border/60 bg-muted/25 [&>*]:border-t-0">
             {footer}
           </div>
         )}

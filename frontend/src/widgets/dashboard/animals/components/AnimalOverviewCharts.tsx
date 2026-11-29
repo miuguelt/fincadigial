@@ -236,7 +236,7 @@ export const AnimalOverviewCharts: React.FC<AnimalOverviewChartsProps> = ({
           </ResponsiveContainer>
         </div>
 
-        <div className="grid grid-cols-2 gap-1.5">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
           {healthBreakdown.criteria.map((c) => (
             <div
               key={c.key}
@@ -247,13 +247,13 @@ export const AnimalOverviewCharts: React.FC<AnimalOverviewChartsProps> = ({
                   : 'border-amber-500/20 bg-amber-500/5 text-amber-800 dark:text-amber-300'
               )}
             >
-              <span className="inline-flex items-center gap-1.5 truncate">
+              <span className="inline-flex items-center gap-1.5 min-w-0">
                 {c.ok ? (
                   <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500 shrink-0" />
                 ) : (
                   <AlertTriangle className="h-3.5 w-3.5 text-amber-500 shrink-0" />
                 )}
-                <span className="truncate">{c.label}</span>
+                <span className="leading-tight">{c.label}</span>
               </span>
               <span className="tabular-nums shrink-0">
                 {c.score}/{c.maxScore}

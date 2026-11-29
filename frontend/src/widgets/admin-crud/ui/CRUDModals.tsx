@@ -211,7 +211,6 @@ function DetailModalComponent<T extends { id: number }>({
 
   const theme = config.themeColor || 'blue';
   const primaryStyle = cardStyles[theme] || cardStyles.blue;
-  const secondaryStyle = cardStyles.slate;
 
   return (
     <GenericModal
@@ -282,7 +281,7 @@ function DetailModalComponent<T extends { id: number }>({
                 </div>
               </CardHeader>
               <CardContent className="min-w-0 p-5 sm:p-6 bg-gradient-to-br from-background/40 to-background/10">
-                <dl className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 text-sm min-w-0">
+                <dl className={`grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 ${config.columns.length >= 6 ? "xl:grid-cols-4" : ""} gap-4 text-sm min-w-0`}>
                   {config.columns.map((col, _colIndex) => {
                     const rendered = col.render
                       ? col.render((item as any)[col.key], item, 0)
@@ -310,43 +309,28 @@ function DetailModalComponent<T extends { id: number }>({
                 </dl>
               </CardContent>
             </Card>
-
-            <Card className={`shadow-lg hover:shadow-xl transition-all duration-300 border rounded-lg overflow-hidden ${secondaryStyle.card} bg-card/30 backdrop-blur-sm border-border/40`}>
-              <CardHeader className={`pb-4 ${secondaryStyle.header} bg-muted/5 backdrop-blur-md border-b border-border/30`}>
-                <div className="flex items-center gap-2.5">
-                  <div className={`p-1.5 rounded-lg bg-background/50 border border-border/50 shadow-sm ${secondaryStyle.title}`}>
-                    <Calendar className="w-4 h-4" />
-                  </div>
-                  <CardTitle className={`text-sm font-black uppercase tracking-widest ${secondaryStyle.title}`}>
-                    Fecha y hora
-                  </CardTitle>
-                </div>
-              </CardHeader>
-              <CardContent className="min-w-0 p-5 sm:p-6 bg-gradient-to-br from-background/30 to-background/5">
-                <dl className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
+            {((item as any).created_at || (item as any).updated_at) && (
+              <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 rounded-xl border border-border/50 bg-muted/25 px-4 py-2.5 text-xs text-muted-foreground">
+                <span className="inline-flex items-center gap-1.5 font-bold uppercase tracking-wider text-muted-foreground/80">
+                  <Calendar className="h-3.5 w-3.5" />
+                  Fecha y hora
+                </span>
+                <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
                   {(item as any).created_at && (
-                    <div className="rounded-xl border border-border/40 bg-muted/5 p-4 transition-all duration-300 hover:bg-muted/20 hover:border-border/80 space-y-1.5 min-w-0 shadow-sm hover:shadow-md group">
-                      <dt className="text-[11px] font-black text-muted-foreground uppercase tracking-widest opacity-70 group-hover:opacity-100 transition-opacity">
-                        Creado
-                      </dt>
-                      <dd className="text-sm sm:text-base font-semibold text-foreground break-words whitespace-normal leading-snug">
-                        {new Date((item as any).created_at).toLocaleString('es-CO', { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
-                      </dd>
-                    </div>
+                    <span>
+                      <strong className="text-foreground/80">Creado:</strong>{" "}
+                      {new Date((item as any).created_at).toLocaleString("es-CO", { year: "numeric", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}
+                    </span>
                   )}
                   {(item as any).updated_at && (
-                    <div className="rounded-xl border border-border/40 bg-muted/5 p-4 transition-all duration-300 hover:bg-muted/20 hover:border-border/80 space-y-1.5 min-w-0 shadow-sm hover:shadow-md group">
-                      <dt className="text-[11px] font-black text-muted-foreground uppercase tracking-widest opacity-70 group-hover:opacity-100 transition-opacity">
-                        Actualizado
-                      </dt>
-                      <dd className="text-sm sm:text-base font-semibold text-foreground break-words whitespace-normal leading-snug">
-                        {new Date((item as any).updated_at).toLocaleString('es-CO', { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
-                      </dd>
-                    </div>
+                    <span>
+                      <strong className="text-foreground/80">Actualizado:</strong>{" "}
+                      {new Date((item as any).updated_at).toLocaleString("es-CO", { year: "numeric", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}
+                    </span>
                   )}
-                </dl>
-              </CardContent>
-            </Card>
+                </div>
+              </div>
+            )}
             </div>
           )}
         </div>

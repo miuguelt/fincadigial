@@ -4,6 +4,7 @@ import type { ControlResponse } from '@/shared/api/generated/swaggerTypes';
 import type { CRUDConfig, CRUDFormSection } from '@/shared/types/crud';
 import { AnimalLink, AnimalGrowthLink } from '@/entities/animal/ui';
 import { getTodayColombia } from '@/shared/utils/dateUtils';
+import { ControlBatchActionsBar } from './components/ControlBatchActionsBar';
 import { ControlDetailExpanded } from './components/ControlDetailExpanded';
 import { formatAnimalHeight, parseDateOnlyLocal } from './controlPage.utils';
 
@@ -216,7 +217,7 @@ export function buildCrudConfig(
 
   return {
     title: 'Revisiones de salud',
-    headerDescription: 'Registra controles operativos y novedades del ganado',
+    headerDescription: 'Historial de revisiones médicas, pesos y novedades del ganado',
     entityName: 'Revisión',
     columns,
     formSections,
@@ -228,6 +229,14 @@ export function buildCrudConfig(
     enableEditModal: !isCampesino,
     enableDelete: !isCampesino,
     enableSelection: !isCampesino,
+    batchActions: isCampesino
+      ? undefined
+      : (selectedIds, _allItems, clearSelection) => (
+          <ControlBatchActionsBar
+            selectedIds={selectedIds}
+            clearSelection={clearSelection}
+          />
+        ),
     showDetailTimestamps: false,
     showEditTimestamps: false,
     showIdInDetailTitle: false,
@@ -303,9 +312,9 @@ export function mapResponseToForm(item: ControlResponse): ControlForm {
 export function validateControlForm(data: ControlForm): string | null {
   const id = Number(data.animal_id);
   if (!data.animal_id || Number.isNaN(id) || id <= 0) return '⚠️ Debe seleccionar un animal válido.';
-  if (!data.checkup_date) return 'La fecha de chequeo es obligatoria.';
+  if (!data.checkup_date) return 'La fecha de la revisión es obligatoria.';
   if (data.weight !== undefined && data.weight < 0) return 'El peso no puede ser negativo.';
-  if (data.height !== undefined && data.height < 0) return 'La altura no puede ser negativa.';
+  if (data.height !== undefined && data.height < 0) return 'La alzada no puede ser negativa.';
   return null;
 }
 

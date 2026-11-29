@@ -52,14 +52,14 @@ export function ControlEntryModeFields({
 	const healthGroupErrorId = useId();
 	const healthGroupName = useId();
 	const showHealth = mode !== "weight";
-	const showWeight = mode !== "health";
+	const showWeight = mode === "full";
 	const selectedHealth = form.watch("health_status");
 
 	return (
 		<>
-			<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+			<div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
 				{showHealth && mode !== "health" && (
-					<div className="space-y-2">
+					<div className="space-y-1.5">
 						<Label htmlFor={healthId} className="text-sm font-bold">Estado de salud</Label>
 						<Select
 							value={form.watch("health_status")}
@@ -71,7 +71,7 @@ export function ControlEntryModeFields({
 								)
 							}
 						>
-							<SelectTrigger id={healthId} className="h-12 rounded-xl text-base sm:text-sm">
+							<SelectTrigger id={healthId} className="h-11 rounded-xl text-base sm:text-sm">
 								<SelectValue placeholder="Seleccione el estado" />
 							</SelectTrigger>
 							<SelectContent>
@@ -85,7 +85,7 @@ export function ControlEntryModeFields({
 				)}
 
 				{showWeight && (
-					<div className="space-y-2">
+					<div className="space-y-1.5">
 						<Label htmlFor={weightId} className="text-sm font-bold">Peso en kilogramos</Label>
 						<Input
 							id={weightId}
@@ -93,7 +93,7 @@ export function ControlEntryModeFields({
 							inputMode="decimal"
 							step="0.1"
 							min="0"
-							className="h-12 rounded-xl text-base sm:text-sm"
+							className="h-11 rounded-xl text-base sm:text-sm"
 							placeholder="Ej: 450"
 							{...form.register("weight", { setValueAs: numberValue })}
 						/>
@@ -106,27 +106,27 @@ export function ControlEntryModeFields({
 				)}
 
 				{mode === "weight" && (
-					<fieldset className="space-y-2 md:col-span-2">
+					<fieldset className="space-y-1.5 sm:col-span-2">
 						<legend
 							id={weightHealthLabelId}
-							className="text-sm font-medium leading-none"
+							className="text-sm font-bold leading-none"
 						>
 							¿Cómo se veía el animal?
 						</legend>
-						<p className="text-sm text-muted-foreground">
+						<p className="text-xs text-muted-foreground">
 							Elija lo que observó mientras lo pesaba.
 						</p>
-						<div className="grid grid-cols-3 gap-2">
+						<div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
 							{WEIGHT_HEALTH_OPTIONS.map((option) => {
 								const selected = selectedHealth === option.value;
 								return (
 									<label
 										key={option.value}
-									className={`flex min-h-14 cursor-pointer flex-col items-center justify-center rounded-xl border-2 px-1.5 py-2 text-sm font-bold transition-colors ${
-										selected
-											? "border-emerald-600 bg-emerald-50 text-emerald-900 dark:bg-emerald-950/50 dark:text-emerald-100"
-											: "border-border bg-card text-foreground hover:bg-muted"
-									}`}
+										className={`flex min-h-12 cursor-pointer flex-row items-center justify-center gap-2 rounded-xl border-2 px-3 py-2 text-sm font-bold transition-colors ${
+											selected
+												? "border-emerald-600 bg-emerald-50 text-emerald-900 dark:bg-emerald-950/50 dark:text-emerald-100"
+												: "border-border bg-card text-foreground hover:bg-muted"
+										}`}
 									>
 										<input
 											type="radio"
@@ -147,8 +147,8 @@ export function ControlEntryModeFields({
 											}
 											className="sr-only"
 										/>
-									<span aria-hidden="true">{option.icon}</span>
-									<span>{option.label}</span>
+										<span aria-hidden="true">{option.icon}</span>
+										<span>{option.label}</span>
 									</label>
 								);
 							})}
@@ -166,14 +166,14 @@ export function ControlEntryModeFields({
 				)}
 
 				{mode === "full" && (
-					<div className="space-y-2">
+					<div className="space-y-1.5">
 						<Label htmlFor={heightId} className="text-sm font-bold">Altura en metros</Label>
 						<Input
 							id={heightId}
 							type="number"
 							step="0.01"
 							min="0"
-							className="h-12 rounded-xl text-base sm:text-sm"
+							className="h-11 rounded-xl text-base sm:text-sm"
 							placeholder="Ej: 1.5"
 							{...form.register("height", { setValueAs: numberValue })}
 						/>
@@ -181,18 +181,18 @@ export function ControlEntryModeFields({
 				)}
 
 				{mode === "health" && (
-					<fieldset className="space-y-2 sm:col-span-2" aria-describedby={form.formState.errors.health_status ? healthGroupErrorId : undefined}>
+					<fieldset className="space-y-1.5 sm:col-span-2" aria-describedby={form.formState.errors.health_status ? healthGroupErrorId : undefined}>
 						<legend id={healthGroupLabelId} className="text-sm font-bold">
 							¿Cómo está el animal?
 						</legend>
-						<p className="text-sm text-muted-foreground">Toca la opción que mejor describe lo que viste.</p>
-						<div className="grid grid-cols-2 gap-2">
+						<p className="text-xs text-muted-foreground">Toca la opción que mejor describe lo que viste.</p>
+						<div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
 							{HEALTH_OPTIONS.map((option) => {
 								const selected = selectedHealth === option.value;
 								return (
 									<label
 										key={option.value}
-										className={`flex min-h-14 cursor-pointer items-center gap-2 rounded-xl border-2 px-3 py-2 text-sm font-bold transition-colors ${
+										className={`flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-xl border-2 px-3 py-2 text-sm font-bold transition-colors ${
 											selected
 												? "border-emerald-600 bg-emerald-50 text-emerald-900 dark:bg-emerald-950/50 dark:text-emerald-100"
 												: "border-border bg-card text-foreground hover:bg-muted"
@@ -207,7 +207,7 @@ export function ControlEntryModeFields({
 											onChange={() => form.setValue("health_status", option.value, { shouldDirty: true, shouldValidate: true })}
 											className="sr-only"
 										/>
-										<span className="text-lg" aria-hidden="true">{option.icon}</span>
+										<span className="text-base" aria-hidden="true">{option.icon}</span>
 										<span>{option.label}</span>
 									</label>
 								);
@@ -223,7 +223,7 @@ export function ControlEntryModeFields({
 			</div>
 
 			{showHealth && (
-				<div className="space-y-2">
+				<div className="space-y-1.5">
 					<Label htmlFor={descriptionId} className="text-sm font-bold">
 						{mode === "health"
 							? "¿Qué observaste? (opcional)"
@@ -231,8 +231,8 @@ export function ControlEntryModeFields({
 					</Label>
 					<Textarea
 						id={descriptionId}
-						className="min-h-24 resize-none rounded-xl text-base sm:text-sm"
-						rows={3}
+						className="min-h-20 resize-none rounded-xl text-base sm:text-sm"
+						rows={2}
 						{...form.register("description")}
 						placeholder={mode === "health" ? "Ej: no come, cojea o tiene una herida." : "Síntomas, medicamentos o cualquier detalle."}
 						maxLength={CONTROL_DESCRIPTION_MAX_LENGTH}

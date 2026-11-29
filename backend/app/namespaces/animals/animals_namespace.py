@@ -51,9 +51,14 @@ class AnimalAncestorsTree(Resource):
                 )
 
             max_depth = flask.request.args.get("max_depth", default=5, type=int)
+            if max_depth is None:
+                max_depth = 5
+            max_depth = max(0, min(max_depth, 12))
             fields_param = flask.request.args.get("fields")
             fields = (
-                [f.strip() for f in fields_param.split(",")] if fields_param else None
+                [f.strip() for f in fields_param.split(",") if f.strip()]
+                if fields_param
+                else None
             )
 
             tree = build_ancestor_tree(
@@ -81,9 +86,14 @@ class AnimalDescendantsTree(Resource):
                 )
 
             max_depth = flask.request.args.get("max_depth", default=5, type=int)
+            if max_depth is None:
+                max_depth = 5
+            max_depth = max(0, min(max_depth, 12))
             fields_param = flask.request.args.get("fields")
             fields = (
-                [f.strip() for f in fields_param.split(",")] if fields_param else None
+                [f.strip() for f in fields_param.split(",") if f.strip()]
+                if fields_param
+                else None
             )
 
             tree = build_descendant_tree(

@@ -12,6 +12,7 @@ vi.mock('@/shared/api/apiFetch', () => ({
 describe('OfflineQueue - Resiliencia y Sincronización Rural', () => {
   beforeEach(async () => {
     vi.clearAllMocks();
+    offlineQueue.resumeAfterAuth();
     // Limpiar elementos previos en IndexedDB
     const all = await dbGetAll();
     for (const op of all) {
@@ -171,5 +172,36 @@ describe('OfflineQueue - Resiliencia y Sincronización Rural', () => {
     await offlineQueue.clearFailed();
     counts = await offlineQueue.getStatusCounts();
     expect(counts.failed).toBe(0);
+  });
+
+  it('debe pausar la cola ante un 401 y no reintentar hasta que se reanude tras un nuevo login', async () => {
+    const authErrorSpy = vi.fn();
+    window.addEventListener('sync-auth-error', authErrorSpy);
+
+    const apiFetchMock = vi.mocked(apiFetchModule.apiFetch);
+    apiFetchMock.mockResolvedValueOnce({ status: 401 } as any);
+
+    await offlineQueue.enqueue('POST', '/api/v1/reproduction/events', {
+      animal_id: 12,
+      event_type: 'heat',
+    });
+
+    await offlineQueue.syncQueue();
+
+    expect(offlineQueue.isAuthPaused()).toBe(true);
+    expect(authErrorSpy).toHaveBeenCalledTimes(1);
+    expect(apiFetchMock).toHaveBeenCalledTimes(1);
+
+    // Mientras esté pausada, syncQueue y resetStuckOperations no deben reintentar
+    const resetCount = await offlineQueue.resetStuckOperations();
+    expect(resetCount).toBe(0);
+    await offlineQueue.syncQueue();
+    expect(apiFetchMock).toHaveBeenCalledTimes(1);
+
+    // Al reanudar tras un nuevo login exitoso, vuelve a sincronizar
+    offlineQueue.resumeAfterAuth();
+    expect(offlineQueue.isAuthPaused()).toBe(false);
+
+    window.removeEventListener('sync-auth-error', authErrorSpy);
   });
 });

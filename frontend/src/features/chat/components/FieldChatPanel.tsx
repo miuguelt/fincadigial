@@ -11,6 +11,7 @@ import React, { memo, useCallback, useEffect, useRef, useState } from "react";
 import type { ChatMessage } from "@/shared/api/offline/OfflineChatService";
 import { OfflineChatService } from "@/shared/api/offline/OfflineChatService";
 import { proximitySync } from "@/shared/api/offline/ProximitySyncService";
+import { GenericModal } from "@/shared/ui/common/GenericModal";
 import { devLogger } from "@/shared/utils/devLogger";
 
 /* ── Tipos locales ──────────────────────────────────────────────────────────── */
@@ -274,60 +275,62 @@ export const FieldChatPanel = memo(function FieldChatPanel({
 	);
 
 	/* ── Render ─────────────────────────────────────────────────────────────── */
-	const panelClasses = isFloating
-		? "fixed inset-0 z-[60] flex flex-col bg-gray-900 text-white"
-		: "flex flex-col h-full bg-gray-900 text-white";
-
-	return (
+	const chatContent = (
 		<div
-			className={panelClasses}
+			className={
+				isFloating
+					? "flex flex-col h-[70dvh] min-h-[360px] bg-gray-900 text-white"
+					: "flex flex-col h-full bg-gray-900 text-white"
+			}
 			style={{ fontFamily: "Inter, system-ui, sans-serif" }}
 		>
-			{/* Header */}
-			<div className="flex items-center gap-3 px-4 py-3 border-b border-white/10 bg-gray-800">
-				{selectedUserId !== null ? (
-					<>
-						<button
-							onClick={() => setSelectedUserId(null)}
-							className="text-gray-400 hover:text-white p-1 min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg"
-							aria-label="Volver a conversaciones"
-						>
-							←
-						</button>
-						<div>
-							<p className="font-semibold text-sm">
-								{conversationList.find((c) => c.userId === selectedUserId)
-									?.name ?? `Usuario ${selectedUserId}`}
-							</p>
-							<p className="text-xs text-gray-400">
-								{nearbyUsers.some((p) => p.userId === selectedUserId)
-									? "📡 Cerca · P2P disponible"
-									: isOnline
-										? "🟢 En línea"
-										: "⏳ Mensaje guardado en campo"}
-							</p>
-						</div>
-					</>
-				) : (
-					<>
-						<span className="font-bold text-base flex-1">💬 Chat de Campo</span>
-						{!isOnline && (
-							<span className="text-xs text-amber-400 bg-amber-900/30 px-2 py-1 rounded-full">
-								Sin señal
-							</span>
-						)}
-						{onClose && (
+			{/* Header interno (solo cuando no está en modal o cuando hay conversación abierta) */}
+			{(!isFloating || selectedUserId !== null) && (
+				<div className="flex items-center gap-3 px-4 py-3 border-b border-white/10 bg-gray-800">
+					{selectedUserId !== null ? (
+						<>
 							<button
-								onClick={onClose}
-								className="text-gray-400 hover:text-white p-2 min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg"
-								aria-label="Cerrar chat"
+								onClick={() => setSelectedUserId(null)}
+								className="text-gray-400 hover:text-white p-1 min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg"
+								aria-label="Volver a conversaciones"
 							>
-								✕
+								←
 							</button>
-						)}
-					</>
-				)}
-			</div>
+							<div>
+								<p className="font-semibold text-sm">
+									{conversationList.find((c) => c.userId === selectedUserId)
+										?.name ?? `Usuario ${selectedUserId}`}
+								</p>
+								<p className="text-xs text-gray-400">
+									{nearbyUsers.some((p) => p.userId === selectedUserId)
+										? "📡 Cerca · P2P disponible"
+										: isOnline
+											? "🟢 En línea"
+											: "⏳ Mensaje guardado en campo"}
+								</p>
+							</div>
+						</>
+					) : (
+						<>
+							<span className="font-bold text-base flex-1">💬 Chat de Campo</span>
+							{!isOnline && (
+								<span className="text-xs text-amber-400 bg-amber-900/30 px-2 py-1 rounded-full">
+									Sin señal
+								</span>
+							)}
+							{onClose && (
+								<button
+									onClick={onClose}
+									className="text-gray-400 hover:text-white p-2 min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg"
+									aria-label="Cerrar chat"
+								>
+									✕
+								</button>
+							)}
+						</>
+					)}
+				</div>
+			)}
 
 			{/* Lista de conversaciones */}
 			{selectedUserId === null && (
@@ -455,6 +458,31 @@ export const FieldChatPanel = memo(function FieldChatPanel({
 			)}
 		</div>
 	);
+
+	if (isFloating) {
+		return (
+			<GenericModal
+				isOpen={true}
+				onOpenChange={(open) => {
+					if (!open) onClose?.();
+				}}
+				title="Chat de Campo"
+				subtitle={
+					isOnline
+						? "En línea · Mensajería P2P y sincronización"
+						: "Sin señal · Guardado local en campo"
+				}
+				description="Chat offline entre trabajadores de la finca."
+				themeColor="emerald"
+				size="2xl"
+				bodyClassName="flex-1 min-h-0 overflow-hidden p-4 sm:p-5 bg-gray-900"
+			>
+				{chatContent}
+			</GenericModal>
+		);
+	}
+
+	return chatContent;
 });
 
 export default FieldChatPanel;

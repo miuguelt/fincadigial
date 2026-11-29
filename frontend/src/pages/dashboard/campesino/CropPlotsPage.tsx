@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion } from 'framer-motion';
+import { GenericModal } from '@/shared/ui/common/GenericModal';
 import { campesinoServices, CropPlot } from '@/entities/campesino';
 import { fieldService } from '@/entities/field/api/field.service';
 import { Button } from '@/shared/ui/button';
@@ -304,202 +305,186 @@ const CropPlotsPage: React.FC = () => {
           </button>
         )}
       {/* ── MODAL: Formulario de parcela ──────────────────────── */}
-      <AnimatePresence>
-        {showForm && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="vl-modal-overlay fixed inset-0 z-50 flex items-end justify-center p-4 sm:items-center"
-            onClick={e => { if (e.target === e.currentTarget) setShowForm(false); }}
-          >
-            <motion.div
-              initial={{ opacity: 0, y: 60 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: 60 }}
-              className="vl-modal-surface w-full max-w-md max-h-[90vh] overflow-y-auto rounded-2xl border border-border/80 text-foreground shadow-2xl"
-            >
-              {/* Header del modal */}
-              <div className="flex items-center justify-between p-5 border-b sticky top-0 bg-card z-10">
-                <div>
-                  <h2 className="font-bold text-lg">{editId ? '✏️ Editar Parcela' : '🌱 Nueva Parcela'}</h2>
-                  <p className="text-xs text-muted-foreground">Paso {step} de 3</p>
-                </div>
-                <button onClick={() => setShowForm(false)} className="p-2 rounded-xl hover:bg-muted transition-colors">
-                  <X className="w-5 h-5" />
-                </button>
+      <GenericModal
+        isOpen={showForm}
+        onOpenChange={(val) => !val && setShowForm(false)}
+        title={editId ? 'Editar Parcela' : 'Nueva Parcela'}
+        subtitle={`Paso ${step} de 3`}
+        description="Registra o edita la información de una parcela de cultivo."
+        icon={<Sprout className="h-4 w-4 text-white" />}
+        themeColor="emerald"
+        size="2xl"
+        footer={
+          <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 px-5 sm:px-6 py-3.5">
+            {step > 1 ? (
+              <Button type="button" variant="outline" onClick={() => setStep(s => (s - 1) as FormStep)} className="rounded-xl">
+                Atrás
+              </Button>
+            ) : (
+              <Button type="button" variant="outline" onClick={() => setShowForm(false)} className="rounded-xl">
+                Cancelar
+              </Button>
+            )}
+            {step < 3 ? (
+              <Button
+                type="button"
+                onClick={() => {
+                  if (step === 1 && (!form.name || !form.crop_name)) {
+                    showToast('Ingresa el nombre y el cultivo', 'error');
+                    return;
+                  }
+                  setStep(s => (s + 1) as FormStep);
+                }}
+                className="bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-bold"
+              >
+                Siguiente →
+              </Button>
+            ) : (
+              <Button
+                type="button"
+                onClick={handleSave}
+                disabled={saving}
+                className="bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-bold"
+              >
+                {saving ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" /> Guardando...</> : 'Guardar Parcela'}
+              </Button>
+            )}
+          </div>
+        }
+      >
+        <div className="space-y-4">
+          {/* Indicador de pasos */}
+          <div className="flex gap-1.5">
+            {[1, 2, 3].map(s => (
+              <div key={s} className={`flex-1 h-1.5 rounded-full transition-all ${s <= step ? 'bg-emerald-500' : 'bg-muted'}`} />
+            ))}
+          </div>
+
+          {/* PASO 1: Lo básico */}
+          {step === 1 && (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <p className="sm:col-span-2 text-sm font-semibold text-emerald-700 dark:text-emerald-400">¿Cómo se llama y qué cultiva?</p>
+
+              <div>
+                <label className="block text-sm font-medium text-foreground mb-1.5">Nombre de la Parcela *</label>
+                <input
+                  type="text" placeholder="Ej: Lote Norte, La Cañada, Parcela 1"
+                  value={form.name} onChange={e => setForm(f => ({ ...f, name: e.target.value }))}
+                  className="w-full px-4 py-2.5 rounded-xl border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/30"
+                />
               </div>
 
-              {/* Indicador de pasos */}
-              <div className="flex gap-1 px-5 pt-4">
-                {[1, 2, 3].map(s => (
-                  <div key={s} className={`flex-1 h-1.5 rounded-full transition-all ${s <= step ? 'bg-emerald-500' : 'bg-muted'}`} />
+              <div>
+                <label className="block text-sm font-medium text-foreground mb-1.5">¿Qué cultiva? *</label>
+                <input
+                  type="text" placeholder="Ej: Maíz, Yuca, Café, Pasto"
+                  value={form.crop_name} onChange={e => setForm(f => ({ ...f, crop_name: e.target.value }))}
+                  className="w-full px-4 py-2.5 rounded-xl border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/30"
+                />
+              </div>
+
+              <div className="sm:col-span-2">
+                <label className="block text-sm font-medium text-foreground mb-1.5">Variedad (opcional)</label>
+                <input
+                  type="text" placeholder="Ej: ICA V-105, Criolla amarilla"
+                  value={form.variety} onChange={e => setForm(f => ({ ...f, variety: e.target.value }))}
+                  className="w-full px-4 py-2.5 rounded-xl border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/30"
+                />
+              </div>
+            </div>
+          )}
+
+          {/* PASO 2: Tamaño y fechas */}
+          {step === 2 && (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <p className="sm:col-span-2 text-sm font-semibold text-emerald-700 dark:text-emerald-400">¿Cuánto mide y cuándo la sembró?</p>
+
+              <div>
+                <label className="block text-sm font-medium text-foreground mb-1.5">Área</label>
+                <input
+                  type="number" min="0" step="0.01" placeholder="0"
+                  value={form.area} onChange={e => setForm(f => ({ ...f, area: e.target.value }))}
+                  className="w-full px-4 py-2.5 rounded-xl border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/30"
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-foreground mb-1.5">Unidad</label>
+                <select
+                  value={form.area_unit} onChange={e => setForm(f => ({ ...f, area_unit: e.target.value }))}
+                  className="w-full px-3 py-2.5 rounded-xl border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/30"
+                >
+                  <option value="ha">Hectáreas</option>
+                  <option value="m2">Metros²</option>
+                  <option value="fanegada">Fanegadas</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-foreground mb-1.5">Fecha de Siembra</label>
+                <input
+                  type="date" value={form.sowing_date}
+                  onChange={e => setForm(f => ({ ...f, sowing_date: e.target.value }))}
+                  className="w-full px-4 py-2.5 rounded-xl border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/30"
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-foreground mb-1.5">Fecha Estimada de Cosecha</label>
+                <input
+                  type="date" value={form.expected_harvest_date}
+                  onChange={e => setForm(f => ({ ...f, expected_harvest_date: e.target.value }))}
+                  className="w-full px-4 py-2.5 rounded-xl border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/30"
+                />
+              </div>
+
+              {fields.length > 0 && (
+                <div className="sm:col-span-2">
+                  <label className="block text-sm font-medium text-foreground mb-1.5">Potrero Asociado (opcional)</label>
+                  <select
+                    value={form.field_id} onChange={e => setForm(f => ({ ...f, field_id: e.target.value }))}
+                    className="w-full px-3 py-2.5 rounded-xl border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/30"
+                  >
+                    <option value="">Sin potrero</option>
+                    {fields.map(f => <option key={f.value} value={f.value}>{f.label}</option>)}
+                  </select>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* PASO 3: Estado y notas */}
+          {step === 3 && (
+            <div className="space-y-4">
+              <p className="text-sm font-semibold text-emerald-700 dark:text-emerald-400">¿En qué estado está?</p>
+
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                {Object.entries(STATUS_CONFIG).map(([key, cfg]) => (
+                  <button
+                    key={key}
+                    type="button"
+                    onClick={() => setForm(f => ({ ...f, status: key }))}
+                    className={`p-3 rounded-xl border-2 text-sm font-semibold transition-all ${
+                      form.status === key ? `${cfg.border} ${cfg.bg} ${cfg.color}` : 'border-border bg-background text-muted-foreground'
+                    }`}
+                  >
+                    {cfg.emoji} {cfg.label}
+                  </button>
                 ))}
               </div>
 
-              <div className="p-5 space-y-4">
-                {/* PASO 1: Lo básico */}
-                {step === 1 && (
-                  <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-4">
-                    <p className="text-sm font-semibold text-emerald-700 dark:text-emerald-400">¿Cómo se llama y qué cultiva?</p>
-
-                    <div>
-                      <label className="block text-sm font-medium text-foreground mb-1.5">Nombre de la Parcela *</label>
-                      <input
-                        type="text" placeholder="Ej: Lote Norte, La Cañada, Parcela 1"
-                        value={form.name} onChange={e => setForm(f => ({ ...f, name: e.target.value }))}
-                        className="w-full px-4 py-3 rounded-xl border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/30"
-                      />
-                    </div>
-
-                    <div>
-                      <label className="block text-sm font-medium text-foreground mb-1.5">¿Qué cultiva? *</label>
-                      <input
-                        type="text" placeholder="Ej: Maíz, Yuca, Café, Pasto"
-                        value={form.crop_name} onChange={e => setForm(f => ({ ...f, crop_name: e.target.value }))}
-                        className="w-full px-4 py-3 rounded-xl border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/30"
-                      />
-                      {form.crop_name && (
-                        <div className="mt-2 text-center text-3xl">{getCropEmoji(form.crop_name)}</div>
-                      )}
-                    </div>
-
-                    <div>
-                      <label className="block text-sm font-medium text-foreground mb-1.5">Variedad (opcional)</label>
-                      <input
-                        type="text" placeholder="Ej: ICA V-105, Criolla amarilla"
-                        value={form.variety} onChange={e => setForm(f => ({ ...f, variety: e.target.value }))}
-                        className="w-full px-4 py-3 rounded-xl border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/30"
-                      />
-                    </div>
-                  </motion.div>
-                )}
-
-                {/* PASO 2: Tamaño y fechas */}
-                {step === 2 && (
-                  <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-4">
-                    <p className="text-sm font-semibold text-emerald-700 dark:text-emerald-400">¿Cuánto mide y cuándo la sembró?</p>
-
-                    <div className="flex gap-3">
-                      <div className="flex-1">
-                        <label className="block text-sm font-medium text-foreground mb-1.5">Área</label>
-                        <input
-                          type="number" min="0" step="0.01" placeholder="0"
-                          value={form.area} onChange={e => setForm(f => ({ ...f, area: e.target.value }))}
-                          className="w-full px-4 py-3 rounded-xl border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/30"
-                        />
-                      </div>
-                      <div className="w-36">
-                        <label className="block text-sm font-medium text-foreground mb-1.5">Unidad</label>
-                        <select
-                          value={form.area_unit} onChange={e => setForm(f => ({ ...f, area_unit: e.target.value }))}
-                          className="w-full px-3 py-3 rounded-xl border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/30"
-                        >
-                          <option value="ha">Hectáreas</option>
-                          <option value="m2">Metros²</option>
-                          <option value="fanegada">Fanegadas</option>
-                        </select>
-                      </div>
-                    </div>
-
-                    <div>
-                      <label className="block text-sm font-medium text-foreground mb-1.5">📅 Fecha de Siembra</label>
-                      <input
-                        type="date" value={form.sowing_date}
-                        onChange={e => setForm(f => ({ ...f, sowing_date: e.target.value }))}
-                        className="w-full px-4 py-3 rounded-xl border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/30"
-                      />
-                    </div>
-
-                    <div>
-                      <label className="block text-sm font-medium text-foreground mb-1.5">🌾 Fecha Estimada de Cosecha</label>
-                      <input
-                        type="date" value={form.expected_harvest_date}
-                        onChange={e => setForm(f => ({ ...f, expected_harvest_date: e.target.value }))}
-                        className="w-full px-4 py-3 rounded-xl border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/30"
-                      />
-                    </div>
-
-                    {fields.length > 0 && (
-                      <div>
-                        <label className="block text-sm font-medium text-foreground mb-1.5">Potrero Asociado (opcional)</label>
-                        <select
-                          value={form.field_id} onChange={e => setForm(f => ({ ...f, field_id: e.target.value }))}
-                          className="w-full px-3 py-3 rounded-xl border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/30"
-                        >
-                          <option value="">Sin potrero</option>
-                          {fields.map(f => <option key={f.value} value={f.value}>{f.label}</option>)}
-                        </select>
-                      </div>
-                    )}
-                  </motion.div>
-                )}
-
-                {/* PASO 3: Estado y notas */}
-                {step === 3 && (
-                  <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-4">
-                    <p className="text-sm font-semibold text-emerald-700 dark:text-emerald-400">¿En qué estado está?</p>
-
-                    <div className="grid grid-cols-2 gap-2">
-                      {Object.entries(STATUS_CONFIG).map(([key, cfg]) => (
-                        <button
-                          key={key}
-                          onClick={() => setForm(f => ({ ...f, status: key }))}
-                          className={`p-3 rounded-xl border-2 text-sm font-semibold transition-all ${
-                            form.status === key ? `${cfg.border} ${cfg.bg} ${cfg.color}` : 'border-border bg-background text-muted-foreground'
-                          }`}
-                        >
-                          {cfg.emoji} {cfg.label}
-                        </button>
-                      ))}
-                    </div>
-
-                    <div>
-                      <label className="block text-sm font-medium text-foreground mb-1.5">Observaciones</label>
-                      <textarea
-                        rows={3} placeholder="Algo importante que quieras anotar..."
-                        value={form.notes} onChange={e => setForm(f => ({ ...f, notes: e.target.value }))}
-                        className="w-full px-4 py-3 rounded-xl border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/30 resize-none"
-                      />
-                    </div>
-                  </motion.div>
-                )}
+              <div>
+                <label className="block text-sm font-medium text-foreground mb-1.5">Observaciones</label>
+                <textarea
+                  rows={3} placeholder="Algo importante que quieras anotar..."
+                  value={form.notes} onChange={e => setForm(f => ({ ...f, notes: e.target.value }))}
+                  className="w-full px-4 py-2.5 rounded-xl border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/30 resize-none"
+                />
               </div>
-
-              {/* Botones de navegación */}
-              <div className="flex gap-3 px-5 pb-5">
-                {step > 1 && (
-                  <Button variant="outline" onClick={() => setStep(s => (s - 1) as FormStep)} className="flex-1 rounded-xl">
-                    Atrás
-                  </Button>
-                )}
-                {step < 3 ? (
-                  <Button
-                    onClick={() => {
-                      if (step === 1 && (!form.name || !form.crop_name)) {
-                        showToast('Ingresa el nombre y el cultivo', 'error');
-                        return;
-                      }
-                      setStep(s => (s + 1) as FormStep);
-                    }}
-                    className="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl"
-                  >
-                    Siguiente →
-                  </Button>
-                ) : (
-                  <Button
-                    onClick={handleSave}
-                    disabled={saving}
-                    className="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl"
-                  >
-                    {saving ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" /> Guardando...</> : '✅ Guardar Parcela'}
-                  </Button>
-                )}
-              </div>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+            </div>
+          )}
+        </div>
+      </GenericModal>
 
       <ConfirmDialog
         open={!!deletePlot}

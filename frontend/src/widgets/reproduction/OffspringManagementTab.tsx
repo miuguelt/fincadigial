@@ -4,7 +4,7 @@ import { Button } from '@/shared/ui/button';
 import { Badge } from '@/shared/ui/badge';
 import { Input } from '@/shared/ui/input';
 import { Label } from '@/shared/ui/label';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/shared/ui/dialog';
+import { GenericModal } from '@/shared/ui/common/GenericModal';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/shared/ui/select';
 import { reproductionService } from '@/entities/reproduction/api/reproduction.service';
 import { useToast } from '@/app/providers/ToastContext';
@@ -28,6 +28,8 @@ interface OffspringItem {
   notes?: string;
   created_at?: string;
 }
+
+const REGISTER_CALF_FORM_ID = 'register-calf-animal-form';
 
 export function OffspringManagementTab() {
   const { showToast } = useToast();
@@ -140,7 +142,6 @@ export function OffspringManagementTab() {
             </Button>
           </div>
 
-          {/* Filtros de búsqueda */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-4">
             <div className="relative sm:col-span-2">
               <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
@@ -294,20 +295,40 @@ export function OffspringManagementTab() {
       </Card>
 
       {/* Modal para dar de alta en inventario */}
-      <Dialog open={registerModalOpen} onOpenChange={setRegisterModalOpen}>
-        <DialogContent className="max-w-md p-6 rounded-2xl border border-border">
-          <DialogHeader>
-            <DialogTitle className="text-lg font-black flex items-center gap-2">
-              <Baby className="h-5 w-5 text-emerald-600" />
-              Dar de Alta Cría en Inventario
-            </DialogTitle>
-            <DialogDescription className="text-xs text-muted-foreground">
-              El sistema vinculará automáticamente madre, padre y abuelos del parto.
-            </DialogDescription>
-          </DialogHeader>
-
-          <form onSubmit={handleRegisterCalfSubmit} className="space-y-4 pt-2">
-            <div className="space-y-2">
+      <GenericModal
+        isOpen={registerModalOpen}
+        onOpenChange={setRegisterModalOpen}
+        size="xl"
+        themeColor="emerald"
+        icon={<Baby className="h-4 w-4 text-white" />}
+        title="Dar de Alta Cría en Inventario"
+        subtitle="El sistema vinculará automáticamente madre, padre y abuelos del parto."
+        description="Ingreso de cría nacida viva al inventario ganadero"
+        footer={
+          <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 px-5 py-3.5 sm:px-6 bg-background">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setRegisterModalOpen(false)}
+              disabled={submittingCalf}
+              className="h-10 w-full sm:w-auto px-5 rounded-xl font-semibold"
+            >
+              Cancelar
+            </Button>
+            <Button
+              type="submit"
+              form={REGISTER_CALF_FORM_ID}
+              disabled={submittingCalf}
+              className="h-10 w-full sm:w-auto px-6 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold"
+            >
+              {submittingCalf ? 'Registrando...' : 'Confirmar Alta'}
+            </Button>
+          </div>
+        }
+      >
+        <form id={REGISTER_CALF_FORM_ID} onSubmit={handleRegisterCalfSubmit} className="space-y-4">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div className="space-y-2 sm:col-span-3">
               <Label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
                 Número de Arete / Registro Oficial *
               </Label>
@@ -315,54 +336,39 @@ export function OffspringManagementTab() {
                 placeholder="Ej: CALF-2026-08..."
                 value={newRecord}
                 onChange={(e) => setNewRecord(e.target.value)}
-                className="h-11 font-bold text-base"
+                className="h-10 font-bold text-base"
                 required
                 autoFocus
               />
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-2">
-                <Label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Sexo</Label>
-                <Select value={newSex} onValueChange={(val: any) => setNewSex(val)}>
-                  <SelectTrigger className="h-10">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="Hembra">Hembra</SelectItem>
-                    <SelectItem value="Macho">Macho</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-
-              <div className="space-y-2">
-                <Label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Peso (kg)</Label>
-                <Input
-                  type="number"
-                  step="0.5"
-                  value={newWeight}
-                  onChange={(e) => setNewWeight(e.target.value)}
-                  className="h-10"
-                  placeholder="35"
-                />
-              </div>
+            <div className="space-y-2 sm:col-span-2">
+              <Label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Sexo</Label>
+              <Select value={newSex} onValueChange={(val: any) => setNewSex(val)}>
+                <SelectTrigger className="h-10">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="Hembra">Hembra</SelectItem>
+                  <SelectItem value="Macho">Macho</SelectItem>
+                </SelectContent>
+              </Select>
             </div>
 
-            <div className="flex justify-end gap-2 pt-4">
-              <Button type="button" variant="outline" onClick={() => setRegisterModalOpen(false)}>
-                Cancelar
-              </Button>
-              <Button
-                type="submit"
-                disabled={submittingCalf}
-                className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold"
-              >
-                {submittingCalf ? 'Registrando...' : 'Confirmar Alta'}
-              </Button>
+            <div className="space-y-2">
+              <Label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Peso (kg)</Label>
+              <Input
+                type="number"
+                step="0.5"
+                value={newWeight}
+                onChange={(e) => setNewWeight(e.target.value)}
+                className="h-10"
+                placeholder="35"
+              />
             </div>
-          </form>
-        </DialogContent>
-      </Dialog>
+          </div>
+        </form>
+      </GenericModal>
 
       {/* Modal de Detalle Animal */}
       {selectedAnimalId && (

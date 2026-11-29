@@ -21,6 +21,15 @@ const AdminTreatmentRecommendationsPage: React.FC = () => {
 	const [selected, setSelected] = useState<TreatmentRecommendation | null>(
 		null,
 	);
+	const [currentItems, setCurrentItems] = useState<TreatmentRecommendation[]>([]);
+	const resolvedSelected = useMemo(
+		() =>
+			selected
+				? currentItems.find((item) => Number(item.id) === Number(selected.id)) ??
+					selected
+				: null,
+		[selected, currentItems],
+	);
 
 	const animalMap = useMemo(
 		() => new Map((animalOptions || []).map((option) => [option.value, option.label])),
@@ -70,6 +79,7 @@ const AdminTreatmentRecommendationsPage: React.FC = () => {
 				initialFormData={initialRecommendationForm()}
 				mapResponseToForm={mapRecommendationToForm}
 				validateForm={validateRecommendation}
+				onAllItemsChange={setCurrentItems}
 				onOpenDetail={setSelected}
 				realtime={true}
 				pollIntervalMs={0}
@@ -77,22 +87,21 @@ const AdminTreatmentRecommendationsPage: React.FC = () => {
 				refetchOnReconnect={true}
 			/>
 			<GenericModal
-				isOpen={Boolean(selected)}
+				isOpen={Boolean(resolvedSelected)}
 				onOpenChange={(open) => {
 					if (!open) setSelected(null);
 				}}
 				title="Detalle de la recomendación veterinaria"
 				subtitle={
-					selected?.animal?.record ||
-					(selected ? `Animal ${selected.animal_id}` : undefined)
+					resolvedSelected?.animal?.record ||
+					(resolvedSelected ? `Animal ${resolvedSelected.animal_id}` : undefined)
 				}
 				size="5xl"
 				allowFullScreenToggle
-				fullWidth
 				themeColor="emerald"
 				icon={<span aria-hidden="true">✓</span>}
 			>
-				{selected && <RecommendationDetail item={selected} />}
+				{resolvedSelected && <RecommendationDetail item={resolvedSelected} />}
 			</GenericModal>
 		</>
 	);

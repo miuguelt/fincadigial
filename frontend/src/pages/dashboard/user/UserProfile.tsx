@@ -507,8 +507,22 @@ const UserProfile = () => {
                             title="Actualizar datos personales"
                             description="Los cambios se reflejarán en tu perfil al guardar."
                             size="2xl"
+                            themeColor="emerald"
+                            footer={
+                                <div className="flex flex-col sm:flex-row sm:items-center gap-3 justify-between px-5 sm:px-6 py-3.5">
+                                    <p className="text-xs text-muted-foreground">Se envía usando axios con credenciales y encabezado CSRF desde las cookies.</p>
+                                    <div className="flex items-center justify-end gap-2">
+                                        <Button type="button" variant="outline" onClick={() => setProfileModalOpen(false)}>
+                                            Cancelar
+                                        </Button>
+                                        <Button type="submit" form="user-profile-form" disabled={updatingProfile} className="min-w-[160px]">
+                                            {updatingProfile ? 'Guardando...' : 'Guardar cambios'}
+                                        </Button>
+                                    </div>
+                                </div>
+                            }
                         >
-                        <form onSubmit={profileForm.handleSubmit(handleProfileSubmit)} className="space-y-4">
+                        <form id="user-profile-form" onSubmit={profileForm.handleSubmit(handleProfileSubmit)} className="grid grid-cols-1 md:grid-cols-2 gap-4">
                             <div className="space-y-2">
                                 <Label htmlFor="fullname">Nombre completo</Label>
                                 <Input
@@ -534,37 +548,29 @@ const UserProfile = () => {
                                     <p className="text-sm text-destructive">{profileForm.formState.errors.email.message}</p>
                                 )}
                             </div>
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                <div className="space-y-2">
-                                    <Label htmlFor="phone">Teléfono</Label>
-                                    <Input
-                                        id="phone"
-                                        placeholder="Ej: +57 3001234567"
-                                        {...profileForm.register('phone')}
-                                        className={profileForm.formState.errors.phone ? 'border-red-400 focus:ring-red-400' : ''}
-                                    />
-                                    {profileForm.formState.errors.phone && (
-                                        <p className="text-sm text-destructive">{profileForm.formState.errors.phone.message}</p>
-                                    )}
-                                </div>
-                                <div className="space-y-2">
-                                    <Label htmlFor="address">Dirección</Label>
-                                    <Input
-                                        id="address"
-                                        placeholder="Barrio, ciudad"
-                                        {...profileForm.register('address')}
-                                        className={profileForm.formState.errors.address ? 'border-red-400 focus:ring-red-400' : ''}
-                                    />
-                                    {profileForm.formState.errors.address && (
-                                        <p className="text-sm text-destructive">{profileForm.formState.errors.address.message}</p>
-                                    )}
-                                </div>
+                            <div className="space-y-2">
+                                <Label htmlFor="phone">Teléfono</Label>
+                                <Input
+                                    id="phone"
+                                    placeholder="Ej: +57 3001234567"
+                                    {...profileForm.register('phone')}
+                                    className={profileForm.formState.errors.phone ? 'border-red-400 focus:ring-red-400' : ''}
+                                />
+                                {profileForm.formState.errors.phone && (
+                                    <p className="text-sm text-destructive">{profileForm.formState.errors.phone.message}</p>
+                                )}
                             </div>
-                            <div className="flex flex-col sm:flex-row sm:items-center gap-3 justify-between">
-                                <p className="text-xs text-muted-foreground">Se envía usando axios con credenciales y encabezado CSRF desde las cookies.</p>
-                                <Button type="submit" disabled={updatingProfile} className="min-w-[160px]">
-                                    {updatingProfile ? 'Guardando...' : 'Guardar cambios'}
-                                </Button>
+                            <div className="space-y-2">
+                                <Label htmlFor="address">Dirección</Label>
+                                <Input
+                                    id="address"
+                                    placeholder="Barrio, ciudad"
+                                    {...profileForm.register('address')}
+                                    className={profileForm.formState.errors.address ? 'border-red-400 focus:ring-red-400' : ''}
+                                />
+                                {profileForm.formState.errors.address && (
+                                    <p className="text-sm text-destructive">{profileForm.formState.errors.address.message}</p>
+                                )}
                             </div>
                         </form>
                         </GenericModal>
@@ -625,9 +631,24 @@ const UserProfile = () => {
                             onOpenChange={setPasswordModalOpen}
                             title="Seguridad y contraseña"
                             description="Completa los requisitos antes de confirmar el cambio."
-                            size="2xl"
+                            size="xl"
+                            themeColor="emerald"
+                            footer={
+                                <div className="flex flex-col sm:flex-row sm:items-center gap-3 justify-between px-5 sm:px-6 py-3.5">
+                                    <p className="text-xs text-muted-foreground">Si el backend responde should_clear_auth, cerraremos la sesión de forma segura.</p>
+                                    <div className="flex items-center justify-end gap-2">
+                                        <Button type="button" variant="outline" onClick={() => setPasswordModalOpen(false)}>
+                                            Cancelar
+                                        </Button>
+                                        <Button type="submit" form="user-password-form" disabled={updatingPassword} className="min-w-[180px]">
+                                            {updatingPassword ? 'Actualizando...' : 'Actualizar contraseña'}
+                                        </Button>
+                                    </div>
+                                </div>
+                            }
                         >
                         <form
+                            id="user-password-form"
                             onSubmit={passwordForm.handleSubmit(handlePasswordSubmit, () =>
                                 showToast('Revisa los campos antes de continuar.', 'warning', 6000)
                             )}
@@ -703,12 +724,6 @@ const UserProfile = () => {
                                     )}
                                 </div>
                             </div>
-                            <div className="flex flex-col sm:flex-row sm:items-center gap-3 justify-between">
-                                <p className="text-xs text-muted-foreground">Si el backend responde should_clear_auth, cerraremos la sesión de forma segura.</p>
-                                <Button type="submit" disabled={updatingPassword} className="min-w-[180px]">
-                                    {updatingPassword ? 'Actualizando...' : 'Actualizar contraseña'}
-                                </Button>
-                            </div>
                         </form>
                         </GenericModal>
                     </div>
@@ -783,7 +798,15 @@ const UserProfile = () => {
                             onOpenChange={setJoinFincaModalOpen}
                             title="Unirse a otra finca"
                             description="Selecciona la finca y el rol que deseas solicitar."
-                            size="lg"
+                            size="2xl"
+                            themeColor="emerald"
+                            footer={
+                                <div className="flex justify-end px-5 sm:px-6 py-3.5">
+                                    <Button type="button" variant="outline" onClick={() => setJoinFincaModalOpen(false)}>
+                                        Cerrar
+                                    </Button>
+                                </div>
+                            }
                         >
                             <JoinFincaForm
                                 onSuccess={() => setJoinFincaModalOpen(false)}

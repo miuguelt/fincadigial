@@ -52,8 +52,12 @@ function eventRecipientId(raw: unknown): number | null {
   }
 }
 
-function useNetworkToasts(showToast: ReturnType<typeof useToast>['showToast']): void {
+function useNetworkToasts(
+  showToast: ReturnType<typeof useToast>['showToast'],
+  isAuthenticated: boolean,
+): void {
   useEffect(() => {
+    if (!isAuthenticated) return undefined;
     const onOnline = async () => {
       try {
         showToast('Conexión restablecida. Sincronizando operaciones y refrescando datos…', 'info');
@@ -81,7 +85,7 @@ function useNetworkToasts(showToast: ReturnType<typeof useToast>['showToast']): 
       window.removeEventListener('offline', onOffline);
       window.removeEventListener('offline-queue-flushed', onQueueFlushed);
     };
-  }, [showToast]);
+  }, [isAuthenticated, showToast]);
 }
 
 /**
@@ -270,7 +274,7 @@ export function GlobalNetworkHandlers(): null {
   const { showToast } = useToast();
   const { isAuthenticated, user } = useAuth();
   const userId = Number(user?.id);
-  useNetworkToasts(showToast);
+  useNetworkToasts(showToast, isAuthenticated);
   useDataConsistencyEvents();
   useRateLimitToast(showToast);
   useServerEvents(

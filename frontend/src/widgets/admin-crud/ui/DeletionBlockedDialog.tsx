@@ -33,8 +33,8 @@ export const DeletionBlockedDialog = memo<DeletionBlockedDialogProps>(({ info, e
 
   return (
     <Dialog open onOpenChange={(open) => { if (!open) onClose(); }}>
-      <DialogContent className="sm:max-w-lg p-6 max-h-[90dvh]">
-        <DialogHeader className="pr-9 sm:pr-10 text-left">
+      <DialogContent className="flex flex-col overflow-hidden sm:max-w-xl p-6 max-h-[90dvh] rounded-2xl">
+        <DialogHeader className="shrink-0 pr-9 sm:pr-10 text-left">
           <div className="flex items-start gap-4">
             <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-amber-500/10 text-amber-600 ring-8 ring-amber-500/[0.04]">
               <AlertTriangle className="h-6 w-6" aria-hidden="true" />
@@ -50,7 +50,7 @@ export const DeletionBlockedDialog = memo<DeletionBlockedDialogProps>(({ info, e
           </div>
         </DialogHeader>
 
-        <div className="max-h-[45dvh] space-y-3 overflow-y-auto overscroll-contain rounded-xl border border-border/70 bg-muted/35 px-4 py-3 text-sm leading-5 text-muted-foreground">
+        <div className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain rounded-xl border border-border/70 bg-muted/35 px-4 py-3 text-sm leading-5 text-muted-foreground">
           {info.blocking.length === 0 && <p>{info.message}</p>}
           {info.blocking.map((dependency) => (
             <div key={`${dependency.table ?? dependency.label}`}>
@@ -74,7 +74,7 @@ export const DeletionBlockedDialog = memo<DeletionBlockedDialogProps>(({ info, e
           </p>
         </div>
 
-        <DialogFooter className="gap-2 sm:flex-row">
+        <DialogFooter className="shrink-0 gap-2 pt-2 sm:flex-row">
           <Button type="button" variant="primary" size="lg" className="w-full sm:w-auto" onClick={onClose}>
             Entendido
           </Button>

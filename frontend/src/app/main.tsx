@@ -8,6 +8,7 @@ import {
   scheduleTailwindCheck,
 } from './bootstrap';
 import { initStoragePersistence } from '@/shared/utils/storagePersistence';
+import { hasClientSession } from '@/shared/api/client/session';
 import { initGlobalErrorReporting } from '@/shared/lib/errorReporter';
 import { startFitAutoRegistry } from '@/shared/lib/fitAutoRegistry';
 import { suppressChromeExtensionErrors } from '@/shared/utils/suppressExtensionErrors';
@@ -21,9 +22,12 @@ registerPwa();
 scheduleTailwindCheck();
 
 if (typeof window !== 'undefined') {
-  void initStoragePersistence().catch((error) => {
-    console.warn('[Storage] Error al solicitar persistencia de almacenamiento:', error);
-  });
+  const isStandalonePwa = Boolean(window.matchMedia?.('(display-mode: standalone)').matches);
+  if (hasClientSession() || isStandalonePwa) {
+    void initStoragePersistence().catch((error) => {
+      console.warn('[Storage] Error al solicitar persistencia de almacenamiento:', error);
+    });
+  }
 }
 
 void import('../shared/constants/enums')

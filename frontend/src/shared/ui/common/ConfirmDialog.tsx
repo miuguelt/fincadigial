@@ -29,10 +29,10 @@ interface ConfirmDialogProps {
 }
 
 const sizeClasses = {
-  sm: 'sm:max-w-md',
-  md: 'sm:max-w-lg',
-  lg: 'sm:max-w-xl',
-  icon: 'sm:max-w-md',
+  sm: 'sm:max-w-lg',
+  md: 'sm:max-w-xl',
+  lg: 'sm:max-w-2xl',
+  icon: 'sm:max-w-lg',
 } as const;
 
 type ConfirmVariant = NonNullable<ConfirmDialogProps['confirmVariant']>;
@@ -79,12 +79,12 @@ function ConfirmDialogActions({
   onConfirm: () => void;
 }) {
   return (
-    <DialogFooter className="gap-2 sm:flex-row">
+    <DialogFooter className="shrink-0 gap-2 pt-2 sm:flex-row sm:pt-3">
       <Button
         type="button"
         variant="outline"
         size="lg"
-        className="w-full sm:w-auto"
+        className="h-10 w-full sm:w-auto"
         onClick={(e) => {
           e.stopPropagation();
           onCancel();
@@ -96,7 +96,7 @@ function ConfirmDialogActions({
         type="button"
         variant={confirmVariant}
         size="lg"
-        className="w-full sm:w-auto"
+        className="h-10 w-full sm:w-auto"
         onClick={(e) => {
           e.stopPropagation();
           onConfirm();
@@ -131,13 +131,13 @@ export function ConfirmDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         className={cn(
-          'p-6 max-h-[90dvh]',
+          'flex flex-col overflow-hidden p-6 max-h-[90dvh]',
           sizeClasses[size],
         )}
       >
         <ConfirmDialogHeader title={title} description={description} intentIcon={intentIcon} />
         {detailedMessage && (
-          <div className="max-h-[45dvh] overflow-y-auto overscroll-contain whitespace-pre-line break-words rounded-xl border border-border/70 bg-muted/35 px-4 py-3 text-sm leading-5 text-muted-foreground">
+          <div className="min-h-0 max-h-[45dvh] overflow-y-auto overscroll-contain whitespace-pre-line break-words rounded-xl border border-border/70 bg-muted/35 px-4 py-3 text-sm leading-5 text-muted-foreground">
             {detailedMessage.replaceAll('**', '')}
           </div>
         )}

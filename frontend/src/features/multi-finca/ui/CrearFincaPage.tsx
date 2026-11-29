@@ -121,38 +121,36 @@ export const CrearFincaPage: React.FC<{ modal?: boolean }> = ({ modal = false })
   if (modal && !isModalOpen) return null;
 
   if (created) {
-    const content = (
-      <div className="p-6 sm:p-10 max-w-lg mx-auto">
-        <Card className="rounded-[2.5rem] border-4 border-emerald-500 shadow-emerald-500/20 overflow-hidden">
-          <CardContent className="p-10 text-center space-y-6">
-            <div className="h-20 w-20 rounded-full bg-emerald-100 dark:bg-emerald-900/30 flex items-center justify-center mx-auto">
-              <IconCircleCheck className="h-10 w-10 text-emerald-600" />
-            </div>
-            <h2 className="text-3xl font-black uppercase tracking-tight">
-              Finca Creada
-            </h2>
-            <p className="text-muted-foreground">
-              <strong className="text-foreground">{created.finca_name}</strong>{" "}
-              se registró exitosamente. Tu rol es{" "}
-              <strong className="text-foreground">{created.role}</strong>.
-            </p>
-            <div className="flex flex-col gap-3 pt-4">
-              <Button
-                onClick={handleSwitch}
-                className="rounded-lg h-12 px-8 font-black uppercase text-xs tracking-widest bg-emerald-600 hover:bg-emerald-700"
-              >
-                Ir a {created.finca_name}
-              </Button>
-              <Button
-                variant="outline"
-                onClick={handleGoBack}
-                className="rounded-lg h-12 px-8 font-black uppercase text-xs tracking-widest gap-2"
-              >
-                <IconArrowLeft className="h-4 w-4" /> Seguir en mi finca actual
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
+    const successBody = (
+      <div className="text-center space-y-5 py-2">
+        <div className="h-16 w-16 rounded-full bg-emerald-100 dark:bg-emerald-900/30 flex items-center justify-center mx-auto">
+          <IconCircleCheck className="h-8 w-8 text-emerald-600" />
+        </div>
+        <h2 className="text-2xl font-black uppercase tracking-tight">
+          Finca Creada
+        </h2>
+        <p className="text-muted-foreground">
+          <strong className="text-foreground">{created.finca_name}</strong>{" "}
+          se registró exitosamente. Tu rol es{" "}
+          <strong className="text-foreground">{created.role}</strong>.
+        </p>
+        {!modal && (
+          <div className="flex flex-col gap-3 pt-4">
+            <Button
+              onClick={handleSwitch}
+              className="rounded-lg h-12 px-8 font-black uppercase text-xs tracking-widest bg-emerald-600 hover:bg-emerald-700"
+            >
+              Ir a {created.finca_name}
+            </Button>
+            <Button
+              variant="outline"
+              onClick={handleGoBack}
+              className="rounded-lg h-12 px-8 font-black uppercase text-xs tracking-widest gap-2"
+            >
+              <IconArrowLeft className="h-4 w-4" /> Seguir en mi finca actual
+            </Button>
+          </div>
+        )}
       </div>
     );
 
@@ -163,15 +161,196 @@ export const CrearFincaPage: React.FC<{ modal?: boolean }> = ({ modal = false })
         title="Finca creada"
         description="La nueva finca se registró correctamente."
         size="lg"
+        themeColor="emerald"
+        footer={
+          <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 px-5 sm:px-6 py-3.5">
+            <Button
+              variant="outline"
+              onClick={handleGoBack}
+              className="rounded-xl gap-2"
+            >
+              <IconArrowLeft className="h-4 w-4" /> Seguir en mi finca actual
+            </Button>
+            <Button
+              onClick={handleSwitch}
+              className="rounded-xl bg-emerald-600 hover:bg-emerald-700 font-bold"
+            >
+              Ir a {created.finca_name}
+            </Button>
+          </div>
+        }
       >
-        {content}
+        {successBody}
       </GenericModal>
-    ) : content;
+    ) : (
+      <div className="p-6 sm:p-10 max-w-lg mx-auto">
+        <Card className="rounded-[2.5rem] border-4 border-emerald-500 shadow-emerald-500/20 overflow-hidden">
+          <CardContent className="p-10">
+            {successBody}
+          </CardContent>
+        </Card>
+      </div>
+    );
   }
 
-  const content = (
-    <div className={`p-6 sm:p-10 max-w-2xl mx-auto space-y-8 ${modal ? 'sm:p-6' : ''}`}>
-      <div className={modal ? 'hidden' : 'flex items-center gap-4'}>
+  const formFields = (
+    <form id="crear-finca-form" onSubmit={handleSubmit} className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <div className="space-y-2">
+        <Label htmlFor="name" className="font-bold uppercase text-xs tracking-widest">
+          Nombre de la Finca *
+        </Label>
+        <Input
+          id="name"
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          placeholder="Ej: Finca El Porvenir"
+          required
+          className="rounded-xl h-11"
+        />
+      </div>
+
+      <div className="space-y-2">
+        <Label htmlFor="type" className="font-bold uppercase text-xs tracking-widest">
+          Tipo de Finca *
+        </Label>
+        <Select value={type} onValueChange={(v: "Educativa" | "Tradicional") => setType(v)} required>
+          <SelectTrigger id="type" className="rounded-xl h-11">
+            <SelectValue placeholder="Selecciona el tipo de finca" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="Tradicional">
+              <div className="flex flex-col">
+                <span className="font-bold">Tradicional</span>
+                <span className="text-xs text-muted-foreground">Finca ganadera (rol: Propietario)</span>
+              </div>
+            </SelectItem>
+            <SelectItem value="Educativa">
+              <div className="flex flex-col">
+                <span className="font-bold">Educativa</span>
+                <span className="text-xs text-muted-foreground">Finca educativa (rol: Administrador)</span>
+              </div>
+            </SelectItem>
+          </SelectContent>
+        </Select>
+      </div>
+
+      <div className="space-y-2">
+        <Label htmlFor="department" className="font-bold uppercase text-xs tracking-widest">
+          Departamento
+        </Label>
+        <Input
+          id="department"
+          value={department}
+          onChange={(e) => setDepartment(e.target.value)}
+          placeholder="Ej: Santander"
+          className="rounded-xl h-11"
+        />
+      </div>
+
+      <div className="space-y-2">
+        <Label htmlFor="municipality" className="font-bold uppercase text-xs tracking-widest">
+          Municipio
+        </Label>
+        <Input
+          id="municipality"
+          value={municipality}
+          onChange={(e) => setMunicipality(e.target.value)}
+          placeholder="Ej: Bucaramanga"
+          className="rounded-xl h-11"
+        />
+      </div>
+
+      <div className="space-y-2">
+        <Label htmlFor="nit" className="font-bold uppercase text-xs tracking-widest">
+          NIT
+        </Label>
+        <Input
+          id="nit"
+          value={nit}
+          onChange={(e) => setNit(e.target.value)}
+          placeholder="Ej: 123456789-0"
+          className="rounded-xl h-11"
+        />
+      </div>
+
+      <div className="space-y-2">
+        <Label htmlFor="address" className="font-bold uppercase text-xs tracking-widest">
+          Dirección
+        </Label>
+        <Input
+          id="address"
+          value={address}
+          onChange={(e) => setAddress(e.target.value)}
+          placeholder="Ej: Vereda El Carmen, Km 5"
+          className="rounded-xl h-11"
+        />
+      </div>
+
+      {!modal && (
+        <div className="sm:col-span-2 pt-4">
+          <Button
+            type="submit"
+            disabled={submitting || !name.trim() || !type}
+            className="w-full rounded-xl h-14 font-black uppercase text-sm tracking-widest gap-3 shadow-lg"
+          >
+            {submitting ? (
+              <IconLoader2 className="h-5 w-5 animate-spin" />
+            ) : (
+              <IconBuilding className="h-5 w-5" />
+            )}
+            {submitting ? "Creando Finca..." : "Crear Finca"}
+          </Button>
+        </div>
+      )}
+    </form>
+  );
+
+  if (modal) {
+    return (
+      <GenericModal
+        isOpen={isModalOpen}
+        onOpenChange={(open) => !open && handleGoBack()}
+        title="Crear nueva finca"
+        subtitle="Registra un nuevo predio en el sistema sin salir de la vista actual."
+        description="Registra un nuevo predio sin salir de la vista actual."
+        icon={<IconBuilding className="h-4 w-4 text-white" />}
+        themeColor="emerald"
+        size="2xl"
+        footer={
+          <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 px-5 sm:px-6 py-3.5">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={handleGoBack}
+              disabled={submitting}
+              className="rounded-xl"
+            >
+              Cancelar
+            </Button>
+            <Button
+              type="submit"
+              form="crear-finca-form"
+              disabled={submitting || !name.trim() || !type}
+              className="rounded-xl font-bold gap-2"
+            >
+              {submitting ? (
+                <IconLoader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <IconBuilding className="h-4 w-4" />
+              )}
+              {submitting ? "Creando Finca..." : "Crear Finca"}
+            </Button>
+          </div>
+        }
+      >
+        {formFields}
+      </GenericModal>
+    );
+  }
+
+  return (
+    <div className="p-6 sm:p-10 max-w-2xl mx-auto space-y-8">
+      <div className="flex items-center gap-4">
         <Button variant="ghost" onClick={handleGoBack} className="rounded-lg h-10 w-10 p-0">
           <IconArrowLeft className="h-5 w-5" />
         </Button>
@@ -187,130 +366,11 @@ export const CrearFincaPage: React.FC<{ modal?: boolean }> = ({ modal = false })
 
       <Card className="rounded-[2.5rem] border-4 border-border overflow-hidden">
         <CardContent className="p-8 sm:p-10">
-          <form onSubmit={handleSubmit} className="space-y-6">
-            <div className="space-y-2">
-              <Label htmlFor="name" className="font-bold uppercase text-xs tracking-widest">
-                Nombre de la Finca *
-              </Label>
-              <Input
-                id="name"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                placeholder="Ej: Finca El Porvenir"
-                required
-                className="rounded-xl h-12"
-              />
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="type" className="font-bold uppercase text-xs tracking-widest">
-                Tipo de Finca *
-              </Label>
-              <Select value={type} onValueChange={(v: "Educativa" | "Tradicional") => setType(v)} required>
-                <SelectTrigger id="type" className="rounded-xl h-12">
-                  <SelectValue placeholder="Selecciona el tipo de finca" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="Tradicional">
-                    <div className="flex flex-col">
-                      <span className="font-bold">Tradicional</span>
-                      <span className="text-xs text-muted-foreground">Finca ganadera (rol: Propietario)</span>
-                    </div>
-                  </SelectItem>
-                  <SelectItem value="Educativa">
-                    <div className="flex flex-col">
-                      <span className="font-bold">Educativa</span>
-                      <span className="text-xs text-muted-foreground">Finca educativa (rol: Administrador)</span>
-                    </div>
-                  </SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label htmlFor="department" className="font-bold uppercase text-xs tracking-widest">
-                  Departamento
-                </Label>
-                <Input
-                  id="department"
-                  value={department}
-                  onChange={(e) => setDepartment(e.target.value)}
-                  placeholder="Ej: Santander"
-                  className="rounded-xl h-12"
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="municipality" className="font-bold uppercase text-xs tracking-widest">
-                  Municipio
-                </Label>
-                <Input
-                  id="municipality"
-                  value={municipality}
-                  onChange={(e) => setMunicipality(e.target.value)}
-                  placeholder="Ej: Bucaramanga"
-                  className="rounded-xl h-12"
-                />
-              </div>
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="nit" className="font-bold uppercase text-xs tracking-widest">
-                NIT
-              </Label>
-              <Input
-                id="nit"
-                value={nit}
-                onChange={(e) => setNit(e.target.value)}
-                placeholder="Ej: 123456789-0"
-                className="rounded-xl h-12"
-              />
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="address" className="font-bold uppercase text-xs tracking-widest">
-                Dirección
-              </Label>
-              <Input
-                id="address"
-                value={address}
-                onChange={(e) => setAddress(e.target.value)}
-                placeholder="Ej: Vereda El Carmen, Km 5"
-                className="rounded-xl h-12"
-              />
-            </div>
-
-            <div className="pt-4">
-              <Button
-                type="submit"
-                disabled={submitting || !name.trim() || !type}
-                className="w-full rounded-xl h-14 font-black uppercase text-sm tracking-widest gap-3 shadow-lg"
-              >
-                {submitting ? (
-                  <IconLoader2 className="h-5 w-5 animate-spin" />
-                ) : (
-                  <IconBuilding className="h-5 w-5" />
-                )}
-                {submitting ? "Creando Finca..." : "Crear Finca"}
-              </Button>
-            </div>
-          </form>
+          {formFields}
         </CardContent>
       </Card>
     </div>
   );
-
-  return modal ? (
-    <GenericModal
-      isOpen={isModalOpen}
-      onOpenChange={(open) => !open && handleGoBack()}
-      title="Crear nueva finca"
-      description="Registra un nuevo predio sin salir de la vista actual."
-      size="2xl"
-    >
-      {content}
-    </GenericModal>
-  ) : content;
 };
 
 export default CrearFincaPage;

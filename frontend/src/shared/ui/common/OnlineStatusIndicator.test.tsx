@@ -3,13 +3,18 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { OnlineStatusIndicator } from './OnlineStatusIndicator';
 
-const { mockUseOfflineSync, mockOfflineQueue } = vi.hoisted(() => ({
+const { mockUseOfflineSync, mockOfflineQueue, mockUseAuth } = vi.hoisted(() => ({
   mockUseOfflineSync: vi.fn(),
+  mockUseAuth: vi.fn(),
   mockOfflineQueue: {
     onSyncResult: vi.fn(() => () => {}),
     retryFailedOperations: vi.fn(),
     clearFailedOperations: vi.fn(),
   },
+}));
+
+vi.mock('@/features/auth/model/useAuth', () => ({
+  useAuth: () => mockUseAuth(),
 }));
 
 vi.mock('@/shared/hooks/useOfflineSync', () => ({
@@ -25,8 +30,25 @@ describe('OnlineStatusIndicator', () => {
 
   beforeEach(() => {
     syncNowMock.mockReset();
+    mockUseOfflineSync.mockClear();
+    mockOfflineQueue.onSyncResult.mockClear();
     mockOfflineQueue.retryFailedOperations.mockReset();
     mockOfflineQueue.clearFailedOperations.mockReset();
+    mockUseAuth.mockReturnValue({ isAuthenticated: true });
+  });
+
+  it('no renderiza nada cuando el usuario no está autenticado', () => {
+    mockUseAuth.mockReturnValue({ isAuthenticated: false });
+    mockUseOfflineSync.mockReturnValue({
+      isOnline: false,
+      pendingCount: 2,
+      syncStatus: { syncing: false, failed: 1 },
+      syncNow: syncNowMock,
+    });
+
+    const { container } = render(<OnlineStatusIndicator />);
+    expect(container.firstChild).toBeNull();
+    expect(mockUseOfflineSync).not.toHaveBeenCalled();
   });
 
   it('no renderiza nada cuando está en línea sin operaciones pendientes', () => {
@@ -75,12 +97,38 @@ describe('OnlineStatusIndicator', () => {
 
     expect(screen.getAllByText('3').length).toBeGreaterThan(0);
     expect(screen.getByText(/3 operación\(es\) esperando/i)).toBeInTheDocument();
+    expect(screen.getByText('💡 Haz clic en "Sincronizar ahora" para enviar los cambios al servidor.')).toBeInTheDocument();
 
     const syncBtn = screen.getByRole('button', { name: /sincronizar ahora/i });
     expect(syncBtn).toHaveClass('min-h-[44px]');
     await user.click(syncBtn);
 
     expect(syncNowMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('muestra resumen de sincronización en español sin anglicismos al recibir resultados', async () => {
+    let syncCallback: ((success: boolean) => void) | undefined;
+    mockOfflineQueue.onSyncResult.mockImplementation((cb: (success: boolean) => void) => {
+      syncCallback = cb;
+      return () => {};
+    });
+    mockUseOfflineSync.mockReturnValue({
+      isOnline: true,
+      pendingCount: 1,
+      syncStatus: { syncing: false, failed: 0 },
+      syncNow: syncNowMock,
+    });
+
+    await act(async () => {
+      render(<OnlineStatusIndicator />);
+    });
+
+    await act(async () => {
+      syncCallback?.(true);
+      syncCallback?.(false);
+    });
+
+    expect(screen.getByText('✓ 1 sincronizada(s), ✗ 1 fallida(s)')).toBeInTheDocument();
   });
 
   it('ofrece botones de reintentar y limpiar cuando hay fallos de sincronización', async () => {
@@ -96,7 +144,7 @@ describe('OnlineStatusIndicator', () => {
       render(<OnlineStatusIndicator />);
     });
 
-    expect(screen.getByText(/error de sync/i)).toBeInTheDocument();
+    expect(screen.getByText('Error de sincronización')).toBeInTheDocument();
     expect(screen.getByText(/2 operación\(es\) fallida\(s\)/i)).toBeInTheDocument();
 
     const retryBtn = screen.getByRole('button', { name: /reintentar/i });

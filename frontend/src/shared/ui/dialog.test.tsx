@@ -169,4 +169,40 @@ describe('Dialog y ModalStackContext', () => {
     fireEvent.keyDown(window, { key: 'Escape', code: 'Escape', keyCode: 27 });
     expect(onOpenChange).not.toHaveBeenCalled();
   });
+
+  it('usa ancho base sm:w-[92vw] y tope único max-w-3xl cuando !fullWidth y permite sobreescritura con max-w-*', () => {
+    render(
+      <Dialog open={true}>
+        <DialogContent data-testid="custom-width-dialog" className="sm:max-w-4xl">
+          <DialogHeader>
+            <DialogTitle>Diálogo de Ancho Personalizado</DialogTitle>
+            <DialogDescription>Prueba de ancho base</DialogDescription>
+          </DialogHeader>
+        </DialogContent>
+      </Dialog>
+    );
+
+    const content = screen.getByTestId('custom-width-dialog');
+    expect(content.className).toContain('sm:w-[92vw]');
+    expect(content.className).toContain('max-w-3xl');
+    expect(content.className).toContain('sm:max-w-4xl');
+    expect(content.className).not.toContain('sm:w-auto');
+    expect(content.className).not.toContain('md:max-w-xl');
+    expect(content.className).not.toContain('lg:max-w-2xl');
+  });
+
+  it('oculta el botón de cerrar cuando hideCloseButton es true', () => {
+    render(
+      <Dialog open={true}>
+        <DialogContent hideCloseButton>
+          <DialogHeader>
+            <DialogTitle>Visor sin botón de cierre</DialogTitle>
+            <DialogDescription>Visor fullscreen</DialogDescription>
+          </DialogHeader>
+        </DialogContent>
+      </Dialog>
+    );
+
+    expect(screen.queryByLabelText('Cerrar diálogo')).not.toBeInTheDocument();
+  });
 });

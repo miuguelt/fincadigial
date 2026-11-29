@@ -3,7 +3,7 @@ import { HelpCircle, AlertTriangle, CheckCircle, Info } from "lucide-react";
 import { cn } from "@/shared/ui/cn.ts";
 
 interface TreeHelpTooltipProps {
-  type: "ancestors" | "descendants";
+  type: "ancestors" | "descendants" | "full";
   className?: string;
 }
 
@@ -14,73 +14,65 @@ export const TreeHelpTooltip: React.FC<TreeHelpTooltipProps> = ({
   const [isOpen, setIsOpen] = React.useState(false);
 
   const helpContent =
-    type === "ancestors"
+    type === "descendants"
       ? {
-          title: "Árbol de Antepasados",
+          title: "Árbol de Descendientes",
           description:
-            "Muestra la línea genealógica ascendente del animal (padres, abuelos, bisabuelos...).",
+            "Muestra las crías, nietos y siguientes generaciones derivadas de este ejemplar.",
           requirements: [
-            "El animal debe tener padres registrados (idFather/idMother)",
-            "Los padres también deben tener sus propios padres para mostrar más niveles",
-            "Use max_depth para controlar cuántas generaciones mostrar",
+            "Otros animales deben tener este ejemplar como padre o madre.",
+            "Las crías también pueden tener su propia descendencia en niveles inferiores.",
           ],
           troubleshooting: [
-            "Si solo ve la raíz: el animal no tiene padres registrados",
-            "Si faltan generaciones: verifique que los padres tengan sus propios padres",
-            "Error 401: inicie sesión nuevamente",
-            "Error 404: el animal no existe o no tiene datos genealógicos",
+            "Si aparece vacío: ningún animal tiene este ejemplar asignado como progenitor.",
+            "Use «Cargar más generaciones» para explorar niveles más profundos.",
           ],
           tips: [
-            "Use el slider de generaciones para explorar progresivamente",
-            "El modo de línea filtrada muestra solo paterna o materna",
-            "Los colores indican el sexo: azul para machos, rosa para hembras",
+            "Haz clic en cualquier tarjeta para abrir la ficha completa del ejemplar.",
+            "Usa «Centrar árbol» en cualquier cría para navegar por su propia genealogía.",
           ],
         }
       : {
-          title: "Árbol de Descendientes",
+          title: type === "full" ? "Vista Genealógica Completa" : "Árbol de Antepasados",
           description:
-            "Muestra la línea genealógica descendente del animal (hijos, nietos, bisnietos...).",
+            "Muestra el linaje ascendente por ranuras Ahnentafel (padres, abuelos, bisabuelos) y las alertas de consanguinidad.",
           requirements: [
-            "Otros animales deben tener este animal como padre (idFather) o madre (idMother)",
-            "Los hijos también deben tener sus propios hijos para mostrar más niveles",
-            "Use max_depth para controlar cuántas generaciones mostrar",
+            "El ejemplar debe tener padre o madre registrados en su ficha.",
+            "Las ranuras paterna y materna se calculan de forma independiente.",
           ],
           troubleshooting: [
-            "Si solo ve la raíz: ningún animal tiene este como padre/madre",
-            "Si faltan generaciones: verifique que los hijos tengan sus propios hijos",
-            "Error 401: inicie sesión nuevamente",
-            "Error 404: el animal no existe o no tiene datos genealógicos",
+            "Si falta un progenitor, solo se mostrará la rama registrada sin mezclar linajes.",
+            "Los ancestros repetidos indican consanguinidad y se resaltan con su coeficiente F de Wright.",
           ],
           tips: [
-            "Use el slider de generaciones para explorar progresivamente",
-            "Los colores indican el sexo: azul para machos, rosa para hembras",
-            "Puede hacer clic en cualquier animal para ver más detalles",
+            "Filtra entre línea Completa, Paterna o Materna para inspeccionar una rama.",
+            "Usa «Cargar más generaciones» para ampliar la profundidad del pedigree.",
           ],
         };
 
   return (
     <div className={cn("relative", className)}>
       <button
-        onClick={() => setIsOpen(!isOpen)}
-        className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-primary/10 hover:bg-primary/20 transition-colors"
+        type="button"
+        onClick={() => setIsOpen((prev) => !prev)}
+        className="inline-flex items-center justify-center w-8 h-8 rounded-full bg-white/10 text-white hover:bg-white/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70 transition-colors"
         title={`Ayuda sobre ${helpContent.title.toLowerCase()}`}
+        aria-label={`Ayuda sobre ${helpContent.title.toLowerCase()}`}
       >
-        <HelpCircle className="w-3 h-3 text-primary" />
+        <HelpCircle className="w-4 h-4" />
       </button>
 
       {isOpen && (
         <>
-          {/* Backdrop */}
           <div
             className="fixed inset-0 z-40"
             onClick={() => setIsOpen(false)}
           />
 
-          {/* Tooltip */}
-          <div className="absolute right-0 top-6 w-80 bg-background border border-border rounded-lg shadow-lg z-50 p-4 max-h-96 overflow-y-auto">
-            <div className="flex items-center gap-2 mb-3">
-              <HelpCircle className="w-4 h-4 text-primary" />
-              <h3 className="font-semibold text-sm">{helpContent.title}</h3>
+          <div className="absolute right-0 top-9 w-80 max-w-[85vw] bg-popover text-foreground border border-border rounded-xl shadow-xl z-50 p-4 max-h-96 overflow-y-auto text-left font-normal">
+            <div className="flex items-center gap-2 mb-3 text-foreground">
+              <HelpCircle className="w-4 h-4 text-primary shrink-0" />
+              <h3 className="font-semibold text-sm text-foreground">{helpContent.title}</h3>
             </div>
 
             <p className="text-xs text-muted-foreground mb-3">
@@ -88,51 +80,46 @@ export const TreeHelpTooltip: React.FC<TreeHelpTooltipProps> = ({
             </p>
 
             <div className="space-y-3">
-              {/* Requisitos */}
               <div>
                 <div className="flex items-center gap-1 mb-1">
                   <CheckCircle className="w-3 h-3 text-success" />
-                  <span className="text-xs font-medium">Requisitos:</span>
+                  <span className="text-xs font-medium text-foreground">Cómo funciona:</span>
                 </div>
                 <ul className="text-xs text-muted-foreground space-y-1 ml-4">
                   {helpContent.requirements.map((req, idx) => (
                     <li key={idx} className="flex items-start gap-1">
                       <span className="text-success mt-0.5">•</span>
-                      <span>{req}</span>
+                      <span className="text-muted-foreground">{req}</span>
                     </li>
                   ))}
                 </ul>
               </div>
 
-              {/* Solución de problemas */}
               <div>
                 <div className="flex items-center gap-1 mb-1">
                   <AlertTriangle className="w-3 h-3 text-warning" />
-                  <span className="text-xs font-medium">
-                    Problemas comunes:
-                  </span>
+                  <span className="text-xs font-medium text-foreground">Ten en cuenta:</span>
                 </div>
                 <ul className="text-xs text-muted-foreground space-y-1 ml-4">
                   {helpContent.troubleshooting.map((problem, idx) => (
                     <li key={idx} className="flex items-start gap-1">
                       <span className="text-warning mt-0.5">•</span>
-                      <span>{problem}</span>
+                      <span className="text-muted-foreground">{problem}</span>
                     </li>
                   ))}
                 </ul>
               </div>
 
-              {/* Consejos */}
               <div>
                 <div className="flex items-center gap-1 mb-1">
                   <Info className="w-3 h-3 text-info" />
-                  <span className="text-xs font-medium">Consejos:</span>
+                  <span className="text-xs font-medium text-foreground">Consejos:</span>
                 </div>
                 <ul className="text-xs text-muted-foreground space-y-1 ml-4">
                   {helpContent.tips.map((tip, idx) => (
                     <li key={idx} className="flex items-start gap-1">
                       <span className="text-info mt-0.5">•</span>
-                      <span>{tip}</span>
+                      <span className="text-muted-foreground">{tip}</span>
                     </li>
                   ))}
                 </ul>
@@ -140,8 +127,9 @@ export const TreeHelpTooltip: React.FC<TreeHelpTooltipProps> = ({
             </div>
 
             <button
+              type="button"
               onClick={() => setIsOpen(false)}
-              className="mt-3 w-full text-xs text-center text-primary hover:text-primary/80 transition-colors"
+              className="mt-3 w-full min-h-[36px] text-xs text-center font-medium text-primary hover:text-primary/80 transition-colors"
             >
               Cerrar ayuda
             </button>

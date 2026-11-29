@@ -9,10 +9,12 @@ export function scheduleTailwindCheck(): void {
     const style = window.getComputedStyle(element);
     const active = style.display === 'none'
       || (Boolean(style.backgroundColor) && style.backgroundColor !== 'rgba(0, 0, 0, 0)');
-    console.log('[TailwindCheck] active:', active, {
-      display: style.display,
-      background: style.backgroundColor,
-    });
+    if (!active) {
+      console.warn('[TailwindCheck] La hoja de estilos de Tailwind no parece estar activa:', {
+        display: style.display,
+        background: style.backgroundColor,
+      });
+    }
     element.remove();
   }, 0);
 }

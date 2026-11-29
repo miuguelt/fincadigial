@@ -105,10 +105,17 @@ function TreatmentDetailDialog({
       allowFullScreenToggle
       enableBackdropBlur
       themeColor="purple"
-      className="bg-card text-card-foreground border-border shadow-lg max-h-[92vh] overflow-hidden"
+      footer={
+        <div className="flex justify-end px-5 sm:px-6 py-3 border-t border-border/60 bg-muted/25 rounded-b-2xl">
+          <Button type="button" variant="outline" size="sm" onClick={onClose}>
+            Cerrar
+          </Button>
+        </div>
+      }
+      className="bg-card text-card-foreground border-border shadow-lg"
       zIndex={zIndex}
     >
-      <div className="max-h-[72vh] overflow-y-auto pr-1 custom-scrollbar">
+      <div>
         {loading && !full ? (
           <div className="flex items-center justify-center py-12 text-xs text-muted-foreground">
             <Loader2 className="h-4 w-4 animate-spin mr-2" /> Cargando detalle…

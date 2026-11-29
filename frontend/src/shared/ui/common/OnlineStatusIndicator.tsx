@@ -1,4 +1,5 @@
 import React from 'react';
+import { useAuth } from '@/features/auth/model/useAuth';
 import { useOfflineSync } from '@/shared/hooks/useOfflineSync';
 import { cn } from '@/shared/ui/cn';
 import { Wifi, WifiOff, RefreshCw, AlertTriangle, CheckCircle2, Cloud, Upload, X } from 'lucide-react';
@@ -14,6 +15,12 @@ type StatusType = {
 };
 
 export const OnlineStatusIndicator: React.FC = () => {
+  const { isAuthenticated } = useAuth();
+  if (!isAuthenticated) return null;
+  return <AuthenticatedOnlineStatusIndicator />;
+};
+
+const AuthenticatedOnlineStatusIndicator: React.FC = () => {
   const { isOnline, pendingCount, syncStatus, syncNow } = useOfflineSync();
   const [isExpanded, setIsExpanded] = React.useState(false);
   const [isSyncing, setIsSyncing] = React.useState(false);
@@ -96,12 +103,12 @@ export const OnlineStatusIndicator: React.FC = () => {
   };
 
   const getStatus = (): StatusType => {
-    const base = { icon: Wifi, color: 'text-success dark:text-success', bgColor: 'bg-success/10/90 dark:bg-green-900/45', borderColor: 'border-success/40/40 dark:border-green-700/40', label: 'En línea', description: 'Conectado y sincronizado' };
+    const base = { icon: Wifi, color: 'text-success dark:text-success', bgColor: 'bg-success/15 dark:bg-green-900/45', borderColor: 'border-success/40 dark:border-green-700/40', label: 'En línea', description: 'Conectado y sincronizado' };
     if (!isOnline) return { ...base, icon: WifiOff, color: 'text-orange-600 dark:text-orange-400', bgColor: 'bg-orange-100/90 dark:bg-orange-900/45', borderColor: 'border-orange-300/40 dark:border-orange-700/40', label: 'Sin conexión', description: pendingCount > 0 ? `${pendingCount} operación(es) pendientes` : 'Trabajando sin conexión' };
-    if (syncStatus.syncing || isSyncing) return { ...base, icon: RefreshCw, color: 'text-info dark:text-info/80', bgColor: 'bg-info/10/90 dark:bg-blue-900/45', borderColor: 'border-info/40/40 dark:border-blue-700/40', label: 'Sincronizando...', description: `Enviando ${pendingCount + syncStatus.failed} operación(es)` };
-    if (syncStatus.failed > 0) return { ...base, icon: AlertTriangle, color: 'text-destructive dark:text-destructive/80', bgColor: 'bg-destructive/10/90 dark:bg-red-900/45', borderColor: 'border-red-300/40 dark:border-red-700/40', label: 'Error de sync', description: `${syncStatus.failed} operación(es) fallida(s)` };
+    if (syncStatus.syncing || isSyncing) return { ...base, icon: RefreshCw, color: 'text-info dark:text-info/80', bgColor: 'bg-info/15 dark:bg-blue-900/45', borderColor: 'border-info/40 dark:border-blue-700/40', label: 'Sincronizando...', description: `Enviando ${pendingCount + syncStatus.failed} operación(es)` };
+    if (syncStatus.failed > 0) return { ...base, icon: AlertTriangle, color: 'text-destructive dark:text-destructive/80', bgColor: 'bg-destructive/15 dark:bg-red-900/45', borderColor: 'border-red-300/40 dark:border-red-700/40', label: 'Error de sincronización', description: `${syncStatus.failed} operación(es) fallida(s)` };
     if (wasOffline.current && pendingCount === 0 && syncStatus.failed === 0) return { ...base, icon: CheckCircle2, label: 'Sincronizado', description: 'Todo sincronizado correctamente' };
-    if (pendingCount > 0) return { ...base, icon: Cloud, color: 'text-info dark:text-info/80', bgColor: 'bg-info/10/90 dark:bg-blue-900/45', borderColor: 'border-info/40/40 dark:border-blue-700/40', label: 'Pendiente', description: `${pendingCount} operación(es) esperando` };
+    if (pendingCount > 0) return { ...base, icon: Cloud, color: 'text-info dark:text-info/80', bgColor: 'bg-info/15 dark:bg-blue-900/45', borderColor: 'border-info/40 dark:border-blue-700/40', label: 'Pendiente', description: `${pendingCount} operación(es) esperando` };
     return base;
   };
 
@@ -135,7 +142,7 @@ export const OnlineStatusIndicator: React.FC = () => {
 
             {lastSyncResult && !syncStatus.syncing && (
               <div className={cn("p-2 rounded-md text-[11px] md:text-xs", lastSyncResult.failed > 0 ? "bg-destructive/10 dark:bg-red-900/30 text-destructive dark:text-red-300" : "bg-success/10 dark:bg-green-900/30 text-success dark:text-green-300")}>
-                {lastSyncResult.failed > 0 ? `✓ ${lastSyncResult.success} sync, ✗ ${lastSyncResult.failed} fallidas` : `✓ ${lastSyncResult.success} operación(es) sincronizada(s)`}
+                {lastSyncResult.failed > 0 ? `✓ ${lastSyncResult.success} sincronizada(s), ✗ ${lastSyncResult.failed} fallida(s)` : `✓ ${lastSyncResult.success} operación(es) sincronizada(s)`}
               </div>
             )}
 
@@ -186,7 +193,7 @@ export const OnlineStatusIndicator: React.FC = () => {
             </div>
 
             {!isOnline && <p className="text-[11px] md:text-[11px] text-muted-foreground italic pt-1 border-t border-current/20">💡 Los cambios se guardarán localmente y se sincronizarán al recuperar conexión.</p>}
-            {isOnline && pendingCount > 0 && !syncStatus.syncing && <p className="text-[11px] md:text-[11px] text-muted-foreground pt-1 border-t border-current/20">💡 Click en "Sincronizar" para enviar cambios al servidor</p>}
+            {isOnline && pendingCount > 0 && !syncStatus.syncing && <p className="text-[11px] md:text-[11px] text-muted-foreground pt-1 border-t border-current/20">💡 Haz clic en "Sincronizar ahora" para enviar los cambios al servidor.</p>}
           </div>
         )}
       </div>

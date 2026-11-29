@@ -1,10 +1,17 @@
-import type { ReactNode } from "react";
-import { GenericModal } from "@/shared/ui/common/GenericModal";
+import type { ComponentProps, ReactNode } from "react";
+import { GenericModal, type ModalSize } from "@/shared/ui/common/GenericModal";
+
+type ThemeColor = ComponentProps<typeof GenericModal>["themeColor"];
 
 interface CampesinoModalProps {
 	open: boolean;
 	onClose: () => void;
-	title: string;
+	title: ReactNode;
+	subtitle?: ReactNode;
+	size?: ModalSize;
+	themeColor?: ThemeColor;
+	icon?: ReactNode;
+	footer?: ReactNode;
 	children: ReactNode;
 }
 
@@ -12,6 +19,11 @@ export function CampesinoModal({
 	open,
 	onClose,
 	title,
+	subtitle,
+	size = "2xl",
+	themeColor,
+	icon = null,
+	footer,
 	children,
 }: CampesinoModalProps) {
 	return (
@@ -21,9 +33,11 @@ export function CampesinoModal({
 				if (!nextOpen) onClose();
 			}}
 			title={title}
-			size="lg"
-			icon={null}
-			bodyClassName="overflow-y-auto overscroll-contain p-0 focus:outline-none"
+			subtitle={subtitle}
+			size={size}
+			themeColor={themeColor}
+			icon={icon}
+			footer={footer}
 		>
 			{children}
 		</GenericModal>

@@ -66,61 +66,59 @@ export const BulkTagPrintModal: React.FC<BulkTagPrintModalProps> = ({
     <GenericModal
       isOpen={isOpen}
       onOpenChange={(open) => !open && onClose()}
+      size="6xl"
       title={
-        <div className="flex items-center gap-4">
-          <div className="flex h-12 w-12 items-center justify-center rounded-lg border border-emerald-400/30 bg-emerald-500/20 shadow-[0_0_20px_rgba(16,185,129,0.2)]">
-            <Printer className="h-6 w-6 text-emerald-300" aria-hidden="true" />
-          </div>
-          <div>
-            <span className="text-xl font-black uppercase tracking-tight text-white">
-              Identificación del ganado
-            </span>
-            <Badge className="ml-3 rounded-full border-none bg-indigo-500 px-3 py-0.5 text-[11px] font-black uppercase tracking-widest text-black">
-              {animals.length} animales
-            </Badge>
-          </div>
+        <div className="flex flex-wrap items-center gap-3">
+          <span className="text-lg sm:text-xl font-black uppercase tracking-tight text-white">
+            Identificación del ganado
+          </span>
+          <Badge className="rounded-full border border-white/20 bg-indigo-600 px-3 py-0.5 text-[11px] font-bold uppercase tracking-wider text-white">
+            {animals.length} animales
+          </Badge>
         </div>
       }
+      subtitle="Etiqueta impresa, chapeta NFC o transpondedor"
       description="Etiqueta impresa, chapeta NFC o transpondedor"
-      fullWidth
+      icon={<Printer className="h-4 w-4 text-emerald-300" aria-hidden="true" />}
+      themeColor="emerald"
       className={cn(
-        '!max-w-[1500px] !h-[94dvh] !max-h-[94dvh] flex flex-col overflow-hidden rounded-xl border border-white/10 bg-[#020617] p-0',
+        '!h-[92dvh] !max-h-[92dvh] flex flex-col overflow-hidden bg-card text-foreground',
         fullViewport && '!w-screen !max-w-none !h-dvh !max-h-none !rounded-none'
       )}
-      themeColor="emerald"
-      icon={null}
-      bodyClassName="p-0 overflow-hidden flex-1 min-h-0 flex flex-col focus:outline-none"
+      bodyClassName="flex-1 min-h-0 flex flex-col gap-4 p-4 sm:p-5 overflow-y-auto bg-card text-foreground focus:outline-none"
       footer={
-        <div className="flex shrink-0 flex-col gap-4 border-t border-white/10 bg-[#020617] px-5 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-10">
+        <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-3 bg-card text-foreground px-5 py-3 sm:px-6">
           <Button
+            type="button"
             variant="ghost"
             onClick={onClose}
-            className="h-12 rounded-xl px-8 text-[12px] font-black uppercase tracking-[0.3em] text-muted-foreground hover:bg-destructive/5 hover:text-destructive/80"
+            className="h-10 rounded-xl px-5 text-xs font-bold uppercase tracking-wider text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
           >
             Cerrar panel
           </Button>
 
           {mode === 'qr' && (
             <Button
+              type="button"
               onClick={() => {
                 handlePrint(printRef.current, paperFormat);
                 onSuccess?.('Etiquetas generadas');
               }}
-              className="h-16 gap-4 rounded-lg border-t border-white/30 bg-gradient-to-r from-emerald-600 to-emerald-500 px-10 text-[14px] font-black uppercase tracking-[0.3em] text-black shadow-[0_20px_50px_rgba(16,185,129,0.4)] hover:from-emerald-500 hover:to-emerald-400 active:scale-95"
+              className="h-10 gap-2 rounded-xl bg-emerald-600 px-6 text-xs font-bold uppercase tracking-wider text-white shadow-sm hover:bg-emerald-700 active:scale-95"
             >
-              <Zap size={20} className="text-black" aria-hidden="true" />
+              <Zap size={16} className="text-white" aria-hidden="true" />
               Lanzar impresión
             </Button>
           )}
         </div>
       }
     >
-      <div className="border-b border-white/10 px-5 py-4 sm:px-8">
+      <div className="rounded-xl border border-border bg-slate-900 dark:bg-slate-950 p-3 sm:p-4">
         <TagModeSwitch mode={mode} onChange={setMode} />
       </div>
 
-      <div className="flex flex-1 flex-col overflow-hidden bg-[#020617] lg:flex-row">
-        <div className="flex min-w-0 flex-1 flex-col overflow-hidden border-white/10 lg:border-r">
+      <div className="flex flex-1 min-h-0 flex-col overflow-hidden rounded-xl border border-border bg-card text-foreground lg:flex-row">
+        <div className="flex min-w-0 flex-1 flex-col overflow-hidden border-border lg:border-r">
           {mode === 'qr' && (
             <TagPrintPreview
               animals={animals}

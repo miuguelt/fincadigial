@@ -138,65 +138,96 @@ export const FoodTypeFormModal: React.FC<FoodTypeFormModalProps> = ({
       onOpenChange={(open) => !open && onClose()}
       title={isEditing ? 'Editar Tipo de Alimento / Forraje' : 'Registrar Nuevo Forraje o Alimento'}
       subtitle={isEditing ? `Actualizando: ${formData.food_type}` : 'Catálogo nutricional y praderas de la finca'}
-      size="lg"
+      size="3xl"
+      themeColor="emerald"
+      footer={
+        <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2 px-5 sm:px-6 py-3.5">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={onClose}
+            disabled={loading}
+            className="w-full sm:w-auto min-h-[40px] rounded-xl"
+          >
+            Cancelar
+          </Button>
+          <Button
+            type="submit"
+            form="food-type-form"
+            size="sm"
+            disabled={loading}
+            className="w-full sm:w-auto min-h-[40px] rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold gap-1.5"
+          >
+            <Save className="w-4 h-4" />
+            {loading ? 'Guardando...' : isEditing ? 'Guardar Cambios' : 'Registrar Forraje'}
+          </Button>
+        </div>
+      }
     >
-      <form onSubmit={handleSubmit} className="space-y-4 py-2">
-        {/* Preset Selector for New Item */}
-        {!isEditing && (
-          <div className="p-3 bg-emerald-500/5 dark:bg-emerald-950/20 border border-emerald-500/20 rounded-xl space-y-1.5">
-            <Label className="text-xs font-bold text-emerald-800 dark:text-emerald-300 flex items-center gap-1.5">
-              <Sparkles className="w-3.5 h-3.5 text-emerald-600" />
-              Plantillas Rápidas de Forrajes en Colombia (Opcional)
+      <form id="food-type-form" onSubmit={handleSubmit} className="space-y-4">
+        {/* Nombre y Plantilla en 2 columnas paralelas */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
+          {/* Nombre del forraje */}
+          <div className={isEditing ? 'lg:col-span-2 space-y-1.5' : 'space-y-1.5'}>
+            <Label className="text-xs font-bold text-foreground">
+              Nombre del Alimento o Forraje <span className="text-destructive">*</span>
             </Label>
-            <select
-              value={selectedPreset}
-              onChange={(e) => handleApplyPreset(e.target.value)}
-              className="w-full h-9 text-xs rounded-lg border border-border bg-background px-3 font-medium focus:ring-2 focus:ring-emerald-500/20 focus:outline-none"
-            >
-              <option value="">Seleccionar plantilla (Kikuyo, Brachiarias, Mombaza, Botón de Oro, etc.)...</option>
-              {COLOMBIAN_FORAGE_PRESETS.map((p) => (
-                <option key={p.name} value={p.name}>
-                  {p.name} • {p.proteinRange}
-                </option>
-              ))}
-            </select>
+            <Input
+              value={formData.food_type}
+              onChange={(e) => {
+                setFormData((prev) => ({ ...prev, food_type: e.target.value }));
+                if (errors.food_type) setErrors((prev) => ({ ...prev, food_type: '' }));
+              }}
+              placeholder="Ej: Pasto Brachiaria brizantha (Toledo), Silo de Maíz, Sal 8%..."
+              className="h-10 text-sm font-medium"
+              required
+            />
+            {errors.food_type && <p className="text-xs text-destructive font-medium">{errors.food_type}</p>}
+            <SuggestionChips
+              suggestions={[
+                'Pasto Kikuyo (Pennisetum clandestinum)',
+                'Brachiaria Decumbens',
+                'Brachiaria Brizantha (Toledo)',
+                'Pasto Guinea (Mombaza)',
+                'Pasto Estrella Africana',
+                'Botón de Oro (Tithonia diversifolia)',
+                'Silo de Maíz',
+                'Sal Mineralizada 8%',
+              ]}
+              value={formData.food_type}
+              onSelect={(v) => {
+                setFormData((prev) => ({ ...prev, food_type: String(v) }));
+                if (errors.food_type) setErrors((prev) => ({ ...prev, food_type: '' }));
+              }}
+              className="mt-1"
+            />
           </div>
-        )}
 
-        {/* Nombre del forraje */}
-        <div className="space-y-1.5">
-          <Label className="text-xs font-bold text-foreground">
-            Nombre del Alimento o Forraje <span className="text-destructive">*</span>
-          </Label>
-          <Input
-            value={formData.food_type}
-            onChange={(e) => {
-              setFormData((prev) => ({ ...prev, food_type: e.target.value }));
-              if (errors.food_type) setErrors((prev) => ({ ...prev, food_type: '' }));
-            }}
-            placeholder="Ej: Pasto Brachiaria brizantha (Toledo), Silo de Maíz, Sal 8%..."
-            className="h-10 text-sm font-medium"
-            required
-          />
-          {errors.food_type && <p className="text-xs text-destructive font-medium">{errors.food_type}</p>}
-          <SuggestionChips
-            suggestions={[
-              'Pasto Kikuyo (Pennisetum clandestinum)',
-              'Brachiaria Decumbens',
-              'Brachiaria Brizantha (Toledo)',
-              'Pasto Guinea (Mombaza)',
-              'Pasto Estrella Africana',
-              'Botón de Oro (Tithonia diversifolia)',
-              'Silo de Maíz',
-              'Sal Mineralizada 8%',
-            ]}
-            value={formData.food_type}
-            onSelect={(v) => {
-              setFormData((prev) => ({ ...prev, food_type: String(v) }));
-              if (errors.food_type) setErrors((prev) => ({ ...prev, food_type: '' }));
-            }}
-            className="mt-1"
-          />
+          {/* Preset Selector for New Item */}
+          {!isEditing && (
+            <div className="p-3 bg-emerald-500/5 dark:bg-emerald-950/20 border border-emerald-500/20 rounded-xl space-y-1.5">
+              <Label className="text-xs font-bold text-emerald-800 dark:text-emerald-300 flex items-center gap-1.5">
+                <Sparkles className="w-3.5 h-3.5 text-emerald-600" />
+                Plantillas Rápidas de Forrajes en Colombia (Opcional)
+              </Label>
+              <select
+                value={selectedPreset}
+                onChange={(e) => handleApplyPreset(e.target.value)}
+                className="w-full h-10 text-xs rounded-lg border border-border bg-background px-3 font-medium focus:ring-2 focus:ring-emerald-500/20 focus:outline-none"
+              >
+                <option value="">Seleccionar plantilla (Kikuyo, Brachiarias, Mombaza, Botón de Oro, etc.)...</option>
+                {COLOMBIAN_FORAGE_PRESETS.map((p) => (
+                  <option key={p.name} value={p.name}>
+                    {p.name} • {p.proteinRange}
+                  </option>
+                ))}
+              </select>
+              <p className="text-[11px] text-muted-foreground">
+                Aplica automáticamente manejo agronómico y aforo de referencia para pasturas colombianas.
+              </p>
+            </div>
+          )}
         </div>
 
         {/* Parámetros de Extensión y Fechas */}
@@ -253,73 +284,61 @@ export const FoodTypeFormModal: React.FC<FoodTypeFormModalProps> = ({
               onChange={(e) => setFormData((prev) => ({ ...prev, harvest_date: e.target.value }))}
               className="h-9 text-xs"
             />
+            {errors.harvest_date && <p className="text-xs text-destructive font-medium">{errors.harvest_date}</p>}
           </div>
         </div>
 
-        {/* Manejos agronómicos */}
-        <div className="space-y-1.5">
-          <Label className="text-xs font-bold text-foreground flex items-center gap-1">
-            <Leaf className="w-3.5 h-3.5 text-emerald-500" />
-            Manejo Agronómico / Instrucciones de Suministro
-          </Label>
-          <Textarea
-            value={formData.handlings}
-            onChange={(e) => setFormData((prev) => ({ ...prev, handlings: e.target.value }))}
-            placeholder="Días de descanso requeridos, fertilización nitrogenada, rotación de potreros o dosis diaria..."
-            rows={2}
-            className="text-xs leading-relaxed"
-          />
-          <SuggestionChips
-            suggestions={[
-              'Periodo de descanso de 30 a 35 días; fertilización post-pastoreo.',
-              'Corte a 10 cm del suelo cada 45 días; suministro fresco picado.',
-              'Rotación en franjas diarias con cerca eléctrica y agua en parcela.',
-            ]}
-            value={formData.handlings}
-            onSelect={(v) => setFormData((prev) => ({ ...prev, handlings: String(v) }))}
-            className="mt-1"
-          />
-        </div>
+        {/* Manejos y Aforos en 2 columnas paralelas */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
+          {/* Manejos agronómicos */}
+          <div className="space-y-1.5">
+            <Label className="text-xs font-bold text-foreground flex items-center gap-1">
+              <Leaf className="w-3.5 h-3.5 text-emerald-500" />
+              Manejo Agronómico / Instrucciones de Suministro
+            </Label>
+            <Textarea
+              value={formData.handlings}
+              onChange={(e) => setFormData((prev) => ({ ...prev, handlings: e.target.value }))}
+              placeholder="Días de descanso requeridos, fertilización nitrogenada, rotación de potreros o dosis diaria..."
+              rows={2}
+              className="text-xs leading-relaxed"
+            />
+            <SuggestionChips
+              suggestions={[
+                'Periodo de descanso de 30 a 35 días; fertilización post-pastoreo.',
+                'Corte a 10 cm del suelo cada 45 días; suministro fresco picado.',
+                'Rotación en franjas diarias con cerca eléctrica y agua en parcela.',
+              ]}
+              value={formData.handlings}
+              onSelect={(v) => setFormData((prev) => ({ ...prev, handlings: String(v) }))}
+              className="mt-1"
+            />
+          </div>
 
-        {/* Aforo y mediciones */}
-        <div className="space-y-1.5">
-          <Label className="text-xs font-bold text-foreground flex items-center gap-1">
-            <Scale className="w-3.5 h-3.5 text-amber-500" />
-            Aforos, Calibres y Calidad Bromatológica
-          </Label>
-          <Textarea
-            value={formData.gauges}
-            onChange={(e) => setFormData((prev) => ({ ...prev, gauges: e.target.value }))}
-            placeholder="Aforo esperado (kg/m²), porcentaje de proteína bruta (% PB), materia seca (% MS)..."
-            rows={2}
-            className="text-xs leading-relaxed"
-          />
-          <SuggestionChips
-            suggestions={[
-              'Aforo promedio 2.5 kg/m² verde; materia seca estimada 20%.',
-              'Aforo alto 3.8 kg/m²; excelente contenido de proteína cruda (14-16%).',
-              'Aforo moderado 1.8 kg/m²; requerimiento de descanso zootécnico.',
-            ]}
-            value={formData.gauges}
-            onSelect={(v) => setFormData((prev) => ({ ...prev, gauges: String(v) }))}
-            className="mt-1"
-          />
-        </div>
-
-        {/* Action Buttons */}
-        <div className="flex items-center justify-end gap-2 pt-2 border-t border-border/40">
-          <Button type="button" variant="outline" size="sm" onClick={onClose} disabled={loading}>
-            Cancelar
-          </Button>
-          <Button
-            type="submit"
-            size="sm"
-            disabled={loading}
-            className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold gap-1.5"
-          >
-            <Save className="w-4 h-4" />
-            {loading ? 'Guardando...' : isEditing ? 'Guardar Cambios' : 'Registrar Forraje'}
-          </Button>
+          {/* Aforo y mediciones */}
+          <div className="space-y-1.5">
+            <Label className="text-xs font-bold text-foreground flex items-center gap-1">
+              <Scale className="w-3.5 h-3.5 text-amber-500" />
+              Aforos, Calibres y Calidad Bromatológica
+            </Label>
+            <Textarea
+              value={formData.gauges}
+              onChange={(e) => setFormData((prev) => ({ ...prev, gauges: e.target.value }))}
+              placeholder="Aforo esperado (kg/m²), porcentaje de proteína bruta (% PB), materia seca (% MS)..."
+              rows={2}
+              className="text-xs leading-relaxed"
+            />
+            <SuggestionChips
+              suggestions={[
+                'Aforo promedio 2.5 kg/m² verde; materia seca estimada 20%.',
+                'Aforo alto 3.8 kg/m²; excelente contenido de proteína cruda (14-16%).',
+                'Aforo moderado 1.8 kg/m²; requerimiento de descanso zootécnico.',
+              ]}
+              value={formData.gauges}
+              onSelect={(v) => setFormData((prev) => ({ ...prev, gauges: String(v) }))}
+              className="mt-1"
+            />
+          </div>
         </div>
       </form>
     </GenericModal>

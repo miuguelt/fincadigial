@@ -204,18 +204,16 @@ export function MilkDashboard({ fincaId, tableComponent, initialTab = 'overview'
         themeColor="blue"
         size="2xl"
       >
-        <div className="p-4 sm:p-6 bg-card rounded-b-2xl">
-          <MilkEntryFormWidget
-            onSuccess={(record) => {
-              setIsEntryModalOpen(false);
-              loadData();
-              emitDataRefresh('milk-production');
-              onRecordSaved?.(record);
-              if (tableComponent) setActiveTab('table');
-            }}
-            onCancel={() => setIsEntryModalOpen(false)}
-          />
-        </div>
+        <MilkEntryFormWidget
+          onSuccess={(record) => {
+            setIsEntryModalOpen(false);
+            loadData();
+            emitDataRefresh('milk-production');
+            onRecordSaved?.(record);
+            if (tableComponent) setActiveTab('table');
+          }}
+          onCancel={() => setIsEntryModalOpen(false)}
+        />
       </GenericModal>
 
       <GenericModal
@@ -225,17 +223,15 @@ export function MilkDashboard({ fincaId, tableComponent, initialTab = 'overview'
         themeColor="blue"
         size="3xl"
       >
-        <div className="p-4 sm:p-6 bg-card rounded-b-2xl">
-          <MilkBulkImport
-            fincaId={fincaId}
-            onSuccess={() => {
-              setIsImportModalOpen(false);
-              loadData();
-              emitDataRefresh('milk-production');
-              if (tableComponent) setActiveTab('table');
-            }}
-          />
-        </div>
+        <MilkBulkImport
+          fincaId={fincaId}
+          onSuccess={() => {
+            setIsImportModalOpen(false);
+            loadData();
+            emitDataRefresh('milk-production');
+            if (tableComponent) setActiveTab('table');
+          }}
+        />
       </GenericModal>
     </div>
   );

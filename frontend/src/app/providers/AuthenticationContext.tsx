@@ -68,7 +68,6 @@ const setCachedUser = (u: User | null) => {
     }
     const payload = { user: u, cachedAt: Date.now() }
     ssSet(LS_USER_CACHE_KEY, JSON.stringify(payload))
-    console.log('[AuthContext] Usuario cacheado por 1 hora')
   } catch { /* noop */ }
 }
 
@@ -82,11 +81,9 @@ const getCachedUser = (): User | null => {
     if (!cachedAt || age > USER_CACHE_TTL) {
       // Expirado (> 1 hora): limpiar y devolver null
       ssRemove(LS_USER_CACHE_KEY)
-      console.log('[AuthContext] Caché de usuario expirado (edad:', Math.round(age / 1000 / 60), 'min)')
       return null
     }
 
-    console.log('[AuthContext] Usuario recuperado del caché (edad:', Math.round(age / 1000 / 60), 'min)')
     return parsed?.user || null
   } catch {
     return null
@@ -95,7 +92,6 @@ const getCachedUser = (): User | null => {
 
 const invalidateUserCache = () => {
   ssRemove(LS_USER_CACHE_KEY)
-  console.log('[AuthContext] Caché de usuario invalidado')
 }
 
 const AUTO_LOGIN_BLOCK_KEY = 'auth:auto_login_block';
@@ -205,7 +201,6 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         setLoading(false)
         prefetchRoleRoutes(cachedUser.role)
         clearAutoLoginBlock()
-        console.log('[AuthContext] Usando usuario del caché (1h), evitando llamada a /auth/me')
         return
       }
     }
@@ -659,7 +654,6 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   // Método para refrescar datos del usuario (invalidando caché)
   const refreshUserData = useCallback(async () => {
-    console.log('[AuthContext] Invalidando caché y refrescando datos del usuario')
     invalidateUserCache()
     await checkAuthStatus({ force: true })
   }, [checkAuthStatus])

@@ -6,8 +6,8 @@
  * servidor combinaciones que no existen.
  */
 import { useState } from 'react';
-import { X } from 'lucide-react';
-import { motion } from 'framer-motion';
+import { DollarSign } from 'lucide-react';
+import { GenericModal } from '@/shared/ui/common/GenericModal';
 import { Button } from '@/shared/ui/button';
 import { Input } from '@/shared/ui/input';
 import { SuggestionChips } from '@/shared/ui/SuggestionChips';
@@ -28,9 +28,11 @@ const emptyForm = (): NewTransaction => ({
 });
 
 const FIELD_CLASS =
-  'h-11 w-full rounded-xl border border-border/50 bg-background/50 px-3 text-sm font-semibold transition-all focus:outline-none focus:ring-2 focus:ring-emerald-500/20';
+  'h-10 w-full rounded-xl border border-border bg-background px-3 text-sm font-semibold text-foreground transition-all focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500';
 
-const LABEL_CLASS = 'text-xs font-black uppercase tracking-wider text-muted-foreground';
+const LABEL_CLASS = 'block text-xs font-bold uppercase tracking-wider text-muted-foreground';
+
+const TRANSACTION_FORM_ID = 'new-transaction-form';
 
 interface Props {
   onClose: () => void;
@@ -51,44 +53,57 @@ export function NewTransactionModal({ onClose, onSubmit, submitting }: Props) {
     update({ transaction_type, category: CATEGORIES[transaction_type][0] });
 
   return (
-    <div className="vl-modal-overlay fixed inset-0 z-50 flex items-center justify-center p-4">
-      <motion.div
-        initial={{ opacity: 0, scale: 0.95 }}
-        animate={{ opacity: 1, scale: 1 }}
-        exit={{ opacity: 0, scale: 0.95 }}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="nuevo-movimiento"
-        className="vl-modal-surface flex max-h-[90dvh] w-full max-w-md flex-col overflow-hidden rounded-2xl border border-border/80 text-foreground shadow-2xl"
-      >
-        <div className="flex shrink-0 items-center justify-between bg-emerald-700 p-6 text-white">
-          <div>
-            <h2 id="nuevo-movimiento" className="text-xl font-bold">Nuevo Movimiento</h2>
-            <p className="mt-0.5 text-xs text-emerald-50">Registra una entrada o una salida de plata</p>
-          </div>
+    <GenericModal
+      isOpen={true}
+      onOpenChange={(open) => {
+        if (!open) onClose();
+      }}
+      size="2xl"
+      themeColor="emerald"
+      icon={<DollarSign className="h-4 w-4 text-white" />}
+      title="Nuevo Movimiento"
+      subtitle="Registra una entrada o una salida de plata en la finca"
+      description="Formulario para registrar un ingreso o gasto financiero"
+      className="max-h-[90dvh]"
+      footer={
+        <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 px-5 py-3.5 sm:px-6 bg-background">
           <Button
+            type="button"
             variant="ghost"
             onClick={onClose}
-            aria-label="Cerrar"
-            className="h-11 w-11 rounded-full p-0 text-white hover:bg-white/10"
+            disabled={submitting}
+            className="h-10 w-full sm:w-auto rounded-xl px-5 font-semibold text-muted-foreground hover:text-foreground"
           >
-            <X className="h-5 w-5" />
+            Cancelar
+          </Button>
+          <Button
+            type="submit"
+            form={TRANSACTION_FORM_ID}
+            loading={submitting}
+            className="h-10 w-full sm:w-auto rounded-xl px-6 font-bold bg-emerald-600 hover:bg-emerald-700 text-white"
+          >
+            Registrar
           </Button>
         </div>
-
-        <form
-          onSubmit={(event) => {
-            event.preventDefault();
-            if (!(Number(form.amount) > 0)) {
-              setAmountError('Ingresa un monto mayor a cero.');
-              return;
-            }
-            onSubmit(form);
-          }}
-          className="space-y-4 overflow-y-auto p-6"
-        >
+      }
+    >
+      <form
+        id={TRANSACTION_FORM_ID}
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (!(Number(form.amount) > 0)) {
+            setAmountError('Ingresa un monto mayor a cero.');
+            return;
+          }
+          onSubmit(form);
+        }}
+        className="space-y-4"
+      >
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div className="space-y-1.5">
-            <label className={LABEL_CLASS} htmlFor="tipo-movimiento">Tipo de movimiento</label>
+            <label className={LABEL_CLASS} htmlFor="tipo-movimiento">
+              Tipo de movimiento
+            </label>
             <select
               id="tipo-movimiento"
               className={FIELD_CLASS}
@@ -101,7 +116,9 @@ export function NewTransactionModal({ onClose, onSubmit, submitting }: Props) {
           </div>
 
           <div className="space-y-1.5">
-            <label className={LABEL_CLASS} htmlFor="categoria-movimiento">Categoría</label>
+            <label className={LABEL_CLASS} htmlFor="categoria-movimiento">
+              Categoría
+            </label>
             <select
               id="categoria-movimiento"
               className={FIELD_CLASS}
@@ -109,15 +126,23 @@ export function NewTransactionModal({ onClose, onSubmit, submitting }: Props) {
               onChange={(event) => update({ category: event.target.value })}
             >
               {CATEGORIES[form.transaction_type].map((category) => (
-                <option key={category} value={category}>{category}</option>
+                <option key={category} value={category}>
+                  {category}
+                </option>
               ))}
             </select>
           </div>
+        </div>
 
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-start">
           <div className="space-y-1.5">
-            <label className={LABEL_CLASS} htmlFor="monto-movimiento">Monto en pesos</label>
+            <label className={LABEL_CLASS} htmlFor="monto-movimiento">
+              Monto en pesos
+            </label>
             <div className="relative">
-              <span className="absolute left-3 top-1/2 -translate-y-1/2 font-semibold text-muted-foreground/60">$</span>
+              <span className="absolute left-3 top-1/2 -translate-y-1/2 font-semibold text-muted-foreground">
+                $
+              </span>
               <Input
                 id="monto-movimiento"
                 type="number"
@@ -126,7 +151,7 @@ export function NewTransactionModal({ onClose, onSubmit, submitting }: Props) {
                 min="1"
                 required
                 placeholder="0"
-                className="h-11 rounded-xl border-border/50 bg-background/50 pl-7 font-semibold"
+                className="h-10 rounded-xl border-border bg-background pl-7 font-semibold"
                 value={form.amount}
                 onChange={(event) => update({ amount: event.target.value })}
               />
@@ -140,68 +165,61 @@ export function NewTransactionModal({ onClose, onSubmit, submitting }: Props) {
               suggestions={['50000', '100000', '250000', '500000', '1000000', '2500000']}
               value={form.amount}
               onSelect={(v) => update({ amount: String(v) })}
-              className="mt-1"
             />
           </div>
 
           <div className="space-y-1.5">
-            <label className={LABEL_CLASS} htmlFor="fecha-movimiento">Fecha</label>
+            <label className={LABEL_CLASS} htmlFor="fecha-movimiento">
+              Fecha
+            </label>
             <Input
               id="fecha-movimiento"
               type="date"
               max={getTodayColombia()}
               required
-              className="h-11 rounded-xl border-border/50 bg-background/50"
+              className="h-10 rounded-xl border-border bg-background font-semibold"
               value={form.date}
               onChange={(event) => update({ date: event.target.value })}
             />
           </div>
+        </div>
 
-          <div className="space-y-1.5">
-            <label className={LABEL_CLASS} htmlFor="descripcion-movimiento">Descripción</label>
-            <Input
-              id="descripcion-movimiento"
-              type="text"
-              placeholder="Para acordarte de qué fue"
-              className="h-11 rounded-xl border-border/50 bg-background/50"
-              value={form.description}
-              onChange={(event) => update({ description: event.target.value })}
-            />
-            <SuggestionChips
-              suggestions={
-                form.transaction_type === 'Ingreso'
-                  ? [
-                      'Venta de leche quincenal',
-                      'Venta de novillos cebados',
-                      'Venta de terneros de destete',
-                      'Venta de queso o subproductos',
-                      'Ingreso por servicios de monta',
-                    ]
-                  : [
-                      'Compra de concentrado y sales',
-                      'Pago de jornales y vaquería',
-                      'Mantenimiento de cercas y potreros',
-                      'Medicamentos y vacunas del lote',
-                      'Combustible y transporte',
-                    ]
-              }
-              value={form.description}
-              onSelect={(v) => update({ description: String(v) })}
-              className="mt-1"
-            />
-          </div>
-
-          <div className="flex justify-end gap-3 border-t border-border/30 pt-4">
-            <Button type="button" variant="ghost" onClick={onClose} className="h-11 rounded-xl px-4 font-semibold">
-              Cancelar
-            </Button>
-            <Button type="submit" loading={submitting} className="h-11 rounded-xl px-6 font-bold">
-              Registrar
-            </Button>
-          </div>
-        </form>
-      </motion.div>
-    </div>
+        <div className="space-y-1.5">
+          <label className={LABEL_CLASS} htmlFor="descripcion-movimiento">
+            Descripción
+          </label>
+          <Input
+            id="descripcion-movimiento"
+            type="text"
+            placeholder="Para acordarte de qué fue"
+            className="h-10 rounded-xl border-border bg-background"
+            value={form.description}
+            onChange={(event) => update({ description: event.target.value })}
+          />
+          <SuggestionChips
+            suggestions={
+              form.transaction_type === 'Ingreso'
+                ? [
+                    'Venta de leche quincenal',
+                    'Venta de novillos cebados',
+                    'Venta de terneros de destete',
+                    'Venta de queso o subproductos',
+                    'Ingreso por servicios de monta',
+                  ]
+                : [
+                    'Compra de concentrado y sales',
+                    'Pago de jornales y vaquería',
+                    'Mantenimiento de cercas y potreros',
+                    'Medicamentos y vacunas del lote',
+                    'Combustible y transporte',
+                  ]
+            }
+            value={form.description}
+            onSelect={(v) => update({ description: String(v) })}
+          />
+        </div>
+      </form>
+    </GenericModal>
   );
 }
 

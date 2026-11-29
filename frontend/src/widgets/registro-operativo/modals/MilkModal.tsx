@@ -77,8 +77,35 @@ export function MilkModal({
   };
 
   return (
-    <ModalWrapper open={open} onClose={onClose} title="🥛 Registrar Ordeño">
-      <form onSubmit={handleSubmit} className="space-y-4">
+    <ModalWrapper
+      open={open}
+      onClose={onClose}
+      title="🥛 Registrar Ordeño"
+      size="xl"
+      themeColor="amber"
+      footer={
+        <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2 px-5 sm:px-6 py-3">
+          <Button
+            type="button"
+            variant="outline"
+            onClick={onClose}
+            disabled={saving}
+            className="w-full sm:w-auto min-h-11 rounded-xl font-bold"
+          >
+            Cancelar
+          </Button>
+          <Button
+            type="submit"
+            form="registro-ordeno-form"
+            disabled={saving || lactatingAnimals.length === 0}
+            className="w-full sm:w-auto min-h-11 px-6 bg-amber-600 hover:bg-amber-700 text-white rounded-xl border-amber-600 hover:border-amber-700 text-sm sm:text-base font-bold"
+          >
+            {saving ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" />Guardando...</> : '✅ Guardar Ordeño'}
+          </Button>
+        </div>
+      }
+    >
+      <form id="registro-ordeno-form" onSubmit={handleSubmit} className="space-y-4">
         {lactatingAnimals.length === 0 ? (
           <div className="rounded-xl border border-amber-300/70 bg-amber-50 p-3.5 text-xs text-amber-900 dark:border-amber-800/40 dark:bg-amber-950/30 dark:text-amber-200 space-y-1.5" role="status">
             <div className="flex items-center gap-2 font-bold text-amber-800 dark:text-amber-200">
@@ -133,7 +160,7 @@ export function MilkModal({
           </div>
         )}
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div>
             <label htmlFor="ordeno-litros" className="block text-sm font-medium text-foreground mb-1.5">Litros <span className="text-danger">*</span></label>
             <input id="ordeno-litros" type="number" inputMode="decimal" min="0" step="0.1" placeholder="0" value={form.liters}
@@ -147,11 +174,11 @@ export function MilkModal({
               {SESSIONS.map(s => <option key={s} value={s}>{s}</option>)}
             </select>
           </div>
-        </div>
-        <div>
-          <label htmlFor="ordeno-fecha" className="block text-sm font-medium text-foreground mb-1.5">📅 Fecha</label>
-          <input id="ordeno-fecha" type="date" max={getTodayColombia()} value={form.date} onChange={e => setForm({ ...form, date: e.target.value })}
-            className={`w-full px-4 py-3 min-h-11 rounded-xl border border-border bg-background text-sm focus:outline-none focus:ring-2 ${RING}`} />
+          <div>
+            <label htmlFor="ordeno-fecha" className="block text-sm font-medium text-foreground mb-1.5">📅 Fecha</label>
+            <input id="ordeno-fecha" type="date" max={getTodayColombia()} value={form.date} onChange={e => setForm({ ...form, date: e.target.value })}
+              className={`w-full px-4 py-3 min-h-11 rounded-xl border border-border bg-background text-sm focus:outline-none focus:ring-2 ${RING}`} />
+          </div>
         </div>
         <div>
           <label htmlFor="ordeno-notas" className="block text-sm font-medium text-foreground mb-1.5">Notas (opcional)</label>
@@ -159,9 +186,6 @@ export function MilkModal({
             placeholder="Ej: bajó la producción, se le vio la ubre inflamada"
             className={`w-full px-4 py-3 rounded-xl border border-border bg-background text-sm focus:outline-none focus:ring-2 ${RING} resize-none`} />
         </div>
-        <Button type="submit" disabled={saving || lactatingAnimals.length === 0} className="w-full h-12 bg-amber-600 hover:bg-amber-700 text-white rounded-xl border-amber-600 hover:border-amber-700 text-base font-bold">
-          {saving ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" />Guardando...</> : '✅ Guardar Ordeño'}
-        </Button>
       </form>
     </ModalWrapper>
   );

@@ -1,4 +1,3 @@
-
 import { Link } from 'react-router-dom';
 
 const Footer = () => {
@@ -15,15 +14,15 @@ const Footer = () => {
           </div>
           <div>
             <h3 className="text-lg font-semibold mb-4 text-white">Contacto</h3>
-            <p className="text-sm opacity-90">Dirección: Velez, Santander</p>
+            <p className="text-sm opacity-90">Ubicación: Vélez, Santander</p>
             <p className="text-sm opacity-90">Correo: info@fincavillaluz.edu.co</p>
             <p className="text-sm opacity-90">Teléfono: (57) 123 456 7890</p>
           </div>
           <div>
-            <h3 className="text-lg font-semibold mb-4 text-white">Enlaces Rápidos</h3>
+            <h3 className="text-lg font-semibold mb-4 text-white">Enlaces rápidos</h3>
             <ul className="space-y-2">
               <li><Link to="/" className="text-sm opacity-90 hover:opacity-100 hover:underline transition-opacity">Inicio</Link></li>
-              <li><Link to="/login" className="text-sm opacity-90 hover:opacity-100 hover:underline transition-opacity">Iniciar Sesión</Link></li>
+              <li><Link to="/login" className="text-sm opacity-90 hover:opacity-100 hover:underline transition-opacity">Iniciar sesión</Link></li>
               <li><Link to="/signup" className="text-sm opacity-90 hover:opacity-100 hover:underline transition-opacity">Registrarse</Link></li>
             </ul>
           </div>

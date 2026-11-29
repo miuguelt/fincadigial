@@ -312,10 +312,9 @@ export const UserHistoryModal = ({ user, onClose }: UserHistoryModalProps) => {
     <Modal
       isOpen={true}
       onClose={onClose}
-      size="2xl"
+      size="6xl"
       description={`${user.fullname} • ${user.email}`}
       variant="compact"
-      fullScreen
       allowFullScreenToggle
     >
       <ModalHeader>
@@ -328,7 +327,7 @@ export const UserHistoryModal = ({ user, onClose }: UserHistoryModalProps) => {
       <ModalContent>
         <ModalBody>
           {/* User Info and Statistics */}
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-6 gap-4 mb-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4 mb-6">
             <Card>
               <CardHeader className="pb-2">
                 <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-1">
@@ -422,12 +421,12 @@ export const UserHistoryModal = ({ user, onClose }: UserHistoryModalProps) => {
                 />
               </div>
             </div>
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               <Select
                 value={selectedActivityType}
                 onValueChange={setSelectedActivityType}
               >
-                <SelectTrigger className="w-48">
+                <SelectTrigger className="w-full sm:w-48">
                   <Filter className="w-4 h-4 mr-2" />
                   <SelectValue placeholder="Tipo de Actividad" />
                 </SelectTrigger>
@@ -458,7 +457,7 @@ export const UserHistoryModal = ({ user, onClose }: UserHistoryModalProps) => {
                 value={selectedDateRange}
                 onValueChange={setSelectedDateRange}
               >
-                <SelectTrigger className="w-40">
+                <SelectTrigger className="w-full sm:w-40">
                   <Calendar className="w-4 h-4 mr-2" />
                   <SelectValue placeholder="Período" />
                 </SelectTrigger>
@@ -489,7 +488,7 @@ export const UserHistoryModal = ({ user, onClose }: UserHistoryModalProps) => {
             onValueChange={setActiveTab}
             className="w-full"
           >
-            <TabsList className="grid w-full grid-cols-4">
+            <TabsList className="grid w-full grid-cols-2 sm:grid-cols-4 h-auto gap-1">
               <TabsTrigger value="timeline">Línea de Tiempo</TabsTrigger>
               <TabsTrigger value="animals">Animales a Cargo</TabsTrigger>
               <TabsTrigger value="activities">Actividades Médicas</TabsTrigger>

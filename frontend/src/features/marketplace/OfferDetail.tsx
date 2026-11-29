@@ -44,8 +44,17 @@ export function OfferDetail({ id, onClose, onEdit, onCopy, onConversation }: Pro
     catch { setError('No pudimos copiar el enlace. Puedes copiar la dirección de esta página.'); }
   };
   return <GenericModal isOpen onOpenChange={open => { if (!open && !busy) onClose(); }} size="2xl" themeColor="emerald"
-    title={offer?.product_name ?? 'Publicación del mercado'} description="Consulta los detalles y conversa directamente con quien publicó." bodyClassName="overflow-y-auto p-0">
-    <div className="market market-detail">
+    title={offer?.product_name ?? 'Publicación del mercado'} description="Consulta los detalles y conversa directamente con quien publicó."
+    footer={
+      <div className="flex flex-wrap items-center justify-between gap-2 px-5 sm:px-6 py-3.5">
+        <div className="flex flex-wrap items-center gap-2">
+          {offer?.community_visible && <button type="button" className="market-button" onClick={() => void copyLink()}><Copy size={16} aria-hidden="true" />Copiar enlace</button>}
+          {offer && !offer.is_owner && <button type="button" className="market-button" onClick={() => setReport(!report)}><Flag size={16} aria-hidden="true" />{report ? 'Cancelar reporte' : 'Reportar publicación'}</button>}
+        </div>
+        <button type="button" className="market-button ml-auto" disabled={busy} onClick={onClose}>Cerrar</button>
+      </div>
+    }>
+    <div className="market market-detail !p-0">
       {query.isPending && <div className="market-skeleton animate-pulse" role="status">Cargando publicación…</div>}
       {query.isError && <MarketNotice message={marketError(query.error)} retry={() => void query.refetch()} />}
       {error && <MarketNotice message={error} retry={() => { setError(''); void query.refetch(); }} />}
@@ -84,10 +93,6 @@ export function OfferDetail({ id, onClose, onEdit, onCopy, onConversation }: Pro
             <p className="market-help">El mensaje y los acuerdos quedan guardados en «Mis intercambios».</p>
           </form>}
         </>}
-        <div className="market-actions">
-          {offer.community_visible && <button className="market-button" onClick={() => void copyLink()}><Copy size={16} aria-hidden="true" />Copiar enlace</button>}
-          {!offer.is_owner && <button className="market-button" onClick={() => setReport(!report)}><Flag size={16} aria-hidden="true" />{report ? 'Cancelar reporte' : 'Reportar publicación'}</button>}
-        </div>
         <details className="market-safety"><summary><ShieldCheck size={18} aria-hidden="true" />Consejos para un intercambio seguro</summary>
           <p>Revisa el producto, la cantidad y la identidad de la otra persona. Acuerden precio o trueque, fecha y lugar antes de desplazarse. Evita anticipos a desconocidos y nunca compartas claves ni códigos de verificación.</p>
           <p>Villa Luz facilita el contacto y guarda el historial. Ustedes organizan el pago y la entrega. No hay cobros ni pagos dentro de este módulo.</p>

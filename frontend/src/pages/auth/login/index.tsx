@@ -143,8 +143,6 @@ const LoginForm = () => {
     let timeoutId: ReturnType<typeof setTimeout> | null = null;
 
     try {
-      console.log('🔐 Starting login with credentials:', { identification: idToUse, password: '***' });
-
       // Usar el servicio de autenticación estándar con timeout optimizado
       const loginData = {
         identification: idToUse, // enviar como cadena
@@ -159,8 +157,6 @@ const LoginForm = () => {
 
       const response = await Promise.race([loginPromise, timeoutPromise]) as any;
       if (timeoutId) clearTimeout(timeoutId);
-
-      console.log('✅ Login successful:', response);
 
       // Extraer datos del usuario y token de forma optimizada
       const _res: any = response;
@@ -198,7 +194,6 @@ const LoginForm = () => {
           // Determinar rol canónico antes de llamar a login() para evitar navegación intermedia
           const finalUserData = completeUserData as any;
           const canonBefore = normalizeRole((finalUserData as any).role);
-          console.log('🔍 Role normalization:', { role: (finalUserData as any).role, canonBefore });
 
           if (!canonBefore) {
             console.error('❌ Invalid role:', (finalUserData as any).role);
@@ -208,8 +203,6 @@ const LoginForm = () => {
 
           const fromPath = (location.state as any)?.from?.pathname;
           login(finalUserData, token, fromPath);
-          const sessionVia = isCookieOnlySession || !token ? 'cookie-only' : 'token/cookie';
-          console.log(`✅ Session established successfully (via ${sessionVia})`);
           setSuccessMessage(isCookieOnlySession || !token ? 'Inicio de sesión exitoso. Sesión validada mediante cookie segura.' : 'Inicio de sesión exitoso.');
 
           if (successTimerRef.current) {

@@ -576,28 +576,30 @@ export const TreatmentSuppliesModal: React.FC<TreatmentSuppliesModalProps> = ({
             <GenericModal
                 isOpen={isOpen}
                 onOpenChange={(open) => !open && onClose()}
-                title={
-                    <div className="flex items-center justify-between w-full pr-8">
-                        <div className="flex items-center gap-2">
-                            <span>Detalle del Tratamiento {treatment?.id ? `#${treatment.id}` : ''}</span>
-                            <Button
-                                variant="ghost"
-                                size="sm"
-                                className="h-7 w-7 p-0 hover:bg-primary/20 hover:text-primary transition-colors"
-                                onClick={(e) => {
-                                    e.stopPropagation();
-                                    if (treatment?.id) refreshAssociations(treatment.id, true, 'all');
-                                }}
-                                title="Refrescar datos (bypass cache)"
-                            >
-                                <RefreshCw className={cn("h-4 w-4", (loadingVaccines || loadingMedications) && "animate-spin")} />
-                            </Button>
-                        </div>
-                    </div>
+                title={`Detalle del Tratamiento ${treatment?.id ? `#${treatment.id}` : ""}`}
+                headerExtra={
+                    <Button
+                        variant="ghost"
+                        size="sm"
+                        className="h-8 w-8 p-0 rounded-full bg-white/10 text-white hover:bg-white/20 hover:text-white transition-colors"
+                        onClick={(e) => {
+                            e.stopPropagation();
+                            if (treatment?.id) refreshAssociations(treatment.id, true, "all");
+                        }}
+                        title="Refrescar datos (bypass cache)"
+                        aria-label="Refrescar datos del tratamiento"
+                    >
+                        <RefreshCw className={cn("h-4 w-4", (loadingVaccines || loadingMedications) && "animate-spin")} />
+                    </Button>
                 }
-                size="2xl"
+                size="4xl"
                 enableBackdropBlur
                 description="Vacunas y medicamentos asociados al tratamiento seleccionado"
+                footer={
+                    <div className="flex justify-end px-5 sm:px-6 py-3 border-t border-border/60 bg-muted/25 rounded-b-2xl">
+                        <Button variant="outline" onClick={(e) => { e.stopPropagation(); onClose(); }}>Cerrar</Button>
+                    </div>
+                }
                 className={`bg-card text-card-foreground border border-border/80 shadow-2xl ${className}`}
                 zIndex={zIndex || 1200}
             >
@@ -730,10 +732,6 @@ export const TreatmentSuppliesModal: React.FC<TreatmentSuppliesModalProps> = ({
                         loadingVaccines={loadingVaccines}
                         loadingMedications={loadingMedications}
                     />
-
-                    <div className="flex justify-end pt-4 border-t">
-                        <Button variant="outline" onClick={(e) => { e.stopPropagation(); onClose(); }}>Cerrar</Button>
-                    </div>
                 </div>
             </GenericModal>
 

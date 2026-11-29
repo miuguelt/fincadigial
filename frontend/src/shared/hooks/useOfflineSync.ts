@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { offlineQueue } from '@/shared/api/offline/offlineQueue';
+import { hasClientSession } from '@/shared/api/client/session';
 
 export interface SyncStatus {
   pending: number;
@@ -13,6 +14,14 @@ export interface OfflineSyncResult {
   isOnline: boolean;
   syncStatus: SyncStatus;
   syncNow: () => Promise<void>;
+}
+
+function canSyncSession(): boolean {
+  if (!hasClientSession()) return false;
+  if (typeof window !== 'undefined' && window.location.pathname.startsWith('/login')) {
+    return false;
+  }
+  return true;
 }
 
 export function useOfflineSync(): OfflineSyncResult {
@@ -39,6 +48,10 @@ export function useOfflineSync(): OfflineSyncResult {
   }, []);
 
   const syncNow = useCallback(async () => {
+    if (!canSyncSession()) {
+      await refresh();
+      return;
+    }
     setIsSyncing(true);
     try {
       await offlineQueue.resetStuckOperations();
@@ -52,10 +65,14 @@ export function useOfflineSync(): OfflineSyncResult {
   useEffect(() => {
     refresh();
 
+    let visibilityTimer: ReturnType<typeof setTimeout> | null = null;
+
     const handleOnline = () => {
       setIsOnline(true);
       refresh();
+      if (!canSyncSession()) return;
       setTimeout(() => {
+        if (!canSyncSession()) return;
         offlineQueue.resetStuckOperations().then(() => offlineQueue.syncQueue()).catch(() => {});
       }, 500);
     };
@@ -64,8 +81,11 @@ export function useOfflineSync(): OfflineSyncResult {
     const handleVisibility = () => {
       if (document.visibilityState === 'visible') {
         refresh();
-        if (typeof navigator !== 'undefined' && navigator.onLine) {
-          setTimeout(() => {
+        if (typeof navigator !== 'undefined' && navigator.onLine && canSyncSession()) {
+          if (visibilityTimer) clearTimeout(visibilityTimer);
+          visibilityTimer = setTimeout(() => {
+            visibilityTimer = null;
+            if (!canSyncSession()) return;
             offlineQueue.resetStuckOperations().then(() => offlineQueue.syncQueue()).catch(() => {});
           }, 300);
         }
@@ -80,13 +100,14 @@ export function useOfflineSync(): OfflineSyncResult {
 
     const interval = setInterval(refresh, 15000);
     const syncInterval = setInterval(() => {
-      if (typeof navigator !== 'undefined' && navigator.onLine && !document.hidden) {
+      if (typeof navigator !== 'undefined' && navigator.onLine && !document.hidden && canSyncSession()) {
         offlineQueue.syncQueue().catch(() => {});
       }
     }, 60000);
     const unsub = offlineQueue.onSyncResult(() => refresh());
 
     return () => {
+      if (visibilityTimer) clearTimeout(visibilityTimer);
       window.removeEventListener('online', handleOnline);
       window.removeEventListener('offline', handleOffline);
       window.removeEventListener('offline-queue-synced', handleSynced);

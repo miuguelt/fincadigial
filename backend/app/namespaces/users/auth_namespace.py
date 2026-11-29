@@ -331,7 +331,13 @@ class LoginResource(Resource):
                         "password": "Requerido",
                     }
                 )
-            user = User.query.filter(or_(*filters)).first()
+            from sqlalchemy.orm import joinedload
+
+            user = (
+                User.query.options(joinedload(User.finca))
+                .filter(or_(*filters))
+                .first()
+            )
             if not user:
                 logger.warning(f"Login failed: User not found for filters: {filters}")
                 log_authentication_attempt(
@@ -497,7 +503,13 @@ class RefreshTokenResource(Resource):
                 user_id_int = int(current_user_id)
             except Exception:
                 user_id_int = current_user_id
-            user = User.get_by_id(user_id_int)
+            from sqlalchemy.orm import joinedload
+
+            user = (
+                User.query.options(joinedload(User.finca))
+                .filter(User.id == user_id_int)
+                .first()
+            )
             if not user or not user.status:
                 return APIResponse.error("Usuario inválido o inactivo", status_code=403)
 
@@ -633,7 +645,13 @@ class CurrentUserResource(Resource):
                 user_id_int = int(user_id)
             except Exception:
                 user_id_int = user_id
-            user = User.get_by_id(user_id_int)
+            from sqlalchemy.orm import joinedload
+
+            user = (
+                User.query.options(joinedload(User.finca))
+                .filter(User.id == user_id_int)
+                .first()
+            )
 
             if not user:
                 return APIResponse.not_found("Usuario")
@@ -702,7 +720,13 @@ class ChangePasswordResource(Resource):
             except Exception:
                 user_id_int = user_id
 
-            user = User.get_by_id(user_id_int)
+            from sqlalchemy.orm import joinedload
+
+            user = (
+                User.query.options(joinedload(User.finca))
+                .filter(User.id == user_id_int)
+                .first()
+            )
             if not user:
                 return APIResponse.not_found("Usuario")
             if not user.status:

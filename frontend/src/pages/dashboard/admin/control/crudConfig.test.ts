@@ -66,7 +66,7 @@ describe('crudConfig & serviceAdapter', () => {
         animal_id: 10,
         checkup_date: '',
       })
-    ).toBe('La fecha de chequeo es obligatoria.');
+    ).toBe('La fecha de la revisión es obligatoria.');
 
     expect(
       validateControlForm({
@@ -82,7 +82,7 @@ describe('crudConfig & serviceAdapter', () => {
         checkup_date: '2026-08-31',
         height: -10,
       })
-    ).toBe('La altura no puede ser negativa.');
+    ).toBe('La alzada no puede ser negativa.');
 
     expect(
       validateControlForm({

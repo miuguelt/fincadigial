@@ -68,33 +68,40 @@ export function ControlEntryFormWidget({
   return (
     <form
       onSubmit={form.handleSubmit(onSubmit)}
-      className="flex min-h-full flex-col gap-5"
+      className="flex flex-col gap-4"
       aria-busy={isSubmitting}
     >
-      <div className="space-y-5">
+      <div className="space-y-4">
         <ControlEntryCommonFields
           form={form}
           animals={animals ?? []}
           loadingAnimals={loadingAnimals}
+          mode={mode}
         />
 
         <ControlEntryModeFields form={form} mode={mode} />
       </div>
 
-      <div className="sticky bottom-0 z-10 mt-auto grid grid-cols-2 gap-2 border-t border-border bg-card px-3 py-3 -mx-3 sm:-mx-5 sm:px-5">
+      <div className="mt-2 flex flex-col-reverse gap-2 border-t border-border/60 pt-4 sm:flex-row sm:items-center sm:justify-end">
         {onCancel && (
-          <Button type="button" variant="outline" className="min-h-12 w-full font-bold" onClick={onCancel} disabled={isSubmitting}>
+          <Button
+            type="button"
+            variant="outline"
+            className="min-h-11 w-full rounded-xl font-bold sm:w-auto sm:min-w-[110px]"
+            onClick={onCancel}
+            disabled={isSubmitting}
+          >
             Cancelar
           </Button>
         )}
         <Button
           type="submit"
           disabled={isSubmitting || loadingAnimals}
-          className={`min-h-12 w-full font-bold ${onCancel ? '' : 'col-span-2'} ${submitColor}`}
+          className={`min-h-11 w-full rounded-xl font-bold sm:w-auto sm:min-w-[160px] ${submitColor}`}
         >
           {isSubmitting ? (
             <>
-              <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
               Guardando...
             </>
           ) : (

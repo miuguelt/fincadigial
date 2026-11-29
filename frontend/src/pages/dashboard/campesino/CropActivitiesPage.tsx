@@ -325,18 +325,35 @@ const CropActivitiesPage: React.FC = () => {
         isOpen={showForm}
         onOpenChange={(val) => !val && setShowForm(false)}
         title="Registrar Labor"
-        size="md"
+        subtitle="Anota la actividad realizada en el cultivo o potrero"
+        size="2xl"
         themeColor="blue"
         enableBackdropBlur
+        footer={
+          <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 px-5 sm:px-6 py-3.5">
+            <Button type="button" variant="outline" onClick={() => setShowForm(false)} disabled={saving}>
+              Cancelar
+            </Button>
+            <Button
+              type="button"
+              onClick={handleSave}
+              disabled={saving}
+              className="bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-bold"
+            >
+              {saving ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" /> Guardando...</> : 'Guardar Labor'}
+            </Button>
+          </div>
+        }
       >
-        <div className="space-y-4 pt-2">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           {/* Selector de tipo */}
-          <div>
+          <div className="sm:col-span-2">
             <p className="text-sm font-medium text-foreground mb-2">¿Qué hice?</p>
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
               {ACTIVITY_TYPES.map(t => (
                 <button
                   key={t.value}
+                  type="button"
                   onClick={() => setForm(f => ({ ...f, activity_type: t.value }))}
                   className={`flex flex-col items-center gap-1 p-2.5 rounded-xl border-2 transition-all text-xs font-semibold ${
                     form.activity_type === t.value ? `${t.border} ${t.color}` : 'border-border bg-background text-muted-foreground'
@@ -350,23 +367,23 @@ const CropActivitiesPage: React.FC = () => {
           </div>
 
           {/* Fecha */}
-          <div>
-            <label className="block text-sm font-medium text-foreground mb-1.5">📅 ¿Cuándo?</label>
+          <div className={plots.length > 0 ? '' : 'sm:col-span-2'}>
+            <label className="block text-sm font-medium text-foreground mb-1.5">Fecha de labor</label>
             <input
               type="date" value={form.activity_date}
               onChange={e => setForm(f => ({ ...f, activity_date: e.target.value }))}
-              className="w-full px-4 py-3 rounded-xl border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/30"
+              className="w-full px-4 py-2.5 rounded-xl border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/30"
             />
           </div>
 
           {/* Parcela */}
           {plots.length > 0 && (
             <div>
-              <label className="block text-sm font-medium text-foreground mb-1.5">🌱 ¿En qué parcela?</label>
+              <label className="block text-sm font-medium text-foreground mb-1.5">Parcela</label>
               <select
                 value={form.crop_plot_id}
                 onChange={e => setForm(f => ({ ...f, crop_plot_id: e.target.value }))}
-                className="w-full px-3 py-3 rounded-xl border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/30"
+                className="w-full px-3 py-2.5 rounded-xl border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/30"
               >
                 <option value="">Sin parcela específica</option>
                 {plots.map(p => <option key={p.value} value={p.value}>{p.label}</option>)}
@@ -375,21 +392,22 @@ const CropActivitiesPage: React.FC = () => {
           )}
 
           {/* Descripción */}
-          <div>
+          <div className="sm:col-span-2">
             <label className="block text-sm font-medium text-foreground mb-1.5">¿Qué hizo exactamente?</label>
             <textarea
               rows={2}
               placeholder="Ej: Rié el cultivo de maíz por 2 horas..."
               value={form.description}
               onChange={e => setForm(f => ({ ...f, description: e.target.value }))}
-              className="w-full px-4 py-3 rounded-xl border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/30 resize-none"
+              className="w-full px-4 py-2.5 rounded-xl border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/30 resize-none"
             />
           </div>
 
           {/* Detalles adicionales (colapsable) */}
           <button
+            type="button"
             onClick={() => setShowDetails(v => !v)}
-            className="w-full flex items-center justify-between py-2 text-sm text-muted-foreground hover:text-foreground transition-colors"
+            className="sm:col-span-2 w-full flex items-center justify-between py-2 text-sm text-muted-foreground hover:text-foreground transition-colors"
           >
             <span>+ Agregar insumos y costo (opcional)</span>
             <ChevronDown className={`w-4 h-4 transition-transform ${showDetails ? 'rotate-180' : ''}`} />
@@ -401,59 +419,48 @@ const CropActivitiesPage: React.FC = () => {
                 initial={{ height: 0, opacity: 0 }}
                 animate={{ height: 'auto', opacity: 1 }}
                 exit={{ height: 0, opacity: 0 }}
-                className="overflow-hidden space-y-3"
+                className="sm:col-span-2 overflow-hidden grid grid-cols-1 sm:grid-cols-2 gap-4"
               >
                 <div>
-                  <label className="block text-sm font-medium text-foreground mb-1.5">📦 Insumo utilizado</label>
+                  <label className="block text-sm font-medium text-foreground mb-1.5">Insumo utilizado</label>
                   <input
                     type="text" placeholder="Ej: Urea, Herbicida, Semilla"
                     value={form.input_name}
                     onChange={e => setForm(f => ({ ...f, input_name: e.target.value }))}
-                    className="w-full px-4 py-3 rounded-xl border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/30"
+                    className="w-full px-4 py-2.5 rounded-xl border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/30"
                   />
                 </div>
-                <div className="flex gap-3">
-                  <div className="flex-1">
-                    <label className="block text-sm font-medium text-foreground mb-1.5">Cantidad</label>
-                    <input
-                      type="number" min="0" step="0.01" placeholder="0"
-                      value={form.quantity}
-                      onChange={e => setForm(f => ({ ...f, quantity: e.target.value }))}
-                      className="w-full px-4 py-3 rounded-xl border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/30"
-                    />
-                  </div>
-                  <div className="flex-1">
-                    <label className="block text-sm font-medium text-foreground mb-1.5">Unidad</label>
-                    <input
-                      type="text" placeholder="kg, litros, bultos"
-                      value={form.unit}
-                      onChange={e => setForm(f => ({ ...f, unit: e.target.value }))}
-                      className="w-full px-4 py-3 rounded-xl border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/30"
-                    />
-                  </div>
-                </div>
                 <div>
-                  <label className="block text-sm font-medium text-foreground mb-1.5">💰 Costo ($)</label>
+                  <label className="block text-sm font-medium text-foreground mb-1.5">Costo ($)</label>
                   <input
                     type="number" min="0" step="100" placeholder="0"
                     value={form.cost}
                     onChange={e => setForm(f => ({ ...f, cost: e.target.value }))}
-                    className="w-full px-4 py-3 rounded-xl border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/30"
+                    className="w-full px-4 py-2.5 rounded-xl border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/30"
                   />
                   <p className="text-xs text-muted-foreground mt-1">Si ingresa un costo, se creará un registro financiero automáticamente.</p>
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-foreground mb-1.5">Cantidad</label>
+                  <input
+                    type="number" min="0" step="0.01" placeholder="0"
+                    value={form.quantity}
+                    onChange={e => setForm(f => ({ ...f, quantity: e.target.value }))}
+                    className="w-full px-4 py-2.5 rounded-xl border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/30"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-foreground mb-1.5">Unidad</label>
+                  <input
+                    type="text" placeholder="kg, litros, bultos"
+                    value={form.unit}
+                    onChange={e => setForm(f => ({ ...f, unit: e.target.value }))}
+                    className="w-full px-4 py-2.5 rounded-xl border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/30"
+                  />
                 </div>
               </motion.div>
             )}
           </AnimatePresence>
-          <div className="pt-2 pb-4">
-            <Button
-              onClick={handleSave}
-              disabled={saving}
-              className="w-full bg-blue-600 hover:bg-blue-700 text-white rounded-xl py-3 text-base font-bold"
-            >
-              {saving ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" /> Guardando...</> : '✅ Guardar Labor'}
-            </Button>
-          </div>
         </div>
       </GenericModal>
 

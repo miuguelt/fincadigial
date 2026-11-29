@@ -5,6 +5,7 @@ const treeState = (dialog: AnimalPageRuntime['ancestors']) => ({
   isOpen: dialog.isOpen,
   animal: dialog.animal,
   levels: dialog.levels,
+  graph: dialog.graph,
   counts: dialog.counts,
   summary: dialog.summary,
   edgeExamples: dialog.edgeExamples,
@@ -59,6 +60,15 @@ export function buildAnimalPageOverlays(runtime: AnimalPageRuntime): AnimalPageO
       onOpenAncestors: openGeneticTreeModal,
       onLoadAncestors: ancestors.loadMore,
       onLoadDescendants: descendants.loadMore,
+      onEditAnimal: (record: any) => {
+        const id = Number(record?.id ?? record?.idAnimal ?? 0);
+        if (!id || typeof window === 'undefined') return;
+        const search = new URLSearchParams(window.location.search);
+        search.set('edit', String(id));
+        ancestors.close();
+        descendants.close();
+        navigate(`?${search.toString()}`);
+      },
     },
     bulk: {
       bulkModal: runtime.bulkModal,

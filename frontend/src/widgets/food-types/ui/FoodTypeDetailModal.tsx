@@ -56,7 +56,7 @@ export const FoodTypeDetailModal: React.FC<FoodTypeDetailModalProps> = ({
       isOpen={isOpen}
       onOpenChange={(open) => !open && onClose()}
       footer={
-        <div className="flex items-center justify-between w-full gap-2">
+        <div className="flex flex-wrap items-center justify-between w-full gap-2 px-5 sm:px-6 py-3.5">
           {onOpenAforo && (
             <Button
               variant="outline"
@@ -99,10 +99,10 @@ export const FoodTypeDetailModal: React.FC<FoodTypeDetailModalProps> = ({
       }
       title={
         <div className="flex items-center gap-2 flex-wrap">
-          <span className="text-xl font-black text-foreground">{name}</span>
+          <span className="text-xl font-black text-white">{name}</span>
           <Badge
             variant="outline"
-            className={`text-xs font-bold px-2.5 py-0.5 rounded-lg border gap-1 ${category.badgeClass}`}
+            className="text-xs font-bold px-2.5 py-0.5 rounded-lg border bg-white/15 text-white border-white/25 gap-1"
           >
             <span>{category.icon}</span>
             <span>{category.label}</span>
@@ -110,9 +110,9 @@ export const FoodTypeDetailModal: React.FC<FoodTypeDetailModalProps> = ({
         </div>
       }
       subtitle="Ficha Técnica Bromatológica y Zootécnica"
-      size="xl"
+      size="3xl"
     >
-      <div className="space-y-5 py-2">
+      <div className="space-y-5">
         <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as any)} className="w-full">
           <TabsList className="grid grid-cols-3 w-full bg-muted/60 p-1 rounded-xl">
             <TabsTrigger value="profile" className="rounded-lg text-xs font-bold gap-1.5">
@@ -227,7 +227,7 @@ export const FoodTypeDetailModal: React.FC<FoodTypeDetailModalProps> = ({
           {/* TAB 2: Potreros Sembrados */}
           <TabsContent value="fields" className="space-y-3 pt-3">
             {linkedFields.length > 0 ? (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-[350px] overflow-y-auto pr-1">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                 {linkedFields.map((field) => {
                   const animalCount = field.animal_count ?? 0;
                   const isOccupied = animalCount > 0 || String(field.state || '').toLowerCase().includes('ocupado');

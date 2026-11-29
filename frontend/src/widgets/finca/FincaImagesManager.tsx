@@ -15,13 +15,12 @@ import {
 } from "@/entities/finca/api/fincaImage.service";
 import { Alert, AlertDescription } from "@/shared/ui/alert";
 import { Button } from "@/shared/ui/button";
+import { GenericModal } from "@/shared/ui/common/GenericModal";
 import {
 	Dialog,
 	DialogContent,
 	DialogDescription,
-	DialogHeader,
 	DialogTitle,
-	DialogTrigger,
 } from "@/shared/ui/dialog";
 import { Progress } from "@/shared/ui/progress";
 
@@ -282,69 +281,86 @@ export function FincaImagesManager({
 
 	return (
 		<>
-		<Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-			{trigger !== undefined ? (
-				trigger ? <DialogTrigger asChild>{trigger}</DialogTrigger> : null
-			) : !isControlled ? (
-				<DialogTrigger asChild>
-					<Button variant="outline" size="sm" className="flex items-center gap-2">
-						<ImageIcon className="h-4 w-4" /> Fotos (
-						{loading ? "..." : images.length})
-					</Button>
-				</DialogTrigger>
-			) : null}
-			<DialogContent
-				fullWidth
-				className="max-h-[92dvh] overflow-y-auto sm:h-[92dvh]"
+		{trigger !== undefined ? (
+			trigger ? (
+				<span className="inline-flex" onClick={() => setDialogOpen(true)}>
+					{trigger}
+				</span>
+			) : null
+		) : !isControlled ? (
+			<Button
+				type="button"
+				variant="outline"
+				size="sm"
+				className="flex items-center gap-2"
+				onClick={() => setDialogOpen(true)}
 			>
-				<DialogHeader>
-					<DialogTitle>Fotos de {fincaName}</DialogTitle>
-					<DialogDescription className="sr-only">
-						Administra las fotos de la finca seleccionada.
-					</DialogDescription>
-				</DialogHeader>
-				<div className="space-y-6">
-					<UploadZone
-						inputId={`finca-image-upload-${fincaId}`}
-						uploading={uploading}
-						onUpload={handleFileUpload}
-					/>
-					{uploading && (
-						<div className="space-y-2">
-							<div className="flex items-center justify-between text-sm">
-								<span>Subiendo imágenes...</span>
-								<span className="font-medium">{uploadProgress}%</span>
-							</div>
-							<Progress value={uploadProgress} className="h-2" />
-						</div>
-					)}
-					{error && (
-						<Alert variant="destructive">
-							<AlertCircle className="h-4 w-4" />
-							<AlertDescription>{error}</AlertDescription>
-						</Alert>
-					)}
-					{success && (
-						<Alert className="border-success bg-success/10">
-							<CheckCircle2 className="h-4 w-4 text-success" />
-							<AlertDescription className="text-success-foreground">
-								{success}
-							</AlertDescription>
-						</Alert>
-					)}
-					<ImageGrid
-						images={images}
-						onSetPrimary={handleSetPrimary}
-						onDelete={handleDelete}
-						onPreview={setPreviewUrl}
-						loading={loading}
-					/>
+				<ImageIcon className="h-4 w-4" /> Fotos (
+				{loading ? "..." : images.length})
+			</Button>
+		) : null}
+
+		<GenericModal
+			isOpen={dialogOpen}
+			onOpenChange={setDialogOpen}
+			title={`Fotos de ${fincaName}`}
+			subtitle="Administra las fotos de la finca y selecciona la imagen principal"
+			description="Administra las fotos de la finca seleccionada."
+			icon={<ImageIcon className="h-4 w-4 text-white" />}
+			themeColor="emerald"
+			size="5xl"
+			footer={
+				<div className="flex justify-end px-5 sm:px-6 py-3.5">
+					<Button type="button" variant="outline" onClick={() => setDialogOpen(false)}>
+						Cerrar
+					</Button>
 				</div>
-			</DialogContent>
-		</Dialog>
+			}
+		>
+			<div className="space-y-6">
+				<UploadZone
+					inputId={`finca-image-upload-${fincaId}`}
+					uploading={uploading}
+					onUpload={handleFileUpload}
+				/>
+				{uploading && (
+					<div className="space-y-2">
+						<div className="flex items-center justify-between text-sm">
+							<span>Subiendo imágenes...</span>
+							<span className="font-medium">{uploadProgress}%</span>
+						</div>
+						<Progress value={uploadProgress} className="h-2" />
+					</div>
+				)}
+				{error && (
+					<Alert variant="destructive">
+						<AlertCircle className="h-4 w-4" />
+						<AlertDescription>{error}</AlertDescription>
+					</Alert>
+				)}
+				{success && (
+					<Alert className="border-success bg-success/10">
+						<CheckCircle2 className="h-4 w-4 text-success" />
+						<AlertDescription className="text-success-foreground">
+							{success}
+						</AlertDescription>
+					</Alert>
+				)}
+				<ImageGrid
+					images={images}
+					onSetPrimary={handleSetPrimary}
+					onDelete={handleDelete}
+					onPreview={setPreviewUrl}
+					loading={loading}
+				/>
+			</div>
+		</GenericModal>
 		{previewUrl && (
 			<Dialog open={Boolean(previewUrl)} onOpenChange={(open) => !open && setPreviewUrl(null)}>
-				<DialogContent className="max-w-4xl p-1 bg-black/90">
+				<DialogContent
+					className="max-w-4xl p-2 bg-black/95 border-white/15"
+					closeButtonClassName="bg-white/15 text-white hover:bg-white/30 hover:text-white border border-white/20"
+				>
 					<DialogTitle className="sr-only">
 						Vista previa de foto
 					</DialogTitle>

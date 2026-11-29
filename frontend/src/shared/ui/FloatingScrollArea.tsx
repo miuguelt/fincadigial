@@ -235,13 +235,13 @@ export function FloatingScrollArea({
   }, [scrollRef]);
 
   return (
-    <div className={cn('relative min-h-0 min-w-0 group/fsa', containerClassName)}>
+    <div className={cn('relative flex min-h-0 min-w-0 flex-col group/fsa', containerClassName)}>
       <div
         {...rest}
         ref={setNode}
         onScroll={handleScroll}
         className={cn(
-          'h-full w-full min-h-0 no-native-scrollbar',
+          'w-full min-h-0 min-w-0 flex-1 no-native-scrollbar',
           vertical ? 'overflow-y-auto' : 'overflow-y-hidden',
           horizontal ? 'overflow-x-auto' : 'overflow-x-hidden',
           dragging && 'select-none',

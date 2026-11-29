@@ -42,15 +42,41 @@ export function MarketOfferFormModal({
 			open={open}
 			onClose={onClose}
 			title={editId ? "Editar Oferta" : "Nueva Oferta de Mercado"}
+			subtitle="Publica productos, ganado o necesidades de la finca"
+			themeColor="purple"
+			size="2xl"
+			footer={
+				<div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 px-5 sm:px-6 py-3.5">
+					<Button type="button" variant="outline" onClick={onClose} disabled={saving}>
+						Cancelar
+					</Button>
+					<Button
+						type="button"
+						onClick={handleSave}
+						disabled={saving}
+						className="bg-purple-600 hover:bg-purple-700 text-white rounded-xl font-bold"
+					>
+						{saving ? (
+							<>
+								<Loader2 className="w-4 h-4 mr-2 animate-spin" />
+								Publicando...
+							</>
+						) : (
+							"Publicar Oferta"
+						)}
+					</Button>
+				</div>
+			}
 		>
-			<div className="p-5 space-y-4">
-				<div>
+			<div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+				<div className="sm:col-span-2">
 					<p className="text-sm font-medium text-foreground mb-2">
 						¿Qué quiero hacer?
 					</p>
 					<div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
 						{OFFER_TYPES.map((t) => (
 							<button
+								type="button"
 								key={t.value}
 								onClick={() => setForm((f) => ({ ...f, offer_type: t.value }))}
 								className={`flex flex-col items-center gap-1.5 p-3 rounded-xl border-2 transition-all text-[11px] md:text-xs font-semibold ${form.offer_type === t.value ? `${t.border} ${t.color}` : "border-border bg-background text-muted-foreground"}`}
@@ -76,46 +102,15 @@ export function MarketOfferFormModal({
 						size="lg"
 					/>
 					{form.product_name && (
-						<div className="mt-2 text-center text-3xl">
+						<div className="mt-1.5 text-2xl">
 							{getProductEmoji(form.product_name)}
 						</div>
 					)}
 				</div>
 
-				<div className="flex gap-3">
-					<div className="flex-1">
-						<label className="block text-sm font-medium text-foreground mb-1.5">
-							Cantidad
-						</label>
-						<Input
-							type="number"
-							min="0"
-							step="0.01"
-							placeholder="0"
-							value={form.quantity}
-							onChange={(e) =>
-								setForm((f) => ({ ...f, quantity: e.target.value }))
-							}
-							size="lg"
-						/>
-					</div>
-					<div className="flex-1">
-						<label className="block text-sm font-medium text-foreground mb-1.5">
-							Unidad
-						</label>
-						<Input
-							type="text"
-							placeholder="kg, litros, cabezas"
-							value={form.unit}
-							onChange={(e) => setForm((f) => ({ ...f, unit: e.target.value }))}
-							size="lg"
-						/>
-					</div>
-				</div>
-
 				<div>
 					<label className="block text-sm font-medium text-foreground mb-1.5">
-						💰 Precio por unidad
+						Precio por unidad (COP)
 					</label>
 					<Input
 						type="number"
@@ -128,40 +123,69 @@ export function MarketOfferFormModal({
 					/>
 				</div>
 
-				<div className="flex gap-3">
-					<div className="flex-1">
-						<label className="block text-sm font-medium text-foreground mb-1.5">
-							📞 Contacto
-						</label>
-						<Input
-							type="text"
-							placeholder="Nombre"
-							value={form.contact_name}
-							onChange={(e) =>
-								setForm((f) => ({ ...f, contact_name: e.target.value }))
-							}
-							size="lg"
-						/>
-					</div>
-					<div className="flex-1">
-						<label className="block text-sm font-medium text-foreground mb-1.5">
-							&nbsp;
-						</label>
-						<Input
-							type="tel"
-							placeholder="300 123 4567"
-							value={form.contact_phone}
-							onChange={(e) =>
-								setForm((f) => ({ ...f, contact_phone: e.target.value }))
-							}
-							size="lg"
-						/>
-					</div>
+				<div>
+					<label className="block text-sm font-medium text-foreground mb-1.5">
+						Cantidad
+					</label>
+					<Input
+						type="number"
+						min="0"
+						step="0.01"
+						placeholder="0"
+						value={form.quantity}
+						onChange={(e) =>
+							setForm((f) => ({ ...f, quantity: e.target.value }))
+						}
+						size="lg"
+					/>
 				</div>
 
 				<div>
 					<label className="block text-sm font-medium text-foreground mb-1.5">
-						📍 Lugar de entrega
+						Unidad
+					</label>
+					<Input
+						type="text"
+						placeholder="kg, litros, cabezas"
+						value={form.unit}
+						onChange={(e) => setForm((f) => ({ ...f, unit: e.target.value }))}
+						size="lg"
+					/>
+				</div>
+
+				<div>
+					<label className="block text-sm font-medium text-foreground mb-1.5">
+						Nombre de contacto
+					</label>
+					<Input
+						type="text"
+						placeholder="Nombre"
+						value={form.contact_name}
+						onChange={(e) =>
+							setForm((f) => ({ ...f, contact_name: e.target.value }))
+						}
+						size="lg"
+					/>
+				</div>
+
+				<div>
+					<label className="block text-sm font-medium text-foreground mb-1.5">
+						Teléfono de contacto
+					</label>
+					<Input
+						type="tel"
+						placeholder="300 123 4567"
+						value={form.contact_phone}
+						onChange={(e) =>
+							setForm((f) => ({ ...f, contact_phone: e.target.value }))
+						}
+						size="lg"
+					/>
+				</div>
+
+				<div>
+					<label className="block text-sm font-medium text-foreground mb-1.5">
+						Lugar de entrega
 					</label>
 					<Input
 						type="text"
@@ -176,7 +200,7 @@ export function MarketOfferFormModal({
 
 				<div>
 					<label className="block text-sm font-medium text-foreground mb-1.5">
-						📅 Disponible hasta
+						Disponible hasta
 					</label>
 					<Input
 						type="date"
@@ -187,23 +211,6 @@ export function MarketOfferFormModal({
 						size="lg"
 					/>
 				</div>
-			</div>
-
-			<div className="px-5 pb-5">
-				<Button
-					onClick={handleSave}
-					disabled={saving}
-					className="w-full bg-purple-600 hover:bg-purple-700 text-white rounded-xl py-3 text-base font-bold"
-				>
-					{saving ? (
-						<>
-							<Loader2 className="w-4 h-4 mr-2 animate-spin" />
-							Publicando...
-						</>
-					) : (
-						"✅ Publicar Oferta"
-					)}
-				</Button>
 			</div>
 		</CampesinoModal>
 	);

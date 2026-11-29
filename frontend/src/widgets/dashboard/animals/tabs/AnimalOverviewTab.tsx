@@ -291,7 +291,7 @@ export const AnimalOverviewTab: React.FC<AnimalOverviewTabProps> = ({
               <Activity className="h-3.5 w-3.5 shrink-0" />
               <span>Padre</span>
             </div>
-            <p className="mt-1 text-sm font-black text-foreground truncate">
+            <p className="mt-1 text-sm font-black text-foreground fit-clamp">
               {fatherLabel === '-' ? 'N/A' : fatherLabel}
             </p>
           </div>
@@ -326,7 +326,7 @@ export const AnimalOverviewTab: React.FC<AnimalOverviewTabProps> = ({
               <Heart className="h-3.5 w-3.5 shrink-0" />
               <span>Madre</span>
             </div>
-            <p className="mt-1 text-sm font-black text-foreground truncate">
+            <p className="mt-1 text-sm font-black text-foreground fit-clamp">
               {motherLabel === '-' ? 'N/A' : motherLabel}
             </p>
           </div>

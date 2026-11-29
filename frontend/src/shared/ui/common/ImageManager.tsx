@@ -968,7 +968,10 @@ export function ImageManager({
         open={selectedImage !== null}
         onOpenChange={(open) => !open && setSelectedImage(null)}
       >
-        <DialogContent className="max-w-[100vw] max-h-[100vh] w-screen h-screen p-0 bg-black border-none overflow-hidden rounded-none m-0 fixed inset-0">
+        <DialogContent
+          hideCloseButton
+          className="max-w-[100vw] max-h-[100vh] w-screen h-screen p-0 bg-black border-none overflow-hidden rounded-none m-0 fixed inset-0 left-0 top-0 translate-x-0 translate-y-0"
+        >
           <DialogHeader className="sr-only">
             <DialogTitle className="flex items-center gap-2">
               {selectedImage?.is_primary && (
@@ -1028,9 +1031,9 @@ export function ImageManager({
                 />
               )}
 
-              {/* Información de la imagen - aparece solo en hover */}
-              <div className="absolute bottom-4 left-0 right-0 flex justify-center z-10 opacity-0 group-hover:opacity-100 transition-opacity duration-300 group-hover:opacity-100">
-                <div className="bg-black/80 backdrop-blur-md text-white px-6 py-3 rounded-full text-sm font-medium shadow-2xl border border-white/10">
+              {/* Información de la imagen - aparece solo en hover, separada de la barra inferior */}
+              <div className="absolute bottom-20 left-0 right-0 flex justify-center z-10 pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+                <div className="bg-black/80 backdrop-blur-md text-white px-6 py-2.5 rounded-full text-sm font-medium shadow-2xl border border-white/10">
                   {selectedImage.filename} • {(selectedImage.file_size / 1024).toFixed(0)} KB • {selectedImage.mime_type}
                   {selectedImage.is_primary && (
                     <span className="ml-2 text-yellow-400">⭐ Principal</span>

@@ -1,11 +1,22 @@
 import React from 'react';
 import { GenericModal, ModalSize } from './GenericModal';
 
-// Contexto para pasar el título definido en <ModalHeader>
-const ModalTitleContext = React.createContext<{
+type ThemeColor = React.ComponentProps<typeof GenericModal>['themeColor'];
+
+// Contexto para propagar cabecera, cuerpo y pie definidos declarativamente
+const ModalContext = React.createContext<{
   title: React.ReactNode;
   setTitle: (t: React.ReactNode) => void;
-}>({ title: '', setTitle: () => {} });
+  bodyClassName?: string;
+  setBodyClassName: (c?: string) => void;
+  footer?: React.ReactNode;
+  setFooter: (f?: React.ReactNode) => void;
+}>({
+  title: '',
+  setTitle: () => {},
+  setBodyClassName: () => {},
+  setFooter: () => {},
+});
 
 function normalizeSize(size?: ModalSize | string): ModalSize {
   if (!size) return '2xl';
@@ -23,6 +34,12 @@ export interface ModalProps {
   description?: string;
   disableAnimations?: boolean;
   title?: React.ReactNode;
+  subtitle?: React.ReactNode;
+  headerExtra?: React.ReactNode;
+  icon?: React.ReactNode;
+  themeColor?: ThemeColor;
+  footer?: React.ReactNode;
+  bodyClassName?: string;
   className?: string;
   children: React.ReactNode;
   variant?: 'default' | 'compact';
@@ -39,6 +56,12 @@ export const Modal: React.FC<ModalProps> = ({
   description,
   disableAnimations,
   title: propTitle,
+  subtitle,
+  headerExtra,
+  icon,
+  themeColor,
+  footer: propFooter,
+  bodyClassName: propBodyClassName,
   className,
   children,
   variant = 'default',
@@ -48,18 +71,38 @@ export const Modal: React.FC<ModalProps> = ({
   fullWidth = false,
 }) => {
   const [internalTitle, setInternalTitle] = React.useState<React.ReactNode>('');
+  const [internalBodyClassName, setInternalBodyClassName] = React.useState<string | undefined>(undefined);
+  const [internalFooter, setInternalFooter] = React.useState<React.ReactNode>(undefined);
+
+  const contextValue = React.useMemo(
+    () => ({
+      title: internalTitle,
+      setTitle: setInternalTitle,
+      bodyClassName: internalBodyClassName,
+      setBodyClassName: setInternalBodyClassName,
+      footer: internalFooter,
+      setFooter: setInternalFooter,
+    }),
+    [internalTitle, internalBodyClassName, internalFooter]
+  );
 
   return (
-    <ModalTitleContext.Provider value={{ title: internalTitle, setTitle: setInternalTitle }}>
+    <ModalContext.Provider value={contextValue}>
       <GenericModal
         isOpen={isOpen}
         onOpenChange={(open) => {
           if (!open) onClose();
         }}
         title={propTitle || internalTitle}
+        subtitle={subtitle}
+        headerExtra={headerExtra}
+        icon={icon}
+        themeColor={themeColor}
         size={normalizeSize(size)}
         disableAnimations={!!disableAnimations}
         className={className}
+        bodyClassName={propBodyClassName !== undefined ? propBodyClassName : internalBodyClassName}
+        footer={propFooter !== undefined ? propFooter : internalFooter}
         description={description}
         variant={variant}
         fullScreen={fullScreen}
@@ -69,7 +112,7 @@ export const Modal: React.FC<ModalProps> = ({
       >
         {children}
       </GenericModal>
-    </ModalTitleContext.Provider>
+    </ModalContext.Provider>
   );
 };
 
@@ -79,7 +122,7 @@ export const ModalContent: React.FC<React.PropsWithChildren<{ className?: string
 };
 
 export const ModalHeader: React.FC<React.PropsWithChildren<{ className?: string }>> = ({ children }) => {
-  const { setTitle } = React.useContext(ModalTitleContext);
+  const { setTitle } = React.useContext(ModalContext);
   React.useEffect(() => {
     setTitle(children);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -88,6 +131,34 @@ export const ModalHeader: React.FC<React.PropsWithChildren<{ className?: string 
   return null;
 };
 
-export const ModalBody: React.FC<React.PropsWithChildren<{ className?: string }>> = ({ children }) => {
+export const ModalBody: React.FC<React.PropsWithChildren<{ className?: string }>> = ({
+  children,
+  className,
+}) => {
+  const { setBodyClassName } = React.useContext(ModalContext);
+  React.useEffect(() => {
+    setBodyClassName(className);
+  }, [className, setBodyClassName]);
+  React.useEffect(() => {
+    return () => setBodyClassName(undefined);
+  }, [setBodyClassName]);
   return <>{children}</>;
+};
+
+export const ModalFooter: React.FC<React.PropsWithChildren<{ className?: string }>> = ({
+  children,
+  className,
+}) => {
+  const { setFooter } = React.useContext(ModalContext);
+  const content = React.useMemo(
+    () => (className ? <div className={className}>{children}</div> : children),
+    [children, className]
+  );
+  React.useEffect(() => {
+    setFooter(content);
+  }, [content, setFooter]);
+  React.useEffect(() => {
+    return () => setFooter(undefined);
+  }, [setFooter]);
+  return null;
 };

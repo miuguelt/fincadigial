@@ -1,4 +1,5 @@
 import { clearAllServiceCaches, clearServiceCaches } from '@/shared/api/service-registry';
+import { queryClient } from '@/app/bootstrap/queryClient';
 
 export interface DataRefreshDetail {
   resource?: string;
@@ -57,4 +58,5 @@ export function emitDataRefresh(resource?: string): void {
   );
 
   window.dispatchEvent(new CustomEvent('server-resource-changed', { detail }));
+  void queryClient.invalidateQueries({ refetchType: 'active' });
 }

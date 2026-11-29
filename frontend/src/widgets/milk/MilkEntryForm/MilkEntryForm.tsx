@@ -98,17 +98,17 @@ export function MilkEntryFormWidget({ onSuccess, defaultDate, onCancel }: MilkEn
   };
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="flex min-h-full flex-col gap-5" aria-busy={isSubmitting}>
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        {/* Animal Selector */}
-        <div className="space-y-2">
+    <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4" aria-busy={isSubmitting}>
+      <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-4">
+        {/* Animal Selector (2 cols) */}
+        <div className="space-y-1.5 sm:col-span-2">
           <Label htmlFor="animal_id" className="text-sm font-bold">Vaca en lactancia</Label>
           <Select
             value={selectedAnimalId?.toString()}
             onValueChange={(value) => setValue('animal_id', parseInt(value), { shouldValidate: true })}
             disabled={loadingAnimals || lactatingAnimals.length === 0}
           >
-            <SelectTrigger id="animal_id" className="h-12 rounded-xl text-base sm:text-sm" aria-invalid={Boolean(errors.animal_id)}>
+            <SelectTrigger id="animal_id" className="h-11 rounded-xl text-base sm:text-sm" aria-invalid={Boolean(errors.animal_id)}>
               <SelectValue placeholder={loadingAnimals ? 'Cargando vacas...' : lactatingAnimals.length === 0 ? 'Sin vacas en lactancia' : 'Seleccionar vaca'} />
             </SelectTrigger>
             <SelectContent>
@@ -127,8 +127,8 @@ export function MilkEntryFormWidget({ onSuccess, defaultDate, onCancel }: MilkEn
           )}
         </div>
 
-        {/* Litros Input */}
-        <div className="space-y-2">
+        {/* Litros Input (1 col) */}
+        <div className="space-y-1.5">
           <Label htmlFor="liters" className="text-sm font-bold">Litros ordeñados</Label>
           <Input
             id="liters"
@@ -139,60 +139,60 @@ export function MilkEntryFormWidget({ onSuccess, defaultDate, onCancel }: MilkEn
             max="80"
             {...register('liters', { valueAsNumber: true })}
             placeholder="Ej: 8.5"
-            className="h-12 rounded-xl text-base sm:text-sm"
+            className="h-11 rounded-xl text-base sm:text-sm"
           />
           {errors.liters && (
             <p className="text-xs text-red-500 font-medium mt-0.5">{errors.liters.message}</p>
           )}
         </div>
 
-        {/* Sesión de Ordeño Segmented Selector */}
-        <div className="space-y-2">
-          <Label className="text-sm font-bold">Turno</Label>
-          <div className="grid grid-cols-3 gap-2">
-            {[
-              { value: 'AM', label: 'Mañana (AM)' },
-              { value: 'PM', label: 'Tarde (PM)' },
-              { value: 'Extra', label: 'Extra' },
-            ].map((session) => (
-              <button
-                key={session.value}
-                type="button"
-                onClick={() => setValue('milking_session', session.value as any)}
-                aria-pressed={watch('milking_session') === session.value}
-                className={cn(
-                  'min-h-12 rounded-xl border-2 px-1.5 py-2 text-xs font-bold outline-none transition-all duration-200 active:scale-95 sm:text-sm',
-                  watch('milking_session') === session.value
-                    ? 'border-blue-700 bg-blue-50 text-blue-900 shadow-sm dark:bg-blue-950/50 dark:text-blue-100'
-                    : 'border-border bg-card text-foreground hover:bg-muted'
-                )}
-              >
-                {session.label}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {/* Fecha Input */}
-        <div className="space-y-2">
+        {/* Fecha Input (1 col) */}
+        <div className="space-y-1.5">
           <Label htmlFor="date" className="text-sm font-bold">Fecha</Label>
           <Input
             id="date"
             type="date"
             max={getTodayColombia()}
             {...register('date')}
-            className="h-12 rounded-xl text-base sm:text-sm"
+            className="h-11 rounded-xl text-base sm:text-sm"
           />
           {errors.date && <p className="text-xs font-medium text-red-500">{errors.date.message}</p>}
         </div>
       </div>
 
+      {/* Sesión de Ordeño Segmented Selector */}
+      <div className="space-y-1.5">
+        <Label className="text-sm font-bold">Turno</Label>
+        <div className="grid grid-cols-3 gap-2">
+          {[
+            { value: 'AM', label: 'Mañana (AM)' },
+            { value: 'PM', label: 'Tarde (PM)' },
+            { value: 'Extra', label: 'Extra' },
+          ].map((session) => (
+            <button
+              key={session.value}
+              type="button"
+              onClick={() => setValue('milking_session', session.value as any)}
+              aria-pressed={watch('milking_session') === session.value}
+              className={cn(
+                'min-h-11 rounded-xl border-2 px-2 py-1.5 text-xs font-bold outline-none transition-all duration-200 active:scale-95 sm:text-sm',
+                watch('milking_session') === session.value
+                  ? 'border-blue-700 bg-blue-50 text-blue-900 shadow-sm dark:bg-blue-950/50 dark:text-blue-100'
+                  : 'border-border bg-card text-foreground hover:bg-muted'
+              )}
+            >
+              {session.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
       <details className="rounded-xl border border-border bg-muted/30 open:bg-card">
-        <summary className="flex min-h-12 cursor-pointer items-center px-3 py-2 text-sm font-bold text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+        <summary className="flex min-h-11 cursor-pointer items-center px-3 py-1.5 text-sm font-bold text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
           Agregar datos de calidad (opcional)
         </summary>
-        <div className="grid grid-cols-1 gap-4 border-t border-border p-3 sm:grid-cols-3">
-          <div className="space-y-2">
+        <div className="grid grid-cols-1 gap-3 border-t border-border p-3 sm:grid-cols-3">
+          <div className="space-y-1.5">
             <Label htmlFor="fat_percentage" className="text-sm font-semibold">Grasa (%)</Label>
             <Input
               id="fat_percentage"
@@ -202,11 +202,11 @@ export function MilkEntryFormWidget({ onSuccess, defaultDate, onCancel }: MilkEn
               max="100"
               {...register('fat_percentage', { valueAsNumber: true })}
               placeholder="Ej: 3.5"
-              className="h-12 rounded-xl text-base sm:text-sm"
+              className="h-11 rounded-xl text-base sm:text-sm"
             />
           </div>
 
-          <div className="space-y-2">
+          <div className="space-y-1.5">
             <Label htmlFor="protein_percentage" className="text-sm font-semibold">Proteína (%)</Label>
             <Input
               id="protein_percentage"
@@ -216,11 +216,11 @@ export function MilkEntryFormWidget({ onSuccess, defaultDate, onCancel }: MilkEn
               max="100"
               {...register('protein_percentage', { valueAsNumber: true })}
               placeholder="Ej: 3.2"
-              className="h-12 rounded-xl text-base sm:text-sm"
+              className="h-11 rounded-xl text-base sm:text-sm"
             />
           </div>
 
-          <div className="space-y-2">
+          <div className="space-y-1.5">
             <Label htmlFor="somatic_cells" className="text-sm font-semibold">Células somáticas</Label>
             <Input
               id="somatic_cells"
@@ -229,29 +229,30 @@ export function MilkEntryFormWidget({ onSuccess, defaultDate, onCancel }: MilkEn
               max="1000000"
               {...register('somatic_cells', { valueAsNumber: true })}
               placeholder="Ej: 200000"
-              className="h-12 rounded-xl text-base sm:text-sm"
+              className="h-11 rounded-xl text-base sm:text-sm"
             />
           </div>
         </div>
       </details>
 
-      <div className="space-y-2">
+      <div className="space-y-1.5">
         <Label htmlFor="notes" className="text-sm font-bold">Observación (opcional)</Label>
         <Textarea
           id="notes"
+          rows={2}
           {...register('notes')}
           placeholder="Ej: la leche salió diferente o la vaca estaba inquieta."
           maxLength={500}
-          className="min-h-20 rounded-xl text-base sm:text-sm"
+          className="min-h-[72px] rounded-xl text-base sm:text-sm"
         />
       </div>
 
-      <div className="sticky bottom-0 z-10 mt-auto grid grid-cols-2 gap-2 border-t border-border bg-card px-3 py-3 -mx-3 sm:-mx-5 sm:px-5">
+      <div className="mt-2 flex flex-col-reverse gap-2 border-t border-border/60 pt-4 sm:flex-row sm:items-center sm:justify-end">
         {onCancel && (
           <Button
             type="button"
             variant="outline"
-            className="min-h-12 w-full rounded-xl font-bold active:scale-95"
+            className="min-h-11 w-full rounded-xl font-bold active:scale-95 sm:w-auto sm:min-w-[110px]"
             onClick={onCancel}
             disabled={isSubmitting}
           >
@@ -261,11 +262,11 @@ export function MilkEntryFormWidget({ onSuccess, defaultDate, onCancel }: MilkEn
         <Button
           type="submit"
           disabled={isSubmitting || loadingAnimals || lactatingAnimals.length === 0}
-          className={`min-h-12 w-full rounded-xl bg-blue-700 text-base font-bold text-white hover:bg-blue-800 active:scale-95 ${onCancel ? '' : 'col-span-2'}`}
+          className="min-h-11 w-full rounded-xl bg-blue-700 text-base font-bold text-white hover:bg-blue-800 active:scale-95 sm:w-auto sm:min-w-[160px]"
         >
           {isSubmitting ? (
             <>
-              <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
               Guardando...
             </>
           ) : (

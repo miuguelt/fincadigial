@@ -52,14 +52,21 @@ export const modalStyles = {
   // Grid de dos columnas responsive
   twoColGrid: 'grid grid-cols-1 md:grid-cols-2 gap-2.5 sm:gap-3 items-start min-w-0',
 
+  // Grid de tres columnas responsive
+  threeColGrid: 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-3 items-start min-w-0',
+
+  // Grid de cuatro columnas responsive
+  fourColGrid: 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3 items-start min-w-0',
+
   // Grid interno de campos
   fieldsGrid: 'grid grid-cols-2 gap-2 sm:gap-3',
 
   // Tabla en modal
-  tableContainer: 'overflow-x-auto -mx-1 sm:-mx-0 rounded-lg border border-border/30',
+  tableContainer: 'overflow-x-auto rounded-lg border border-border/30',
 
   // Pie de modal
   footer: 'flex flex-col gap-2 border-t border-border/40 pt-3 sm:flex-row sm:items-center sm:justify-between',
+  modalFooterBar: 'flex flex-col-reverse gap-2 px-5 py-3.5 sm:flex-row sm:items-center sm:justify-end sm:px-6',
   footerInfo: 'text-[11px] sm:text-xs text-foreground/60',
 };
 

@@ -20,17 +20,16 @@ export const PastureRestModal: React.FC<PastureRestModalProps> = ({
       title="Semáforo de Reposo y Rebrote de Potreros"
       subtitle="Estado de recuperación biológica y punto óptimo de pastoreo"
       description="Monitorea qué potreros están listos para recibir ganado según el tiempo de descanso zootécnico de cada pastura."
-      size="xl"
+      size="4xl"
+      themeColor="emerald"
     >
-      <div className="py-2">
-        <SemaforoPotrerosCard
-          showTitle={false}
-          onSelectField={(id) => {
-            onSelectField?.(id);
-            onClose();
-          }}
-        />
-      </div>
+      <SemaforoPotrerosCard
+        showTitle={false}
+        onSelectField={(id) => {
+          onSelectField?.(id);
+          onClose();
+        }}
+      />
     </GenericModal>
   );
 };

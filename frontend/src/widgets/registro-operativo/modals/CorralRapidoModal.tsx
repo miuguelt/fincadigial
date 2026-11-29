@@ -113,12 +113,71 @@ export function CorralRapidoModal({
   };
 
   return (
-    <ModalWrapper open={open} onClose={onClose} title="⚡ Modo Manga / Corral Rápido">
+    <ModalWrapper
+      open={open}
+      onClose={onClose}
+      title="⚡ Modo Manga / Corral Rápido"
+      size="2xl"
+      themeColor="emerald"
+      footer={
+        <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-2 px-5 sm:px-6 py-3">
+          <div className="flex items-center gap-2">
+            {processedCount > 0 && (
+              <span className="text-xs font-bold text-emerald-700 dark:text-emerald-300">
+                ✅ {processedCount} {processedCount === 1 ? 'animal registrado' : 'animales registrados'} en esta sesión
+              </span>
+            )}
+          </div>
+          <div className="flex flex-col-reverse sm:flex-row sm:items-center gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={onClose}
+              disabled={saving}
+              className="w-full sm:w-auto min-h-11 rounded-xl font-bold"
+            >
+              Cerrar
+            </Button>
+            {finished && (
+              <Button
+                type="button"
+                variant="outline"
+                onClick={resetSession}
+                className="w-full sm:w-auto min-h-11 rounded-xl text-emerald-700 dark:text-emerald-300 border-emerald-300 dark:border-emerald-700 hover:border-emerald-500 hover:text-emerald-600 dark:hover:text-emerald-200 font-bold"
+              >
+                🔄 Empezar otro lote
+              </Button>
+            )}
+            <Button
+              type="button"
+              disabled={saving || !currentAnimal || finished}
+              onClick={handleSaveAndNext}
+              className="w-full sm:w-auto min-h-11 px-6 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl border-emerald-600 hover:border-emerald-700 text-sm sm:text-base font-black shadow-lg shadow-emerald-600/20"
+            >
+              {saving ? (
+                <>
+                  <Loader2 className="w-5 h-5 mr-2 animate-spin" />
+                  Guardando en Manga...
+                </>
+              ) : finished ? (
+                '✅ Lote completado'
+              ) : (
+                <span className="flex items-center justify-center gap-2">
+                  <Zap className="w-5 h-5 fill-current" />
+                  Guardar y Siguiente Animal
+                  <ArrowRight className="w-5 h-5 ml-1" />
+                </span>
+              )}
+            </Button>
+          </div>
+        </div>
+      }
+    >
       <div className="space-y-4">
         {/* Potrero / Lote filter */}
         {fields.length > 0 && (
-          <div className="flex items-center gap-2">
-            <label className="text-xs font-bold text-muted-foreground">Potrero / Lote:</label>
+          <div className="flex flex-col sm:flex-row sm:items-center gap-2">
+            <label className="text-xs font-bold text-muted-foreground shrink-0">Potrero / Lote:</label>
             <select
               value={selectedFieldId}
               onChange={(e) => {
@@ -126,9 +185,9 @@ export function CorralRapidoModal({
                 setCurrentIndex(0);
                 setFinished(false);
               }}
-              className="w-full text-xs font-bold px-3 py-2 rounded-xl border border-border bg-background"
+              className="w-full text-xs font-bold px-3 py-2.5 rounded-xl border border-border bg-background"
             >
-              <option value="">— Todo el Ganado (${animals.length}) —</option>
+              <option value="">{`— Todo el Ganado (${animals.length}) —`}</option>
               {fields.map((f) => (
                 <option key={f.id} value={f.id}>{f.name}</option>
               ))}
@@ -283,45 +342,6 @@ export function CorralRapidoModal({
           </div>
         )}
 
-        {/* Action buttons */}
-        <Button
-          type="button"
-          disabled={saving || !currentAnimal || finished}
-          onClick={handleSaveAndNext}
-          className="w-full h-12 bg-emerald-600 hover:bg-emerald-700 text-white rounded-2xl border-emerald-600 hover:border-emerald-700 text-base font-black shadow-lg shadow-emerald-600/20"
-        >
-          {saving ? (
-            <>
-              <Loader2 className="w-5 h-5 mr-2 animate-spin" />
-              Guardando en Manga...
-            </>
-          ) : finished ? (
-            '✅ Lote completado'
-          ) : (
-            <span className="flex items-center justify-center gap-2">
-              <Zap className="w-5 h-5 fill-current" />
-              Guardar y Siguiente Animal
-              <ArrowRight className="w-5 h-5 ml-1" />
-            </span>
-          )}
-        </Button>
-
-        {finished && (
-          <Button
-            type="button"
-            variant="outline"
-            onClick={resetSession}
-            className="w-full h-12 rounded-2xl text-emerald-700 dark:text-emerald-300 border-emerald-300 dark:border-emerald-700 hover:border-emerald-500 hover:text-emerald-600 dark:hover:text-emerald-200"
-          >
-            🔄 Empezar otro lote
-          </Button>
-        )}
-
-        {processedCount > 0 && (
-          <p className="text-center text-xs font-bold text-emerald-700 dark:text-emerald-300">
-            ✅ {processedCount} animales registrados en esta sesión de manga
-          </p>
-        )}
       </div>
     </ModalWrapper>
   );

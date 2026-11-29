@@ -1080,6 +1080,7 @@ function FieldsCrudPage({ viewSwitcher, onOpenAforo }: FieldsCrudPageProps) {
 
       <FieldDetailsModal
         field={isAnimalsOpen ? modalField as any : null}
+        fieldId={modalField?.id}
         isOpen={isAnimalsOpen}
         onClose={() => setIsAnimalsOpen(false)}
         initialTab="animals"
@@ -1087,6 +1088,7 @@ function FieldsCrudPage({ viewSwitcher, onOpenAforo }: FieldsCrudPageProps) {
 
       <FieldDetailsModal
         field={isDetailOpen ? detailField as any : null}
+        fieldId={detailField?.id}
         isOpen={isDetailOpen}
         onClose={() => setIsDetailOpen(false)}
         initialTab="overview"

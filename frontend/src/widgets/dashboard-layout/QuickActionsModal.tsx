@@ -1,6 +1,6 @@
 import { Suspense, lazy } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Dialog, DialogContent, DialogTitle } from '@/shared/ui/dialog';
+import { GenericModal } from '@/shared/ui/common/GenericModal';
 import LoadingScreen from '@/shared/ui/common/LoadingScreen';
 
 // Lazy load the quick action components to avoid bloating the main bundle
@@ -11,6 +11,16 @@ const QuickTreatment = lazy(() => import('@/pages/quick/QuickTreatment'));
 const QuickMilk = lazy(() => import('@/pages/quick/QuickMilk'));
 const QuickWater = lazy(() => import('@/pages/quick/QuickWater'));
 const QuickCare = lazy(() => import('@/pages/quick/QuickCare'));
+
+const QUICK_ACTION_TITLES: Record<string, string> = {
+  control: 'Control de Pesaje',
+  transfer: 'Traslado de Potrero',
+  disease: 'Registrar Enfermedad',
+  treatment: 'Registrar Tratamiento',
+  milk: 'Registro de Ordeño',
+  water: 'Consumo de Agua',
+  care: 'Cuidado y Manejo',
+};
 
 export function QuickActionsModal() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -50,19 +60,21 @@ export function QuickActionsModal() {
 
   if (!isOpen) return null;
 
-  return (
-    <Dialog open={isOpen} onOpenChange={(open) => !open && handleClose()}>
-      <DialogContent
-        className="w-[min(640px,calc(100vw-1rem))] max-w-[640px] max-h-[min(90dvh,760px)] p-6 border border-border overflow-y-auto bg-background rounded-2xl"
-        // Le damos un z-index alto para asegurarnos de que quede encima de todo
-        zIndex={1200}
-      >
-        <DialogTitle className="sr-only">Acciones Rápidas</DialogTitle>
-          <Suspense fallback={<LoadingScreen message="Cargando formulario..." />}>
-            {renderActionContent()}
-          </Suspense>
+  const modalTitle = (quickAction && QUICK_ACTION_TITLES[quickAction]) || 'Acciones Rápidas';
 
-      </DialogContent>
-    </Dialog>
+  return (
+    <GenericModal
+      isOpen={isOpen}
+      onOpenChange={(open) => !open && handleClose()}
+      title={modalTitle}
+      description="Formulario rápido de registro operativo"
+      size="2xl"
+      enableBackdropBlur
+      zIndex={1200}
+    >
+      <Suspense fallback={<LoadingScreen message="Cargando formulario..." />}>
+        {renderActionContent()}
+      </Suspense>
+    </GenericModal>
   );
 }

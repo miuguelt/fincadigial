@@ -1,12 +1,5 @@
 import { useState } from 'react';
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-  DialogDescription
-} from '@/shared/ui/dialog';
+import { GenericModal } from '@/shared/ui/common/GenericModal';
 import { Button } from '@/shared/ui/button';
 import { Label } from '@/shared/ui/label';
 import { Textarea } from '@/shared/ui/textarea';
@@ -81,52 +74,17 @@ export function FarmInviteModal({
   };
 
   return (
-    <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="sm:max-w-[425px]">
-        <DialogHeader>
-          <DialogTitle>Invitar a la Finca</DialogTitle>
-          <DialogDescription>
-            Busca un usuario por su nombre o correo para enviarle una invitación.
-          </DialogDescription>
-        </DialogHeader>
-
-        <div className="grid gap-4 py-4">
-          <div className="grid gap-2">
-            <Label>Usuario</Label>
-            <UserSearchCombobox onSelect={setSelectedUser} />
-          </div>
-
-          <div className="grid gap-2">
-            <Label>Rol asignado</Label>
-            <Select value={role} onValueChange={setRole}>
-              <SelectTrigger>
-                <SelectValue placeholder="Seleccione un rol" />
-              </SelectTrigger>
-              <SelectContent>
-                {ROLES.map((r) => (
-                  <SelectItem key={r.value} value={r.value}>
-                    {r.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-
-          <div className="grid gap-2">
-            <Label>Mensaje (opcional)</Label>
-            <Textarea
-              placeholder="Hola, te invito a gestionar esta finca conmigo..."
-              value={message}
-              onChange={(e) => setMessage(e.target.value)}
-              maxLength={280}
-            />
-            <span className="text-[11px] text-right text-[var(--color-text-muted)]">
-              {message.length}/280
-            </span>
-          </div>
-        </div>
-
-        <DialogFooter>
+    <GenericModal
+      isOpen={isOpen}
+      onOpenChange={(open) => !open && onClose()}
+      title="Invitar a la Finca"
+      subtitle="Busca un usuario por su nombre o correo para enviarle una invitación."
+      description="Busca un usuario por su nombre o correo para enviarle una invitación."
+      icon={<IconSend size={16} className="text-white" />}
+      themeColor="emerald"
+      size="xl"
+      footer={
+        <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 px-5 sm:px-6 py-3.5">
           <Button variant="ghost" onClick={onClose} disabled={loading}>
             Cancelar
           </Button>
@@ -138,8 +96,44 @@ export function FarmInviteModal({
             )}
             Enviar invitación
           </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+        </div>
+      }
+    >
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div className="grid gap-2">
+          <Label>Usuario</Label>
+          <UserSearchCombobox onSelect={setSelectedUser} />
+        </div>
+
+        <div className="grid gap-2">
+          <Label>Rol asignado</Label>
+          <Select value={role} onValueChange={setRole}>
+            <SelectTrigger>
+              <SelectValue placeholder="Seleccione un rol" />
+            </SelectTrigger>
+            <SelectContent>
+              {ROLES.map((r) => (
+                <SelectItem key={r.value} value={r.value}>
+                  {r.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+
+        <div className="grid gap-2 sm:col-span-2">
+          <Label>Mensaje (opcional)</Label>
+          <Textarea
+            placeholder="Hola, te invito a gestionar esta finca conmigo..."
+            value={message}
+            onChange={(e) => setMessage(e.target.value)}
+            maxLength={280}
+          />
+          <span className="text-[11px] text-right text-[var(--color-text-muted)]">
+            {message.length}/280
+          </span>
+        </div>
+      </div>
+    </GenericModal>
   );
 }

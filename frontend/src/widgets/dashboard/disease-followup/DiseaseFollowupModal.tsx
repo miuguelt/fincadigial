@@ -1,6 +1,7 @@
 import React from 'react';
 import { HeartPulse } from 'lucide-react';
 import { GenericModal } from '@/shared/ui/common/GenericModal';
+import { Button } from '@/shared/ui/button';
 import { DiseaseFollowupContent } from './DiseaseFollowupContent';
 
 interface DiseaseFollowupModalProps {
@@ -31,21 +32,24 @@ export const DiseaseFollowupModal: React.FC<DiseaseFollowupModalProps> = ({
     <GenericModal
       isOpen={isOpen && !!episodeId}
       onOpenChange={onOpenChange}
-      title={
-        <span className="inline-flex items-center gap-2">
-          <HeartPulse className="h-4 w-4 text-rose-500" />
-          Seguimiento de la enfermedad
-        </span>
-      }
+      title="Seguimiento de la enfermedad"
+      icon={<HeartPulse className="h-4 w-4 text-rose-200" />}
       subtitle={episodeLabel}
       size="4xl"
       variant="compact"
       allowFullScreenToggle
       enableBackdropBlur
-      className="bg-card text-card-foreground border-border shadow-lg max-h-[92vh] overflow-hidden"
+      footer={
+        <div className="flex justify-end px-5 sm:px-6 py-3 border-t border-border/60 bg-muted/25 rounded-b-2xl">
+          <Button type="button" variant="outline" size="sm" onClick={() => onOpenChange(false)}>
+            Cerrar
+          </Button>
+        </div>
+      }
+      className="bg-card text-card-foreground border-border shadow-lg"
       zIndex={zIndex}
     >
-      <div className="max-h-[70vh] overflow-y-auto pr-1">
+      <div>
         {episodeId ? (
           <DiseaseFollowupContent
             episodeId={episodeId}

@@ -196,6 +196,11 @@ export function AdminCRUDPage<T extends { id: number }, TInput extends Record<st
   );
   const { selectedIds, toggleSelect, clearSelection, toggleSelectAll } = useCrudSelection(filteredItems);
 
+  const resolvedDetailItem = useMemo(() => {
+    if (!isDetailOpen || !detailItem) return detailItem;
+    return items.find((item) => item.id === detailItem.id) ?? detailItem;
+  }, [isDetailOpen, detailItem, items]);
+
   useEffect(() => {
     onItemsChange?.(filteredItems);
     onAllItemsChange?.(baseItems);
@@ -514,7 +519,7 @@ export function AdminCRUDPage<T extends { id: number }, TInput extends Record<st
         additionalFormContent={additionalFormContent}
         isDetailOpen={isDetailOpen}
         setIsDetailOpen={setIsDetailOpen}
-        detailItem={detailItem}
+        detailItem={resolvedDetailItem}
         setDetailItem={setDetailItem}
         detailIndex={detailIndex}
         setDetailIndex={setDetailIndex}

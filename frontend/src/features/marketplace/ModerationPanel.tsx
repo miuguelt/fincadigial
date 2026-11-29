@@ -16,7 +16,7 @@ export function ModerationPanel({ onClose }: { onClose: () => void }) {
     try { await marketApi.resolve(id, action); await query.refetch(); showToast('Decisión de moderación guardada.', 'success'); }
     catch (err) { setError(marketError(err)); } finally { setBusy(false); }
   };
-  return <GenericModal isOpen onOpenChange={open => { if (!open && !busy) onClose(); }} title="Revisar reportes del mercado" size="2xl" themeColor="emerald" description="Revisión reservada a la administración del sistema.">
+  return <GenericModal isOpen onOpenChange={open => { if (!open && !busy) onClose(); }} title="Revisar reportes del mercado" size="4xl" themeColor="emerald" description="Revisión reservada a la administración del sistema.">
     <div className="market market-fields">
       {(error || query.isError) && <MarketNotice message={error || marketError(query.error)} retry={() => void query.refetch()} />}
       {query.isPending && <p role="status">Cargando reportes…</p>}

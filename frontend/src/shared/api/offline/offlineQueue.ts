@@ -27,6 +27,7 @@ export { resolveQueueConflicts } from './queue/queueConflicts';
  */
 class OfflineQueue {
   private isSyncing = false;
+  private isPausedForAuth = false;
   private syncCallbacks: Array<(success: boolean, operation: QueuedOperation) => void> = [];
 
   constructor() {
@@ -65,7 +66,7 @@ class OfflineQueue {
 
     await dbPut(operation);
 
-    if (typeof navigator !== 'undefined' && (navigator.onLine || FieldNodeService.getUrl()) && !this.isSyncing) {
+    if (typeof navigator !== 'undefined' && (navigator.onLine || FieldNodeService.getUrl()) && !this.isSyncing && !this.isPausedForAuth) {
       setTimeout(() => this.syncQueue().catch(() => {}), 500);
     }
 
@@ -82,7 +83,17 @@ class OfflineQueue {
     return all.filter(op => op.status === 'pending').length;
   }
 
+  isAuthPaused(): boolean {
+    return this.isPausedForAuth;
+  }
+
+  resumeAfterAuth(): void {
+    this.isPausedForAuth = false;
+  }
+
   async syncQueue(): Promise<void> {
+    if (this.isPausedForAuth) return;
+
     const isOnline = typeof navigator === 'undefined' || navigator.onLine;
     const hasFieldNode = Boolean(FieldNodeService.getUrl());
     const hasSameOriginApi = API_CONFIG.baseURL.startsWith('/');
@@ -92,7 +103,6 @@ class OfflineQueue {
     if ((!isOnline && !hasFieldNode && !hasSameOriginApi)) return;
 
     if (this.isSyncing) {
-      console.log('[OfflineQueue] syncQueue already running, skipping');
       return;
     }
 
@@ -110,6 +120,7 @@ class OfflineQueue {
       }
 
       for (const operation of survivors) {
+        if (this.isPausedForAuth) break;
         if (operation.status === 'syncing') continue;
         if (operation.nextAttemptAt && operation.nextAttemptAt > Date.now()) continue;
 
@@ -150,6 +161,7 @@ class OfflineQueue {
       await dbPut(operation);
 
       if (outcome === 'auth') {
+        this.isPausedForAuth = true;
         this.notifyCallbacks(false, operation);
         try {
           if (typeof window !== 'undefined') {
@@ -204,6 +216,8 @@ class OfflineQueue {
   }
 
   async resetStuckOperations(): Promise<number> {
+    if (this.isPausedForAuth) return 0;
+
     const all = await dbGetAll();
     const ahora = Date.now();
     let reseteadas = 0;
@@ -225,8 +239,7 @@ class OfflineQueue {
     }
 
     if (reseteadas > 0) {
-      console.log(`[OfflineQueue] ${reseteadas} operaciones atascadas reseteadas`);
-      if (typeof navigator !== 'undefined' && navigator.onLine && !this.isSyncing) {
+      if (typeof navigator !== 'undefined' && navigator.onLine && !this.isSyncing && !this.isPausedForAuth) {
         setTimeout(() => this.syncQueue().catch(() => {}), 100);
       }
     }
@@ -258,7 +271,6 @@ class OfflineQueue {
     // Verificar que no exista ya
     const exists = await this.hasOperation(operation.id);
     if (exists) {
-      console.log(`[OfflineQueue] Operación ${operation.id} ya existe, ignorando duplicado`);
       return;
     }
 
@@ -274,10 +286,9 @@ class OfflineQueue {
     };
 
     await dbPut(opToAdd);
-    console.log(`[OfflineQueue] Operación agregada desde Mesh: ${operation.id} (${operation.receivedFrom || 'unknown'})`);
 
     // Intentar sincronizar si estamos online
-    if (typeof navigator !== 'undefined' && navigator.onLine && !this.isSyncing) {
+    if (typeof navigator !== 'undefined' && navigator.onLine && !this.isSyncing && !this.isPausedForAuth) {
       setTimeout(() => this.syncQueue().catch(() => {}), 500);
     }
   }
