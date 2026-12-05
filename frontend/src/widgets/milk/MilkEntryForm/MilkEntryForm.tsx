@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useForm } from 'react-hook-form';
+import { useForm, type Resolver } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import { Button } from '@/shared/ui/button';
@@ -60,7 +60,7 @@ export function MilkEntryFormWidget({ onSuccess, defaultDate, onCancel }: MilkEn
     formState: { errors },
     reset,
   } = useForm<MilkEntryForm>({
-    resolver: zodResolver(milkEntrySchema),
+    resolver: zodResolver(milkEntrySchema) as Resolver<MilkEntryForm>,
     defaultValues: {
       date: defaultDate || getTodayColombia(),
       milking_session: 'AM',

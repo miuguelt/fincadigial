@@ -42,7 +42,7 @@ export const MODE_COPY: Record<ControlEntryMode, ControlEntryModeCopy> = {
 
 export function getControlEntrySchema(
 	mode: ControlEntryMode,
-): z.ZodType<ControlEntryFormValues> {
+): z.ZodType<ControlEntryFormValues, ControlEntryFormValues> {
 	const healthStatus = z
 		.union([z.enum(HEALTH_STATUSES), z.literal("")])
 		.refine(Boolean, "Indique cómo se veía el animal");
@@ -63,7 +63,7 @@ export function getControlEntrySchema(
 				`La observación no puede superar ${CONTROL_DESCRIPTION_MAX_LENGTH} caracteres`,
 			)
 			.optional(),
-	}) as z.ZodType<ControlEntryFormValues>;
+	}) as z.ZodType<ControlEntryFormValues, ControlEntryFormValues>;
 }
 
 export function getControlEntryDefaults(

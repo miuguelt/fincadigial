@@ -58,7 +58,7 @@ const optionalText = (max: number, message: string) =>
 export const professionalCredentialSchema = z.object({
 	title: z.enum(
 		["Médico Veterinario", "Médico Veterinario y Zootecnista", "Zootecnista"],
-		{ errorMap: () => ({ message: "Selecciona tu título profesional" }) },
+		{ error: "Selecciona tu título profesional" },
 	),
 	professional_card_number: z
 		.string()

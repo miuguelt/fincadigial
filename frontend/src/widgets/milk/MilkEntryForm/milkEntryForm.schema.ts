@@ -6,8 +6,10 @@ export const milkEntrySchema = z.object({
 		(value) => (value === "" || value === undefined ? undefined : Number(value)),
 		z
 			.number({
-				required_error: "Anote cuántos litros recogió",
-				invalid_type_error: "Escriba una cantidad válida",
+				error: (issue) =>
+					issue.input === undefined
+						? "Anote cuántos litros recogió"
+						: "Escriba una cantidad válida",
 			})
 			.min(0, "Los litros no pueden ser negativos")
 			.max(80, "El máximo permitido es 80 litros"),
