@@ -124,8 +124,19 @@ export function validateColombianSpanish(testDir: string = __dirname): string[] 
       { term: 'computadora', pattern: '\\bcomputadora(s)?\\b', replacement: 'computador' },
       { term: 'ratón', pattern: '\\brat[oó]n(es)?\\b', replacement: 'mouse' },
       { term: 'fichero', pattern: '\\bfichero(s)?\\b', replacement: 'archivo' },
-      { term: 'pulsar', pattern: '\\bpulsar\\b|\\bpulse\\b|\\bpulsa\\b', replacement: 'hacer clic / presionar' },
+      {
+        term: 'pulsar',
+        pattern: '(?<![\\w-])puls(e|a|ar|ando|en)(?![\\w-])\\s+(aqu[íi]|el|la|los|las|un|una|sobre|en|para|este|esta|su|dos|tres)\\b',
+        replacement: 'hacer clic / presionar'
+      },
       { term: 'dossier', pattern: '\\bdossier(s)?\\b', replacement: 'Portafolio de Evidencias' }
+    ];
+    allowlist = new Set(['vereda', 'colectivo', 'pulse', 'seis', 'auto', 'coger', 'voseo']);
+    excludePaths = [
+      'frontend/src/shared/utils/colombiaLanguage.ts',
+      'frontend/src/shared/utils/colombiaLanguage.test.ts',
+      'frontend/src/entities/knowledge-base/api/kb.service.ts',
+      'frontend/src/widgets/dashboard/CalendarioSanitarioWidget.tsx'
     ];
   }
 

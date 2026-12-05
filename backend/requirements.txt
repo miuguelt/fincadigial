@@ -121,6 +121,6 @@ vine==5.1.0
 wcwidth==0.6.0
 Werkzeug==3.1.8
 wrapt==2.1.2
-yarl==1.23.0
+yarl==1.25.1
 numpy==1.26.4
 marshmallow==4.3.0

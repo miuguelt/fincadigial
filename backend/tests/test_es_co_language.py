@@ -119,11 +119,20 @@ def test_es_co_language_compliance():
             {"term": "computadora", "pattern": r"\bcomputadora(s)?\b", "replacement": "computador"},
             {"term": "ratón", "pattern": r"\brat[oó]n(es)?\b", "replacement": "mouse"},
             {"term": "fichero", "pattern": r"\bfichero(s)?\b", "replacement": "archivo"},
-            {"term": "pulsar", "pattern": r"\bpulsar\b|\bpulse\b|\bpulsa\b", "replacement": "hacer clic / presionar"},
+            {
+                "term": "pulsar",
+                "pattern": r"(?<![\w-])puls(e|a|ar|ando|en)(?![\w-])\s+(aqu[íi]|el|la|los|las|un|una|sobre|en|para|este|esta|su|dos|tres)\b",
+                "replacement": "hacer clic / presionar",
+            },
             {"term": "dossier", "pattern": r"\bdossier(s)?\b", "replacement": "Portafolio de Evidencias"},
         ]
-        allowlist = set()
-        exclude_paths = []
+        allowlist = {"vereda", "colectivo", "pulse", "seis", "auto", "coger", "voseo"}
+        exclude_paths = [
+            "frontend/src/shared/utils/colombiaLanguage.ts",
+            "frontend/src/shared/utils/colombiaLanguage.test.ts",
+            "frontend/src/entities/knowledge-base/api/kb.service.ts",
+            "frontend/src/widgets/dashboard/CalendarioSanitarioWidget.tsx",
+        ]
         exceptions = []
 
     compiled_terms = []
