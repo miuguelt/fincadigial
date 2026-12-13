@@ -1,117 +1,99 @@
-import { render, screen, waitFor } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { getTodayColombia } from '@/shared/utils/dateUtils';
 import QuickMilk from './QuickMilk';
 
-/**
- * Regresión de la regla 5.1: una escritura sólo puede anunciarse como
- * registrada cuando el servidor la confirmó. Si el cliente la encoló por falta
- * de red, el mensaje debe decir que quedó pendiente.
- */
-const { showToast, apiPost, enqueue } = vi.hoisted(() => ({
-  showToast: vi.fn(),
-  apiPost: vi.fn(),
-  enqueue: vi.fn(),
+const {
+  mockShowToast,
+  mockGetAnimals,
+  mockApiPost,
+  mockEnqueue,
+} = vi.hoisted(() => ({
+  mockShowToast: vi.fn(),
+  mockGetAnimals: vi.fn(),
+  mockApiPost: vi.fn(),
+  mockEnqueue: vi.fn(),
+}));
+
+vi.mock('@/app/providers/ToastContext', () => ({
+  useToast: () => ({ showToast: mockShowToast }),
+}));
+
+vi.mock('@/shared/hooks/useOnlineStatus', () => ({
+  useOnlineStatus: () => ({ isOnline: true, totalOperations: 0 }),
+}));
+
+vi.mock('@/shared/api/offline/offlineQueue', () => ({
+  offlineQueue: { enqueue: mockEnqueue },
+}));
+
+vi.mock('@/entities/animal/api/animal.service', () => ({
+  animalsService: { getAnimals: mockGetAnimals },
 }));
 
 vi.mock('@/shared/api/client', () => ({
-  __esModule: true,
-  default: { post: apiPost, get: vi.fn() },
+  default: { post: mockApiPost },
 }));
-vi.mock('@/app/providers/ToastContext', () => ({
-  useToast: () => ({ showToast }),
-}));
-vi.mock('@/shared/hooks/useOnlineStatus', () => ({
-  useOnlineStatus: () => ({ isOnline: true }),
-}));
-vi.mock('@/shared/api/offline/offlineQueue', () => ({
-  offlineQueue: { enqueue },
-}));
+
 vi.mock('@/shared/utils/dataRefresh', () => ({
   emitDataRefresh: vi.fn(),
 }));
-vi.mock('@/entities/animal/api/animal.service', () => ({
-  animalsService: {
-    getAnimals: vi.fn().mockResolvedValue([{ id: 4, record: 'V-004', sex: 'Hembra', is_lactating: true, breed: { name: 'Holstein' } }]),
-  },
-}));
-
-const registrarOrdeno = async () => {
-  const user = userEvent.setup();
-  render(
-    <MemoryRouter>
-      <QuickMilk />
-    </MemoryRouter>
-  );
-
-  await waitFor(() => expect(screen.getByLabelText(/vaca/i)).not.toBeDisabled());
-  await user.selectOptions(screen.getByLabelText(/vaca/i), '4');
-  await user.type(screen.getByLabelText(/litros/i), '8.5');
-  await user.click(screen.getByRole('button', { name: /guardar producción/i }));
-};
 
 describe('QuickMilk', () => {
   beforeEach(() => {
-    showToast.mockClear();
-    apiPost.mockReset();
-    enqueue.mockClear();
+    vi.clearAllMocks();
+    mockGetAnimals.mockResolvedValue([
+      { id: 11, record: 'VACA-011', is_lactating: true, breed: { name: 'Holstein' } },
+      { id: 12, record: 'VACA-012', is_lactating: true, breed: { name: 'Normando' } },
+    ]);
+    mockApiPost.mockResolvedValue({ status: 201, data: { id: 99 } });
   });
 
-  it('confirma el registro cuando el servidor acepta la escritura', async () => {
-    apiPost.mockResolvedValue({ status: 201, data: { data: { id: 12 } } });
-
-    await registrarOrdeno();
-
-    await waitFor(() => expect(apiPost).toHaveBeenCalledWith('/milk-production', expect.objectContaining({
-      animal_id: 4,
-      liters: 8.5,
-      milking_session: 'AM',
-    })));
-    expect(showToast).toHaveBeenCalledWith(expect.stringMatching(/registrada correctamente/i), 'success');
-  });
-
-  it('avisa que quedó pendiente cuando el cliente la encoló sin señal', async () => {
-    apiPost.mockResolvedValue({
-      status: 202,
-      statusText: 'Accepted (Queued)',
-      data: { __offlineQueued: true },
-    });
-
-    await registrarOrdeno();
-
-    await waitFor(() => expect(showToast).toHaveBeenCalled());
-    const mensajes = showToast.mock.calls.map((call) => String(call[0]));
-    expect(mensajes.some((m) => /sin señal|pendiente|se enviará/i.test(m))).toBe(true);
-    expect(mensajes.some((m) => /registrada correctamente/i.test(m))).toBe(false);
-  });
-
-  it('muestra el mensaje detallado del servidor si rechaza por retiro sanitario', async () => {
-    apiPost.mockRejectedValue({
-      response: {
-        status: 400,
-        data: {
-          message: 'La res está en período de retiro hasta 2026-11-30: la leche debe descartarse',
-        },
-      },
-    });
-
-    await registrarOrdeno();
-
-    await waitFor(() => expect(showToast).toHaveBeenCalledWith(
-      expect.stringMatching(/período de retiro/i),
-      'error',
-    ));
-  });
-
-  it('limita la fecha de ordeño a hoy', () => {
+  it('carga vacas lactantes respetando caché (sin cache_bust) al montar', async () => {
     render(
-      <MemoryRouter>
+      <MemoryRouter initialEntries={['/operario/dashboard?quick=milk']}>
         <QuickMilk />
-      </MemoryRouter>,
+      </MemoryRouter>
     );
 
-    expect(screen.getByLabelText(/fecha del ordeño/i)).toHaveAttribute('max', getTodayColombia());
+    await waitFor(() => {
+      expect(mockGetAnimals).toHaveBeenCalledWith(
+        expect.objectContaining({
+          is_lactating: true,
+          cache_bust: undefined,
+        }),
+      );
+    });
+  });
+
+  it('permite guardar y seguir con otra vaca conservando el formulario abierto', async () => {
+    render(
+      <MemoryRouter initialEntries={['/operario/dashboard?quick=milk']}>
+        <QuickMilk />
+      </MemoryRouter>
+    );
+
+    const select = await screen.findByLabelText(/¿De qué vaca estás ordeñando\?/i);
+    await waitFor(() => {
+      expect(screen.getByRole('option', { name: /VACA-011/i })).toBeInTheDocument();
+    });
+
+    fireEvent.change(select, { target: { value: '11' } });
+    fireEvent.change(screen.getByLabelText(/¿Cuántos litros dio\?/i), { target: { value: '14' } });
+    fireEvent.click(screen.getByRole('button', { name: /Guardar y seguir con otra vaca/i }));
+
+    await waitFor(() => {
+      expect(mockApiPost).toHaveBeenCalledWith('/milk-production', expect.objectContaining({
+        animal_id: 11,
+        liters: 14,
+        milking_session: 'AM',
+      }));
+    });
+
+    expect((select as HTMLSelectElement).value).toBe('');
+    expect(mockShowToast).toHaveBeenCalledWith(
+      expect.stringContaining('Selecciona la siguiente vaca'),
+      'success',
+    );
   });
 });

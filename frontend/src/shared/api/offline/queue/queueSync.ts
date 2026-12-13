@@ -17,8 +17,9 @@ function buildOperationHeaders(operation: QueuedOperation): Record<string, strin
 
   const csrfToken = getCookie('csrf_access_token') ?? undefined;
   if (csrfToken) {
-    headers['X-CSRF-Token'] = headers['X-CSRF-Token'] || csrfToken;
-    headers['X-CSRF-TOKEN'] = headers['X-CSRF-TOKEN'] || csrfToken;
+    // Siempre priorizar la cookie CSRF vigente al reintentar tras volver la señal.
+    headers['X-CSRF-Token'] = csrfToken;
+    headers['X-CSRF-TOKEN'] = csrfToken;
   }
 
   return headers;

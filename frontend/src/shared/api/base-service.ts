@@ -129,7 +129,8 @@ export class BaseService<T> {
     for (const [k, v] of Object.entries(sanitizedParams)) {
       if (v !== undefined) requestParams[k] = v;
     }
-    const shouldBypassCache = Object.prototype.hasOwnProperty.call(requestParams, 'cache_bust') && requestParams.cache_bust != null;
+    const isOfflineNow = typeof navigator !== 'undefined' && navigator.onLine === false;
+    const shouldBypassCache = !isOfflineNow && Object.prototype.hasOwnProperty.call(requestParams, 'cache_bust') && requestParams.cache_bust != null;
     const cacheKeyParams = { ...sanitizedParams };
     if (Object.prototype.hasOwnProperty.call(cacheKeyParams, 'cache_bust')) {
       delete (cacheKeyParams as any).cache_bust;
@@ -145,9 +146,12 @@ export class BaseService<T> {
       return data;
     } catch (e: any) {
       const is304 = is304Error(e);
-      if ((isOfflineError(e) || is304) && cached) {
-        if (__DEV__) console.warn('[GET all] fallback from cache for', this.endpoint, is304 ? '(304)' : '(offline)');
-        return cached as T[];
+      if (isOfflineError(e) || is304) {
+        const fallback = cached || await this.getFromCache(cacheKey);
+        if (fallback) {
+          if (__DEV__) console.warn('[GET all] fallback from cache for', this.endpoint, is304 ? '(304)' : '(offline)');
+          return fallback as T[];
+        }
       }
       throw e;
     }
@@ -157,7 +161,8 @@ export class BaseService<T> {
     const normalizedParams = buildListParams(params || {});
     const { cancelToken, ...normalizedWithoutToken } = normalizedParams as any;
     const requestParamsBase: Record<string, any> = { ...normalizedWithoutToken };
-    const shouldBypassCache = Object.prototype.hasOwnProperty.call(requestParamsBase, 'cache_bust') && requestParamsBase.cache_bust != null;
+    const isOfflineNow = typeof navigator !== 'undefined' && navigator.onLine === false;
+    const shouldBypassCache = !isOfflineNow && Object.prototype.hasOwnProperty.call(requestParamsBase, 'cache_bust') && requestParamsBase.cache_bust != null;
     const cacheKeyParams = { ...normalizedWithoutToken };
     if (Object.prototype.hasOwnProperty.call(cacheKeyParams, 'cache_bust')) {
       delete (cacheKeyParams as any).cache_bust;
@@ -201,9 +206,12 @@ export class BaseService<T> {
       return paginated;
     } catch (e: any) {
       const is304 = is304Error(e);
-      if ((isOfflineError(e) || is304) && cached) {
-        if (__DEV__) console.warn('[GET paginated] fallback from cache for', this.endpoint, is304 ? '(304)' : '(offline)');
-        return cached as unknown as PaginatedResponse<T>;
+      if (isOfflineError(e) || is304) {
+        const fallback = cached || await this.getFromCache(cacheKey);
+        if (fallback) {
+          if (__DEV__) console.warn('[GET paginated] fallback from cache for', this.endpoint, is304 ? '(304)' : '(offline)');
+          return fallback as unknown as PaginatedResponse<T>;
+        }
       }
       throw e;
     }
@@ -216,7 +224,8 @@ export class BaseService<T> {
     if (normalizedWithoutToken.fields) requestParams.fields = normalizedWithoutToken.fields;
     if (normalizedWithoutToken.cache_bust != null) requestParams.cache_bust = normalizedWithoutToken.cache_bust;
 
-    const shouldBypassCache = requestParams.cache_bust != null;
+    const isOfflineNow = typeof navigator !== 'undefined' && navigator.onLine === false;
+    const shouldBypassCache = !isOfflineNow && requestParams.cache_bust != null;
     const cacheKeyParams = { id, ...requestParams } as Record<string, any>;
     if (Object.prototype.hasOwnProperty.call(cacheKeyParams, 'cache_bust')) {
       delete cacheKeyParams.cache_bust;
@@ -232,9 +241,12 @@ export class BaseService<T> {
       return data;
     } catch (e: any) {
       const is304 = is304Error(e);
-      if ((isOfflineError(e) || is304) && cached) {
-        if (__DEV__) console.warn('[GET byId] fallback from cache for', this.endpoint, id, is304 ? '(304)' : '(offline)');
-        return cached as T;
+      if (isOfflineError(e) || is304) {
+        const fallback = cached || await this.getFromCache(cacheKey);
+        if (fallback) {
+          if (__DEV__) console.warn('[GET byId] fallback from cache for', this.endpoint, id, is304 ? '(304)' : '(offline)');
+          return fallback as T;
+        }
       }
       throw e;
     }
@@ -251,7 +263,8 @@ export class BaseService<T> {
         }
       }
       const response = await api.post(this.endpoint, payload);
-      await this.clearCache();
+      const isQueued = response?.status === 202 || response?.data?.__offlineQueued === true;
+      if (!isQueued) await this.clearCache();
       return response.data?.data || response.data;
     } catch (e: any) {
       if (isOfflineError(e)) {
@@ -266,7 +279,8 @@ export class BaseService<T> {
   async update(id: number | string, data: Partial<T>): Promise<T> {
     try {
       const response = await api.put(`${this.endpoint}/${id}`, data);
-      await this.clearCache();
+      const isQueued = response?.status === 202 || response?.data?.__offlineQueued === true;
+      if (!isQueued) await this.clearCache();
       return response.data?.data || response.data;
     } catch (e: any) {
       if (isOfflineError(e)) {
@@ -281,7 +295,8 @@ export class BaseService<T> {
   async patch(id: number | string, data: Partial<T>): Promise<T> {
     try {
       const response = await api.patch(`${this.endpoint}/${id}`, data);
-      await this.clearCache();
+      const isQueued = response?.status === 202 || response?.data?.__offlineQueued === true;
+      if (!isQueued) await this.clearCache();
       return response.data?.data || response.data;
     } catch (e: any) {
       if (isOfflineError(e)) {
@@ -296,8 +311,9 @@ export class BaseService<T> {
   async delete(id: number | string, config?: Record<string, any>): Promise<boolean> {
     try {
       const url = `${this.endpoint}/${id}`;
-      await (config ? api.delete(url, config) : api.delete(url));
-      await this.clearCache();
+      const response = await (config ? api.delete(url, config) : api.delete(url));
+      const isQueued = response?.status === 202 || response?.data?.__offlineQueued === true;
+      if (!isQueued) await this.clearCache();
       return true;
     } catch (e: any) {
       if (isOfflineError(e)) {

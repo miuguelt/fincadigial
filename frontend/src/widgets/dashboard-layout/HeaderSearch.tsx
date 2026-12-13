@@ -21,7 +21,7 @@ const HeaderSearch: React.FC = () => {
         type="button"
         onClick={() => setOpenOnMobile((prev) => !prev)}
         className={cn(
-          'flex h-10 w-10 items-center justify-center rounded-xl text-muted-foreground transition hover:bg-primary/10 hover:text-primary lg:hidden',
+          'flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-muted-foreground transition hover:bg-primary/10 hover:text-primary lg:hidden',
           openOnMobile && 'bg-primary/10 text-primary',
         )}
         aria-label={openOnMobile ? 'Cerrar búsqueda' : 'Buscar en la finca'}

@@ -44,6 +44,14 @@ export const SyncStatus: React.FC = () => {
         description: `${syncStatus.failed} operación(es) no pudieron completarse.`
       };
     }
+    if (syncStatus.pending > 0) {
+      return {
+        icon: Cloud,
+        color: "text-info dark:text-info/80",
+        label: "Pendiente",
+        description: `${syncStatus.pending} operación(es) esperando sincronización.`
+      };
+    }
     if (wasOffline && syncStatus.pending === 0 && syncStatus.failed === 0) {
       return {
         icon: CheckCircle2,
@@ -53,10 +61,10 @@ export const SyncStatus: React.FC = () => {
       };
     }
     return {
-      icon: Cloud,
-      color: "text-info dark:text-info/80",
-      label: "Pendiente",
-      description: `${syncStatus.pending} operación(es) esperando sincronización.`
+      icon: CheckCircle2,
+      color: "text-emerald-600 dark:text-emerald-400",
+      label: "En línea",
+      description: "Todo sincronizado al día."
     };
   };
 

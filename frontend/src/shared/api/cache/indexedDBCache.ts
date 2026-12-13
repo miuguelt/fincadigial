@@ -93,7 +93,7 @@ export async function setIndexedDBCache<T>(
  */
 export async function getIndexedDBCache<T>(
   key: string,
-  options?: { allowStaleWhenOffline?: boolean; offlineGraceMs?: number }
+  options?: { allowStaleWhenOffline?: boolean; offlineGraceMs?: number; forceStale?: boolean }
 ): Promise<T | null> {
   if (!isIndexedDBSupported()) return null;
   try {
@@ -115,14 +115,18 @@ export async function getIndexedDBCache<T>(
     if (entry.ttl) {
       const age = Date.now() - entry.timestamp;
       const offlineGrace = options?.offlineGraceMs ?? OFFLINE_STALE_GRACE_MS;
-      const allowStaleOffline = options?.allowStaleWhenOffline && typeof navigator !== 'undefined' && navigator.onLine === false;
+      const isOffline = typeof navigator !== 'undefined' && navigator.onLine === false;
+      const canServeStale = options?.forceStale || (options?.allowStaleWhenOffline && isOffline);
       if (age > entry.ttl) {
-        // Permitir usar datos vencidos si estamos offline y dentro de la ventana de gracia
-        if (allowStaleOffline && age <= entry.ttl + offlineGrace) {
+        // Permitir usar datos vencidos si estamos offline (o en fallback tras fallo de red)
+        if (canServeStale && age <= entry.ttl + offlineGrace) {
           return entry.data as T;
         }
-        // Expirado: eliminar en background
-        void deleteIndexedDBCache(key);
+        // Solo purgar definitivamente cuando supera toda la ventana de gracia offline;
+        // en línea con señal débil (Lie-Fi) se conserva para el fallback tras error de red.
+        if (age > entry.ttl + offlineGrace) {
+          void deleteIndexedDBCache(key);
+        }
         return null;
       }
     }

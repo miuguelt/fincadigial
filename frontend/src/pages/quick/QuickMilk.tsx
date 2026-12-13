@@ -67,13 +67,13 @@ export default function QuickMilk() {
   }, [showToast]);
 
   useEffect(() => {
-    void cargarAnimales(true);
+    void cargarAnimales(false);
 
     const handleRefresh = (e: Event) => {
       const detail = (e as CustomEvent).detail || {};
       const resource = String(detail?.resource || detail?.endpoint || '').toLowerCase();
       if (!resource || resource.includes('animal')) {
-        void cargarAnimales(true);
+        void cargarAnimales(typeof navigator === 'undefined' || navigator.onLine !== false);
       }
     };
     window.addEventListener('crud:refetch', handleRefresh);
@@ -93,8 +93,7 @@ export default function QuickMilk() {
     }
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const saveProduction = async (keepOpen: boolean) => {
     if (!animalId) { showToast('Selecciona una vaca en lactancia', 'error'); return; }
     const parsedLiters = Number(litros);
     if (!litros.trim() || !Number.isFinite(parsedLiters) || parsedLiters < 0 || parsedLiters > 80) {
@@ -120,16 +119,30 @@ export default function QuickMilk() {
         // registrada todavía, así que no se anuncia como tal.
         pendiente = wasQueuedOffline(await api.post('/milk-production', payload));
       }
-      showToast(pendiente
-        ? 'Producción guardada sin señal. Se enviará al volver la conexión.'
-        : 'Producción de leche registrada correctamente.', 'success');
       if (!pendiente) emitDataRefresh('milk-production');
-      handleClose();
+      if (keepOpen) {
+        showToast(pendiente
+          ? 'Ordeño guardado sin señal. Selecciona la siguiente vaca.'
+          : 'Ordeño guardado. Selecciona la siguiente vaca.', 'success');
+        setAnimalId('');
+        setLitros('');
+        setNotas('');
+      } else {
+        showToast(pendiente
+          ? 'Producción guardada sin señal. Se enviará al volver la conexión.'
+          : 'Producción de leche registrada correctamente.', 'success');
+        handleClose();
+      }
     } catch (error) {
       showToast(formatMessageFromCode(readStandardErrorPayload(error)) || 'No se pudo guardar. Intenta de nuevo.', 'error');
     } finally {
       setGuardando(false);
     }
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await saveProduction(false);
   };
 
   return (
@@ -214,9 +227,20 @@ export default function QuickMilk() {
           </QField>
         </QCard>
 
-        <QSubmitButton loading={guardando} color="bg-primary" disabled={cargando || animales.length === 0}>
-          Guardar Producción
-        </QSubmitButton>
+        <div className="space-y-2.5">
+          <QSubmitButton loading={guardando} color="bg-primary" disabled={cargando || animales.length === 0}>
+            Guardar Producción
+          </QSubmitButton>
+          <QSubmitButton
+            type="button"
+            variant="secondary"
+            loading={guardando}
+            disabled={cargando || animales.length === 0}
+            onClick={() => void saveProduction(true)}
+          >
+            Guardar y seguir con otra vaca
+          </QSubmitButton>
+        </div>
       </form>
     </QuickFormShell>
   );

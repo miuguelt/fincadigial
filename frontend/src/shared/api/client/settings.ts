@@ -30,6 +30,7 @@ export const IDB_READ_TIMEOUT_MS = Math.max(0, Number(envStr('VITE_IDB_READ_TIME
 export const REQUEST_MIN_INTERVAL_MS = Number(envStr('VITE_REQUEST_MIN_INTERVAL_MS', '0'));
 
 export const AUTH_SESSION_ACTIVE_KEY = 'auth:session_active';
+export const AUTH_OFFLINE_SNAPSHOT_KEY = 'auth:offline_snapshot';
 
 export const SESSION_STORAGE_KEYS = [AUTH_STORAGE_KEY, 'access_token'];
 export const SESSION_COOKIE_CANDIDATES = [
@@ -45,6 +46,7 @@ export const AUTH_STATE_KEYS = [
   'auth:user:cache',
   'auth:auto_login_block',
   AUTH_SESSION_ACTIVE_KEY,
+  AUTH_OFFLINE_SNAPSHOT_KEY,
   'dev_user_data_session',
   'finca_auth_login_path',
 ];

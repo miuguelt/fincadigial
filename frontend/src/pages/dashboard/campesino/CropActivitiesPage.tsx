@@ -12,6 +12,7 @@ import {
 import { useToast } from '@/app/providers/ToastContext';
 import { CampesinoViewShell } from '@/widgets/layout/CampesinoViewShell';
 import { ConfirmDialog } from '@/shared/ui/common/ConfirmDialog';
+import { getTodayColombia } from '@/shared/utils/dateUtils';
 
 // ── Config de tipos de actividad ────────────────────────────────────────────
 
@@ -66,7 +67,7 @@ interface FormData {
 const INITIAL_FORM: FormData = {
   crop_plot_id: '',
   activity_type: 'note',
-  activity_date: new Date().toISOString().split('T')[0],
+  activity_date: getTodayColombia(),
   description: '',
   input_name: '',
   quantity: '',

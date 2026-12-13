@@ -25,7 +25,7 @@ const Header: React.FC<HeaderProps> = ({ isSidebarOpen, onToggleSidebar }) => {
       role="banner"
     >
       <div className="relative flex h-14 items-center gap-2 px-3 sm:h-16 sm:px-5 lg:px-6">
-        <div className="flex min-w-0 items-center gap-2.5">
+        <div className="flex shrink-0 items-center gap-2 sm:min-w-0 sm:gap-2.5">
           {hasFinca && (
             <button
               type="button"
@@ -50,7 +50,7 @@ const Header: React.FC<HeaderProps> = ({ isSidebarOpen, onToggleSidebar }) => {
         {/* Buscador: barra fija en escritorio, lupa desplegable en celular. */}
         {hasFinca && <HeaderSearch />}
 
-        <div className="ml-auto flex flex-shrink-0 items-center gap-1">
+        <div className="ml-auto flex min-w-0 items-center gap-0.5 sm:gap-1">
           {hasFinca && (
             <>
               <div className="mr-2 hidden xl:block">
@@ -61,7 +61,7 @@ const Header: React.FC<HeaderProps> = ({ isSidebarOpen, onToggleSidebar }) => {
             </>
           )}
 
-          <div className="mx-1 h-5 w-[1px] bg-border" />
+          <div className="mx-1 hidden h-5 w-[1px] bg-border sm:block" />
 
           {/* Finca Activa: selector visible permanentemente */}
           <div className="mr-0.5 sm:mr-1">

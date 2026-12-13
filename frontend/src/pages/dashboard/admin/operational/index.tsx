@@ -4,13 +4,13 @@ import { operationalService, OperationalCost } from '@/entities/operational/api/
 import { CRUDColumn, CRUDFormSection } from '@/shared/types/crud';
 import { Badge } from '@/shared/ui/badge';
 import { IconCash, IconCalendar, IconTag } from '@/shared/ui/icons';
-import { formatDateColombia } from '@/shared/utils/dateUtils';
+import { formatDateColombia, getTodayColombia } from '@/shared/utils/dateUtils';
 
 const OperationalCostsPage: React.FC = () => {
   const initialFormData: Partial<OperationalCost> = {
     concept: '',
     amount: 0,
-    date: new Date().toISOString().split('T')[0],
+    date: getTodayColombia(),
     category: 'General',
   };
 

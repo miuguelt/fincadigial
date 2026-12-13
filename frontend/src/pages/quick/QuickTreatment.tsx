@@ -102,13 +102,13 @@ export default function QuickTreatment() {
         setCargando(false);
       }
     }
-    void loadData(true);
+    void loadData(false);
 
     const handleRefresh = (e: Event) => {
       const detail = (e as CustomEvent).detail || {};
       const resource = String(detail?.resource || detail?.endpoint || '').toLowerCase();
       if (!resource || resource.includes('animal') || resource.includes('medication')) {
-        void loadData(true);
+        void loadData(typeof navigator === 'undefined' || navigator.onLine !== false);
       }
     };
     window.addEventListener('crud:refetch', handleRefresh);

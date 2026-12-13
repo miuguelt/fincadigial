@@ -64,8 +64,9 @@ export function prefetchRoleRoutes(role?: string | Role | null) {
       break;
   }
 
-  // En tiempo ocioso (idle), prefetch de los dos centros operativos principales de la finca
-  if (role && role !== 'Invitado') {
+  // En tiempo ocioso (idle) y solo con señal, precargar centros operativos y formularios rápidos de campo
+  const isOnline = typeof navigator === 'undefined' || navigator.onLine !== false;
+  if (role && role !== 'Invitado' && isOnline) {
     const scheduleIdle =
       typeof window !== 'undefined' && 'requestIdleCallback' in window
         ? (cb: () => void) => (window as any).requestIdleCallback(cb, { timeout: 3000 })
@@ -74,6 +75,14 @@ export function prefetchRoleRoutes(role?: string | Role | null) {
     scheduleIdle(() => {
       safePrefetch('animals', () => import('@/pages/dashboard/admin/animals/index'));
       safePrefetch('fields', () => import('@/pages/dashboard/admin/fields/index'));
+      safePrefetch('registro-operativo', () => import('@/pages/dashboard/campesino/RegistroOperativoPage'));
+      safePrefetch('quick-milk', () => import('@/pages/quick/QuickMilk'));
+      safePrefetch('quick-control', () => import('@/pages/quick/QuickControl'));
+      safePrefetch('quick-transfer', () => import('@/pages/quick/QuickTransfer'));
+      safePrefetch('quick-disease', () => import('@/pages/quick/QuickDisease'));
+      safePrefetch('quick-treatment', () => import('@/pages/quick/QuickTreatment'));
+      safePrefetch('quick-water', () => import('@/pages/quick/QuickWater'));
+      safePrefetch('quick-care', () => import('@/pages/quick/QuickCare'));
     });
   }
 }

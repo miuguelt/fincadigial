@@ -151,13 +151,13 @@ export default function QuickCare() {
         setCargando(false);
       }
     }
-    void loadData(true);
+    void loadData(false);
 
     const handleRefresh = (e: Event) => {
       const detail = (e as CustomEvent).detail || {};
       const resource = String(detail?.resource || detail?.endpoint || '').toLowerCase();
       if (!resource || ['animal', 'disease', 'treatment', 'vaccine'].some((k) => resource.includes(k))) {
-        void loadData(true);
+        void loadData(typeof navigator === 'undefined' || navigator.onLine !== false);
       }
     };
     window.addEventListener('crud:refetch', handleRefresh);

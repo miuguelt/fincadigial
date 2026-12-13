@@ -70,7 +70,7 @@ export const CampesinoEstadisticasPage: React.FC = () => {
           <button
             type="button"
             onClick={() => setActiveTab('termometro')}
-            className={`px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-black whitespace-nowrap transition-all flex items-center gap-2 ${
+            className={`shrink-0 px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-black whitespace-nowrap transition-all flex items-center gap-2 ${
               activeTab === 'termometro'
                 ? 'bg-emerald-600 text-white shadow-md shadow-emerald-600/20'
                 : 'bg-card border border-border/60 text-muted-foreground hover:text-foreground'
@@ -83,7 +83,7 @@ export const CampesinoEstadisticasPage: React.FC = () => {
           <button
             type="button"
             onClick={() => setActiveTab('engorde_leche')}
-            className={`px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-black whitespace-nowrap transition-all flex items-center gap-2 ${
+            className={`shrink-0 px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-black whitespace-nowrap transition-all flex items-center gap-2 ${
               activeTab === 'engorde_leche'
                 ? 'bg-emerald-600 text-white shadow-md shadow-emerald-600/20'
                 : 'bg-card border border-border/60 text-muted-foreground hover:text-foreground'
@@ -96,7 +96,7 @@ export const CampesinoEstadisticasPage: React.FC = () => {
           <button
             type="button"
             onClick={() => setActiveTab('potreros')}
-            className={`px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-black whitespace-nowrap transition-all flex items-center gap-2 ${
+            className={`shrink-0 px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-black whitespace-nowrap transition-all flex items-center gap-2 ${
               activeTab === 'potreros'
                 ? 'bg-emerald-600 text-white shadow-md shadow-emerald-600/20'
                 : 'bg-card border border-border/60 text-muted-foreground hover:text-foreground'
@@ -109,7 +109,7 @@ export const CampesinoEstadisticasPage: React.FC = () => {
           <button
             type="button"
             onClick={() => setActiveTab('reproduccion')}
-            className={`px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-black whitespace-nowrap transition-all flex items-center gap-2 ${
+            className={`shrink-0 px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-black whitespace-nowrap transition-all flex items-center gap-2 ${
               activeTab === 'reproduccion'
                 ? 'bg-emerald-600 text-white shadow-md shadow-emerald-600/20'
                 : 'bg-card border border-border/60 text-muted-foreground hover:text-foreground'
@@ -122,7 +122,7 @@ export const CampesinoEstadisticasPage: React.FC = () => {
           <button
             type="button"
             onClick={() => setActiveTab('calculadoras')}
-            className={`px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-black whitespace-nowrap transition-all flex items-center gap-2 ${
+            className={`shrink-0 px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-black whitespace-nowrap transition-all flex items-center gap-2 ${
               activeTab === 'calculadoras'
                 ? 'bg-emerald-600 text-white shadow-md shadow-emerald-600/20'
                 : 'bg-card border border-border/60 text-muted-foreground hover:text-foreground'

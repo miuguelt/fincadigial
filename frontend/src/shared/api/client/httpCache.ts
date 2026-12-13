@@ -29,6 +29,10 @@ export async function invalidateHttpCache(): Promise<void> {
   httpCacheGeneration += 1;
   memoryCache.clear();
   inflightGet.clear();
+  // Sin señal nunca borramos la caché persistente ni los catálogos maestros locales.
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    return;
+  }
   await Promise.all([
     invalidateIndexedDBCacheByPrefix('http-cache:'),
     clearAllServiceCaches(),
@@ -38,6 +42,7 @@ export async function invalidateHttpCache(): Promise<void> {
 type CacheReadOptions = {
   allowIdb?: boolean;
   timeoutMs?: number;
+  forceStale?: boolean;
 };
 
 const IDB_READ_TIMEOUT_SENTINEL = Symbol('IDB_READ_TIMEOUT');
@@ -48,7 +53,7 @@ export async function readCache(key: string, options?: CacheReadOptions): Promis
 
   // 1. Intentar memoria primero (ultra rápido)
   const memEntry = memoryCache.get(cacheKey);
-  if (memEntry && Date.now() <= memEntry.expiry) {
+  if (memEntry && (options?.forceStale || Date.now() <= memEntry.expiry)) {
     return memEntry.data;
   }
 
@@ -64,6 +69,7 @@ export async function readCache(key: string, options?: CacheReadOptions): Promis
   try {
     const idbPromise = getIndexedDBCache<any>(cacheKey, {
       allowStaleWhenOffline: true,
+      forceStale: options?.forceStale,
       offlineGraceMs: 60 * 24 * 60 * 60 * 1000, // hasta 60 días en modo offline prolongado (semanas sin internet)
     });
 

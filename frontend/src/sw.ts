@@ -4,7 +4,6 @@ import { registerRoute, setCatchHandler } from 'workbox-routing';
 import { CacheFirst, StaleWhileRevalidate, NetworkFirst } from 'workbox-strategies';
 import { ExpirationPlugin } from 'workbox-expiration';
 import { CacheableResponsePlugin } from 'workbox-cacheable-response';
-import { Queue } from 'workbox-background-sync';
 
 declare const self: ServiceWorkerGlobalScope;
 
@@ -44,51 +43,9 @@ const criticalPrecache = self.__WB_MANIFEST.filter((entry) => {
 });
 precacheAndRoute(criticalPrecache);
 
-// ─────────────────────────────────────────────────────────────
-// BackgroundSync — cola de escrituras para modo sin señal
-// Las operaciones POST/PUT/PATCH/DELETE quedan encoladas y se
-// reenvían automáticamente cuando vuelve la conexión.
-// ─────────────────────────────────────────────────────────────
-const offlineQueue = new Queue('finca-offline-writes', {
-  maxRetentionTime: 7 * 24 * 60, // 7 días en minutos
-  onSync: async ({ queue }) => {
-    let entry: { request: Request } | undefined;
-    while ((entry = await queue.shiftRequest())) {
-      try {
-        await fetch(entry.request.clone());
-        // Notificar al cliente que la sincronización fue exitosa
-        const clients = await self.clients.matchAll();
-        clients.forEach(c => c.postMessage({ type: 'OFFLINE_SYNC_SUCCESS', url: entry!.request.url }));
-      } catch (err) {
-        await queue.unshiftRequest(entry);
-        throw err; // Fuerza reintento posterior
-      }
-    }
-  },
-});
-
-// Intercept API mutations for BackgroundSync. Workbox accepts one method per
-// route, so register each mutation explicitly.
-const queueMutation = async ({ event }: { event: ExtendableEvent }) => {
-  const fetchEvent = event as FetchEvent;
-  try {
-    return await fetch(fetchEvent.request.clone());
-  } catch {
-    await offlineQueue.pushRequest(fetchEvent);
-    return new Response(
-      JSON.stringify({ queued: true, message: 'Operación guardada. Se enviará cuando haya señal.' }),
-      { status: 202, headers: { 'Content-Type': 'application/json' } },
-    );
-  }
-};
-
-for (const method of ['POST', 'PUT', 'PATCH', 'DELETE'] as const) {
-  registerRoute(
-    ({ url }) => url.pathname.startsWith('/api/v1/') && !url.pathname.startsWith('/api/v1/auth/'),
-    queueMutation,
-    method,
-  );
-}
+// Las escrituras sin señal (/api/v1/*) fluyen hacia la cola IndexedDB única
+// de la aplicación (offlineQueue / VillaLuzQueue) para mantener conteo visible,
+// resolución de conflictos y refresco JWT/CSRF coherente al reconectar.
 
 // ─────────────────────────────────────────────────────────────
 // Caché de imágenes (30 días, CacheFirst)

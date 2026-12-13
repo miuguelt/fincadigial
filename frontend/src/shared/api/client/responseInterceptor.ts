@@ -73,9 +73,10 @@ function onFulfilled(response: AxiosResponse): AxiosResponse {
   const method = String(response.config?.method || '').toUpperCase();
   const path = normalizePath(response.config?.url as any);
 
-  // Toda escritura exitosa invalida el cache HTTP y notifica a las dos
-  // capas de UI, incluso cuando el módulo llamó a `api` directamente.
-  if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(method)) {
+  // Toda escritura confirmada invalida el cache HTTP y notifica a las dos
+  // capas de UI, excepto respuestas encoladas offline (202) o sin conexión.
+  const isOfflineQueued = response.status === 202 || response.data?.queued === true || response.data?.__offlineQueued === true;
+  if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(method) && !isOfflineQueued) {
     markRecentChangeFromResponse(method, path, response);
     void invalidateHttpCache().finally(() => {
       emitDataRefresh(path || undefined);

@@ -87,4 +87,19 @@ describe('GlobalNetworkHandlers', () => {
       'success',
     );
   });
+
+  it('muestra aviso al completarse la sincronización offline (offline-queue-synced)', async () => {
+    mockUseAuth.mockReturnValue({ isAuthenticated: true, user: { id: 1 } });
+
+    render(<GlobalNetworkHandlers />);
+
+    await act(async () => {
+      window.dispatchEvent(new CustomEvent('offline-queue-synced', { detail: { remaining: 0 } }));
+    });
+
+    expect(mockShowToast).toHaveBeenCalledWith(
+      'Sincronización sin conexión completada. Todo al día.',
+      'success',
+    );
+  });
 });

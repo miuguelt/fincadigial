@@ -14,7 +14,7 @@ interface FilterChipsProps {
 }
 
 const CHIP_BASE =
-  'min-h-10 px-3 rounded-lg text-xs font-semibold whitespace-nowrap border transition-colors ' +
+  'shrink-0 min-h-10 px-3 rounded-lg text-xs font-semibold whitespace-nowrap border transition-colors ' +
   'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ring-offset-background';
 
 /** Fila de filtros por tipo, compartida por las pestañas de labores e historial. */

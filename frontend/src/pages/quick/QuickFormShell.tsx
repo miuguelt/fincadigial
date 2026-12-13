@@ -6,6 +6,7 @@
 import React from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { motion } from "framer-motion";
+import { ChevronDown } from "lucide-react";
 import { IconArrowLeft, IconWifiOff, IconRefresh } from "@/shared/ui/icons";
 import { useOnlineStatus } from "@/shared/hooks/useOnlineStatus";
 
@@ -29,7 +30,7 @@ export function QuickFormShell({
   const isModal = searchParams.has("quick");
   const { isOnline, totalOperations } = useOnlineStatus();
   return (
-    <div className={`font-sans ${isModal ? "bg-transparent" : "min-h-screen bg-background"}`}>
+    <div className={`min-w-0 max-w-full overflow-x-hidden font-sans ${isModal ? "bg-transparent" : "min-h-screen bg-background"}`}>
       {/* ── CABECERA COLOREADA ───────────────────────────────────── */}
       {!isModal && (
         <header className={`${colorHeader} px-4 pb-10 pt-6 text-white rounded-b-[var(--radius-xl)] shadow-md relative overflow-hidden`}>
@@ -76,7 +77,7 @@ export function QuickFormShell({
       )}
 
       {/* ── CUERPO ──────────────────────────────────────────────── */}
-      <main className={`w-full ${isModal ? "px-0 pt-0 pb-0" : "px-4 -mt-6"}`}>
+      <main className={`w-full min-w-0 max-w-full ${isModal ? "px-0 pt-0 pb-0" : "px-4 -mt-6"}`}>
         {isModal && (
           <div className="flex items-center gap-3 mb-6 pr-9 sm:pr-10">
             {Icon && (
@@ -115,7 +116,7 @@ export function QInput(props: React.InputHTMLAttributes<HTMLInputElement>) {
   return (
     <input
       {...props}
-      className={`w-full rounded-lg border-2 border-border bg-card px-6 py-5 text-xl font-black text-foreground outline-none transition
+      className={`w-full min-w-0 max-w-full rounded-lg border-2 border-border bg-card px-4 sm:px-6 py-4 sm:py-5 text-lg sm:text-xl font-black text-foreground outline-none transition
         focus:border-primary focus:ring-4 focus:ring-primary/10
         disabled:opacity-50 ${props.className ?? ""}`}
     />
@@ -169,13 +170,13 @@ export function QSelect({
   disabled?: boolean;
 }) {
   return (
-    <div className="relative">
+    <div className="relative min-w-0 max-w-full">
       <select
         id={id}
         value={value}
         disabled={disabled}
         onChange={(e) => onChange(e.target.value)}
-        className="w-full rounded-xl border-2 border-border bg-card px-5 py-4 text-base sm:text-lg font-black text-foreground outline-none transition focus:border-primary disabled:opacity-50 appearance-none shadow-sm"
+        className="w-full min-w-0 max-w-full rounded-xl border-2 border-border bg-card pl-4 pr-11 py-4 text-base sm:text-lg font-black text-foreground outline-none transition focus:border-primary disabled:opacity-50 appearance-none shadow-sm"
       >
         {placeholder && (
           <option value="" disabled>
@@ -188,8 +189,8 @@ export function QSelect({
           </option>
         ))}
       </select>
-      <div className="absolute right-5 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground">
-        <IconRefresh className="w-5 h-5 opacity-50 rotate-90" />
+      <div className="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground">
+        <ChevronDown className="w-5 h-5 opacity-70" aria-hidden="true" />
       </div>
     </div>
   );
@@ -201,18 +202,29 @@ export function QSubmitButton({
   children,
   color = "bg-primary",
   disabled,
+  type = "submit",
+  onClick,
+  variant = "primary",
 }: {
   loading?: boolean;
   children: React.ReactNode;
   color?: string;
   disabled?: boolean;
+  type?: "submit" | "button";
+  onClick?: () => void;
+  variant?: "primary" | "secondary";
 }) {
+  const isSecondary = variant === "secondary";
   return (
     <button
-      type="submit"
+      type={type}
+      onClick={onClick}
       disabled={loading || disabled}
-      className={`w-full rounded-2xl ${color} py-5 sm:py-6 text-base sm:text-lg font-black uppercase tracking-[0.2em] text-white shadow-lg transition-all
-        hover:brightness-110 active:scale-95 disabled:opacity-60 shadow-primary/20`}
+      className={
+        isSecondary
+          ? `w-full min-h-[48px] rounded-2xl border-2 border-primary/40 bg-card py-4 px-4 text-sm sm:text-base font-extrabold uppercase tracking-wider text-primary shadow-sm transition-all hover:bg-primary/5 active:scale-95 disabled:opacity-60`
+          : `w-full min-h-[52px] rounded-2xl ${color} py-4 sm:py-5 px-4 text-base sm:text-lg font-black uppercase tracking-wider sm:tracking-[0.15em] text-white shadow-lg transition-all hover:brightness-110 active:scale-95 disabled:opacity-60 shadow-primary/20`
+      }
     >
       {loading ? (
         <span className="flex items-center justify-center gap-3">

@@ -10,6 +10,7 @@ import sse from "@/lib/events"
 import { isDevelopment } from "@/shared/utils/envConfig"
 import { roleCanPermission } from "@/shared/lib/rbac"
 import { markAuthGateReady, markAuthGateUnauthenticated } from "@/shared/api/client/authGate"
+import { AUTH_OFFLINE_SNAPSHOT_KEY } from "@/shared/api/client/settings"
 
 // AuthContext imported from separate file
 
@@ -24,6 +25,7 @@ const RECENT_WINDOW_MS = 2000 // evitar revalidación inmediata (2s) tras login
 // Caché en memoria para reducir llamadas a /auth/me (1 hora)
 const USER_CACHE_TTL = 60 * 60 * 1000 // 1 hora en memoria
 const LS_USER_CACHE_KEY = 'auth:user:cache'
+const OFFLINE_USER_SNAPSHOT_TTL = 7 * 24 * 60 * 60 * 1000 // 7 días de gracia offline en finca (solo perfil, sin tokens)
 // DEV-only session key set by main.tsx via query params (devRole/impersonate/role)
 const DEV_USER_SESSION_KEY = 'dev_user_data_session'
 
@@ -105,6 +107,35 @@ const isAutoLoginBlocked = (): boolean => {
   try { return sessionStorage.getItem(AUTO_LOGIN_BLOCK_KEY) === '1'; } catch { return false; }
 };
 
+const persistOfflineUserSnapshot = (u: User | null) => {
+  try {
+    if (typeof window === 'undefined' || !('localStorage' in window)) return
+    if (!u) {
+      window.localStorage.removeItem(AUTH_OFFLINE_SNAPSHOT_KEY)
+      return
+    }
+    const { id, fullname, identification, role, status, finca_id, finca_name, fincas, finca_memberships } = u as any
+    const snapshot = { id, fullname, identification, role, status, finca_id, finca_name, fincas, finca_memberships }
+    window.localStorage.setItem(AUTH_OFFLINE_SNAPSHOT_KEY, JSON.stringify({ user: snapshot, ts: Date.now() }))
+  } catch { /* noop */ }
+}
+
+const readOfflineUserSnapshot = (): User | null => {
+  try {
+    if (typeof window === 'undefined' || !('localStorage' in window)) return null
+    const parsed = safeJsonParse<{ user?: User; ts?: number }>(window.localStorage.getItem(AUTH_OFFLINE_SNAPSHOT_KEY))
+    if (!parsed?.user) return null
+    const ts = Number(parsed?.ts || 0)
+    if (!ts || (Date.now() - ts) > OFFLINE_USER_SNAPSHOT_TTL) {
+      window.localStorage.removeItem(AUTH_OFFLINE_SNAPSHOT_KEY)
+      return null
+    }
+    return parsed.user
+  } catch {
+    return null
+  }
+}
+
 const persistUser = (u: User | null) => {
   try {
     if (!u) {
@@ -112,6 +143,7 @@ const persistUser = (u: User | null) => {
       ssRemove(LS_AUTH_RECENT_TS)
       ssRemove(AUTH_SESSION_ACTIVE_KEY)
       invalidateUserCache()
+      persistOfflineUserSnapshot(null)
       markAuthGateUnauthenticated()
       return
     }
@@ -120,8 +152,9 @@ const persistUser = (u: User | null) => {
     // Marcar reciente para evitar revalidación inmediata en background
     ssSet(LS_AUTH_RECENT_TS, String(payload.ts))
     ssSet(AUTH_SESSION_ACTIVE_KEY, '1')
-    // También cachear por 1 hora
+    // También cachear por 1 hora y guardar perfil de respaldo sin tokens para reabrir la PWA sin señal
     setCachedUser(u)
+    persistOfflineUserSnapshot(u)
     markAuthGateReady()
   } catch { /* noop */ }
 }
@@ -326,7 +359,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
           clearAuthState()
           // Limpiar localStorage/sessionStorage de auth
           try {
-            const keysToRemove = ['finca_access_token', 'access_token', 'auth:user', 'auth:session_active', 'auth:user:cache', 'dev_user_data_session']
+            const keysToRemove = ['finca_access_token', 'access_token', 'auth:user', 'auth:session_active', 'auth:user:cache', AUTH_OFFLINE_SNAPSHOT_KEY, 'dev_user_data_session']
             keysToRemove.forEach(k => {
               try { localStorage.removeItem(k) } catch { /* Storage may be blocked by browser policy. */ }
               try { sessionStorage.removeItem(k) } catch { /* Storage may be blocked by browser policy. */ }
@@ -355,7 +388,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       if (isUserNotFound) {
         clearAuthState()
         try {
-          const keysToRemove = ['finca_access_token', 'access_token', 'auth:user', 'auth:session_active', 'auth:user:cache', 'dev_user_data_session']
+          const keysToRemove = ['finca_access_token', 'access_token', 'auth:user', 'auth:session_active', 'auth:user:cache', AUTH_OFFLINE_SNAPSHOT_KEY, 'dev_user_data_session']
           keysToRemove.forEach(k => {
             try { localStorage.removeItem(k) } catch { /* Storage may be blocked by browser policy. */ }
             try { sessionStorage.removeItem(k) } catch { /* Storage may be blocked by browser policy. */ }
@@ -371,10 +404,15 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         navigate('/', { replace: true })
         return
       }
-      const persisted = readPersistedUser()
+      const isOfflineNow = typeof navigator !== 'undefined' && navigator.onLine === false
+      const persisted = readPersistedUser() || (!error?.response && isOfflineNow ? readOfflineUserSnapshot() : null)
       if (persisted) {
-        // Mantener estado actual; la sesión se revalidará en próximo intento
-        // Si la llamada era en primer plano, apagar loading en finally
+        // Mantener estado actual; la sesión se revalidará cuando vuelva la señal
+        setUser(persisted)
+        setRole(persisted.role)
+        setName(persisted.fullname)
+        setIsAuthenticated(true)
+        persistUser(persisted)
       } else {
         clearAuthState()
       }
@@ -400,6 +438,12 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       document.cookie.includes('access_token')
     )
 
+    const offlineSnapshot = (
+      typeof navigator !== 'undefined' &&
+      navigator.onLine === false &&
+      !isAutoLoginBlocked()
+    ) ? readOfflineUserSnapshot() : null
+
     if (isSessionActive && persisted) {
       setUser(persisted)
       setRole(persisted.role)
@@ -410,6 +454,17 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       markAuthGateReady()
       // Revalidar en background respetando el caché de 1h para no saturar /auth/me
       checkAuthStatus({ background: true, force: false })
+      return
+    }
+
+    if (offlineSnapshot) {
+      setUser(offlineSnapshot)
+      setRole(offlineSnapshot.role)
+      setName(offlineSnapshot.fullname)
+      setIsAuthenticated(true)
+      persistUser(offlineSnapshot)
+      setLoading(false)
+      prefetchRoleRoutes(offlineSnapshot.role)
       return
     }
 
@@ -657,6 +712,16 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     invalidateUserCache()
     await checkAuthStatus({ force: true })
   }, [checkAuthStatus])
+
+  // Al recuperar la señal tras operar sin conexión, revalidar la sesión en segundo plano
+  useEffect(() => {
+    if (typeof window === 'undefined' || !isAuthenticated) return
+    const handleOnline = () => {
+      void checkAuthStatus({ background: true, force: true })
+    }
+    window.addEventListener('online', handleOnline)
+    return () => window.removeEventListener('online', handleOnline)
+  }, [isAuthenticated, checkAuthStatus])
 
   const value = useMemo<AuthContextType>(() => ({
     user,

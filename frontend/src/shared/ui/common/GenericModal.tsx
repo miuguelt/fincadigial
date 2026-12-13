@@ -213,8 +213,8 @@ export const GenericModal: React.FC<GenericModalProps> = ({
 
   const modalClasses = cn(
     // Base: móvil fullscreen sheet, escritorio centrado
-    "max-sm:fixed max-sm:inset-0 max-sm:top-0 max-sm:left-0 max-sm:translate-x-0 max-sm:translate-y-0 max-sm:w-full max-sm:w-screen max-sm:max-w-none max-sm:h-dvh max-sm:rounded-none max-sm:border-0",
-    "!flex !flex-col !p-0 !gap-0",
+    "max-sm:fixed max-sm:inset-0 max-sm:top-0 max-sm:left-0 max-sm:translate-x-0 max-sm:translate-y-0 max-sm:!w-screen max-sm:!max-w-none max-sm:h-dvh max-sm:rounded-none max-sm:border-0",
+    "!flex !flex-col !p-0 !gap-0 overflow-x-hidden",
     "bg-card",
     "shadow-2xl shadow-black/25 dark:shadow-black/60",
     "rounded-t-2xl sm:rounded-2xl",
@@ -251,7 +251,7 @@ export const GenericModal: React.FC<GenericModalProps> = ({
         ref={dialogRef}
         className={cn(modalClasses)}
         overlayClassName={overlayClasses}
-        closeButtonClassName="bg-white/10 text-white hover:bg-white/20 focus:ring-white/50 rounded-full transition-all duration-200"
+        closeButtonClassName="bg-white/20 text-white border border-white/25 hover:bg-white/30 focus:ring-white/60 rounded-full transition-all duration-200 shadow-sm"
         style={{
           cursor: isDragging ? "grabbing" : "default",
           ...(draggable && { transform: `translate(${position.x}px, ${position.y}px)` }),

@@ -79,10 +79,12 @@ function useNetworkToasts(
 
     window.addEventListener('online', onOnline);
     window.addEventListener('offline', onOffline);
+    window.addEventListener('offline-queue-synced', onQueueFlushed);
     window.addEventListener('offline-queue-flushed', onQueueFlushed);
     return () => {
       window.removeEventListener('online', onOnline);
       window.removeEventListener('offline', onOffline);
+      window.removeEventListener('offline-queue-synced', onQueueFlushed);
       window.removeEventListener('offline-queue-flushed', onQueueFlushed);
     };
   }, [isAuthenticated, showToast]);

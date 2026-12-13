@@ -123,7 +123,7 @@ export const TOOL_GROUPS: ToolGroup[] = [
     border: 'border-border',
     tools: [
       { id: 'scanner', title: 'Escanear chapeta', description: 'Identificar animal por su orejera', icon: IconTag, path: '/scanner', bg: 'bg-card hover:border-primary/50', requiresOnline: false },
-      { id: 'tasks', title: 'Agenda de tareas', description: 'Labores y trabajos asignados para hoy', icon: CheckSquare, path: '/operario/tasks', bg: 'bg-card hover:border-primary/50', requiresOnline: false },
+      { id: 'tasks', title: 'Agenda de tareas', description: 'Labores y trabajos asignados para hoy', icon: CheckSquare, path: '/admin/tasks', bg: 'bg-card hover:border-primary/50', requiresOnline: false },
       { id: 'weather', title: 'Estación de clima', description: 'Pronóstico de lluvia y temperatura local', icon: CloudSun, path: '/campesino/weather', bg: 'bg-card hover:border-primary/50', requiresOnline: false },
       { id: 'alerts', title: 'Alertas de clima', description: 'Avisos de helada, sequía y vendaval', icon: CloudAlert, path: '/campesino/climate-alerts', bg: 'bg-card hover:border-primary/50', requiresOnline: true },
       { id: 'market', title: 'Mercado campesino', description: 'Vender o comprar productos de la región', icon: ShoppingBag, path: '/campesino/market-offers', bg: 'bg-card hover:border-primary/50', requiresOnline: true },

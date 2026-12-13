@@ -92,7 +92,8 @@ export function useRegistroOperativo() {
   const openModal = (type: string) => {
     setActiveModal(type);
     resetLivestockForms();
-    void loadMasterData({ force: true });
+    const isOnline = typeof navigator === 'undefined' || navigator.onLine !== false;
+    void loadMasterData({ force: isOnline && animals.length === 0 });
     const newParams = new URLSearchParams(searchParams);
     newParams.set('modal', type);
     // `replace` evita que Back/Forward del navegador vuelva a abrir modales.
@@ -108,7 +109,8 @@ export function useRegistroOperativo() {
 
   const loadCropData = useCallback(async (opts?: { force?: boolean }) => {
     setLoadingCrops(true);
-    const bust = opts?.force ? Date.now() : undefined;
+    const isOnline = typeof navigator === 'undefined' || navigator.onLine !== false;
+    const bust = opts?.force && isOnline ? Date.now() : undefined;
     try {
       const [actData, plotData] = await Promise.all([
         campesinoServices.cropActivities.getAll(withBust({ limit: 200 }, bust)),
@@ -130,8 +132,10 @@ export function useRegistroOperativo() {
 
   const loadMasterData = useCallback(async (opts?: { force?: boolean }) => {
     setLoadingMaster(true);
-    const bust = opts?.force ? Date.now() : undefined;
-    if (opts?.force) {
+    const isOnline = typeof navigator === 'undefined' || navigator.onLine !== false;
+    const shouldForce = Boolean(opts?.force && isOnline);
+    const bust = shouldForce ? Date.now() : undefined;
+    if (shouldForce) {
       await clearServiceCaches('animals', 'fields', 'diseases', 'medications', 'inventory');
     }
     try {
@@ -156,7 +160,8 @@ export function useRegistroOperativo() {
 
   const loadHistoryRecords = useCallback(async (opts?: { force?: boolean }) => {
     setLoadingHistory(true);
-    const bust = opts?.force ? Date.now() : undefined;
+    const isOnline = typeof navigator === 'undefined' || navigator.onLine !== false;
+    const bust = opts?.force && isOnline ? Date.now() : undefined;
     try {
       // Todas las fuentes pasan por su servicio: `api.get` crudo devuelve el
       // AxiosResponse completo y las listas quedaban descartadas en silencio.

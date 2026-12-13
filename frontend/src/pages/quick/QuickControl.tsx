@@ -68,7 +68,7 @@ export default function QuickControl() {
         setCargandoAnimales(false);
       }
     }
-    void loadAnimals(true);
+    void loadAnimals(false);
 
     const handleRefresh = (e: Event) => {
       const detail = (e as CustomEvent).detail || {};
@@ -76,7 +76,7 @@ export default function QuickControl() {
       // Un control con peso también cambia animals.weight: refrescar la lista
       // de animales para que el selector muestre datos actualizados.
       if (!resource || resource.includes('animal') || resource.includes('control')) {
-        void loadAnimals(true);
+        void loadAnimals(typeof navigator === 'undefined' || navigator.onLine !== false);
       }
     };
     window.addEventListener('crud:refetch', handleRefresh);
@@ -87,8 +87,7 @@ export default function QuickControl() {
     };
   }, [showToast]);
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const saveControl = async (keepOpen: boolean) => {
     if (!animalId) {
       showToast("Por favor selecciona el animal", "error");
       return;
@@ -109,17 +108,32 @@ export default function QuickControl() {
     };
 
     try {
+      let queuedOffline = !isOnline;
       if (!isOnline) {
-        // Offline: encolar operación
         await offlineQueue.enqueue("POST", "control", payload);
-        showToast("Control guardado sin señal. Se sincronizará al volver la conexión.", "success");
       } else {
-        // Online: enviar directamente
-        await controlService.createControl(payload);
-        showToast("Control de pesaje registrado exitosamente", "success");
+        const res = await controlService.createControl(payload);
+        queuedOffline = Boolean((res as any)?._is_offline_pending || (res as any)?.__offlineQueued);
       }
-      if (isOnline) emitDataRefresh("control");
-      handleClose();
+      if (!queuedOffline) emitDataRefresh("control");
+      if (keepOpen) {
+        showToast(
+          queuedOffline
+            ? "Pesaje guardado sin señal. Selecciona el siguiente animal."
+            : "Pesaje guardado. Selecciona el siguiente animal.",
+          "success"
+        );
+        setAnimalId("");
+        setWeight("");
+      } else {
+        showToast(
+          queuedOffline
+            ? "Control guardado sin señal. Se sincronizará al volver la conexión."
+            : "Control de pesaje registrado exitosamente",
+          "success"
+        );
+        handleClose();
+      }
     } catch (error) {
       console.error("Error creating control:", error);
       const parsedError = readStandardErrorPayload(error);
@@ -127,6 +141,11 @@ export default function QuickControl() {
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await saveControl(false);
   };
 
   return (
@@ -190,9 +209,19 @@ export default function QuickControl() {
           </QField>
         </QCard>
 
-        <QSubmitButton loading={loading} color="bg-emerald-600">
-          Guardar Control
-        </QSubmitButton>
+        <div className="space-y-2.5">
+          <QSubmitButton loading={loading} color="bg-emerald-600">
+            Guardar Control
+          </QSubmitButton>
+          <QSubmitButton
+            type="button"
+            variant="secondary"
+            loading={loading}
+            onClick={() => void saveControl(true)}
+          >
+            Guardar y seguir con otro animal
+          </QSubmitButton>
+        </div>
       </form>
     </QuickFormShell>
   );

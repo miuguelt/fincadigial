@@ -58,6 +58,30 @@ function cachedResponse(data: any, config: any, statusText = 'OK'): AxiosRespons
   return { data, status: 200, statusText, headers: {}, config } as AxiosResponse;
 }
 
+function stripCacheBust(config?: any): any {
+  if (!config?.params || typeof config.params !== 'object' || !('cache_bust' in config.params)) {
+    return config;
+  }
+  const restParams = { ...config.params };
+  delete restParams.cache_bust;
+  return { ...config, params: restParams };
+}
+
+function isNetworkFailureError(error: any): boolean {
+  const status = error?.response?.status;
+  if (status) return status === 502 || status === 503;
+  const code = String(error?.code || '').toUpperCase();
+  const msg = String(error?.message || '').toLowerCase();
+  return (
+    code === 'ERR_NETWORK' ||
+    code === 'ECONNABORTED' ||
+    code === 'ETIMEDOUT' ||
+    code === 'OFFLINE_NO_CACHE' ||
+    msg.includes('network') ||
+    msg.includes('timeout')
+  );
+}
+
 export function installCachedGet(): void {
   const originalGet = api.get.bind(api);
 
@@ -65,6 +89,7 @@ export function installCachedGet(): void {
     // Si se proporcionó cancelToken o signal, evitar coalescing pero mantener cache/backoff
     const hasCancel = !!(config && (config.cancelToken || config.signal));
     const key = buildGetKey(url, config);
+    const cacheKey = buildGetKey(url, stripCacheBust(config));
     const path = normalizePath(url as any);
 
     config = withConditionalHeaders(key, config);
@@ -85,19 +110,22 @@ export function installCachedGet(): void {
 
     await throttleEndpoint(path);
 
-    const skipCache = !!(config && (config.skipCache || config.cache === false || config.responseType === 'blob'));
+    const isOfflineNow = typeof navigator !== 'undefined' && navigator.onLine === false;
+    const isBlobOrDisabled = !!(config && (config.cache === false || config.responseType === 'blob'));
+    const skipCache = !!(config && (config.skipCache || isBlobOrDisabled));
 
-    // Cache fresco primero (ahora asíncrono por IndexedDB) si no se salta la caché
-    if (!skipCache) {
-      const cached = await readCache(key);
+    // Cache fresco primero (ahora asíncrono por IndexedDB) si no se salta la caché;
+    // en modo sin señal priorizamos cualquier dato guardado ignorando cache_bust.
+    if (!skipCache || (isOfflineNow && !isBlobOrDisabled)) {
+      const cached = await readCache(isOfflineNow ? cacheKey : key, isOfflineNow ? { allowIdb: true, forceStale: true } : undefined);
       if (cached) {
-        if (DEBUG_LOG) console.log('[api] Cache HIT:', key);
+        if (DEBUG_LOG) console.log('[api] Cache HIT:', cacheKey);
         return cachedResponse(cached, config);
       }
 
       // En una zona rural, fallar rápido permite que la UI muestre el dato
       // pendiente/offline sin esperar el timeout completo de Axios.
-      if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      if (isOfflineNow) {
         throw new ApiFetchError('Sin conexión y sin datos guardados para esta consulta.', {
           code: 'OFFLINE_NO_CACHE',
           status: 0,
@@ -128,22 +156,32 @@ export function installCachedGet(): void {
         try {
           const etag = resp.headers?.['etag'] || resp.headers?.['ETag'];
           const lastModified = resp.headers?.['last-modified'] || resp.headers?.['Last-Modified'];
-          writeCache(key, resp.data, HTTP_CACHE_TTL, { etag, lastModified });
+          writeCache(cacheKey, resp.data, HTTP_CACHE_TTL, { etag, lastModified });
         } catch (cacheError) {
           logDebugError('[api] No se pudo almacenar respuesta en caché', cacheError);
         }
       }
       if (resp.status === 304) {
         try {
-          const mem = readMemoryCache(key);
+          const mem = readMemoryCache(cacheKey);
           if (mem) {
             // Actualizar la expiración en caché ya que el servidor confirmó que sigue siendo válido (304)
-            writeCache(key, mem.data, HTTP_CACHE_TTL, { etag: mem.etag, lastModified: mem.lastModified });
+            writeCache(cacheKey, mem.data, HTTP_CACHE_TTL, { etag: mem.etag, lastModified: mem.lastModified });
             return { data: mem.data, status: 200, statusText: 'Not Modified', headers: resp.headers, config } as AxiosResponse;
           }
         } catch { /* noop */ }
       }
       return resp;
+    }).catch(async (err: any) => {
+      // Señal intermitente (Lie-Fi): intentar respaldo stale en IndexedDB/memoria
+      if (!isBlobOrDisabled && isNetworkFailureError(err)) {
+        const stale = await readCache(cacheKey, { allowIdb: true, forceStale: true });
+        if (stale) {
+          if (DEBUG_LOG) console.warn('[api] Lie-Fi fallback a caché guardada:', cacheKey);
+          return cachedResponse(stale, config, 'Stale Cache');
+        }
+      }
+      throw err;
     });
     inflightGet.set(key, p);
     const clear = () => {
