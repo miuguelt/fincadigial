@@ -174,7 +174,21 @@ def test_active_migration_tree_is_versioned_reversible_and_has_one_head():
     assert children <= revisions
 
     heads = revisions - children
-    assert heads == {"perf004_core_finca_indexes"}
+    assert heads == {"perf005_tenant_delta_indexes"}
+
+    by_revision = {item["revision"]: item for item in metadata.values()}
+    assert (
+        by_revision["perf005_tenant_delta_indexes"]["down_revision"]
+        == "rls_core_tables_001"
+    )
+    assert (
+        by_revision["rls_core_tables_001"]["down_revision"]
+        == "regulatory001_sinigan_ica_pack"
+    )
+    assert (
+        by_revision["regulatory001_sinigan_ica_pack"]["down_revision"]
+        == "perf004_core_finca_indexes"
+    )
 
 
 def test_create_app_minimal_mode_skips_external_services(monkeypatch):
