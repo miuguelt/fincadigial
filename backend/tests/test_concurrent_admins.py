@@ -395,7 +395,7 @@ class TestCuposSSE:
 
         assert sse._acquire_sse_slot(app, key)[0] is True
         sse._release_sse_slot(app, key)
-        assert app.extensions["sse_ip_counts"][key] == 0
+        assert app.extensions["sse_ip_counts"].get(key, 0) == 0
 
     def test_sin_usuario_autenticado_se_cuenta_por_ip(self, app):
         from app.api import sse
