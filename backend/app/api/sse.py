@@ -1,11 +1,11 @@
 import logging
 import time
 import json
-import threading
 import queue
 import flask
 from flask_jwt_extended import verify_jwt_in_request, get_jwt_identity
 from ..utils.response_handler import APIResponse
+from ..utils.sse_limiter import acquire_sse_slot, init_sse_limiter, release_sse_slot
 
 logger = logging.getLogger(__name__)
 
@@ -46,10 +46,8 @@ def init_sse_bus(app):
 
             bus.add_event_hook(invalidate_from_event)
 
-        # Estructuras de control de conexiones SSE por IP
-        app.extensions["sse_ip_lock"] = threading.Lock()
-        app.extensions["sse_ip_counts"] = {}  # { ip: count }
-        app.extensions["sse_ip_cooldowns"] = {}  # { ip: timestamp_hasta }
+        # Estructuras de respaldo en memoria para cupos SSE (compartidos vía Redis si existe)
+        init_sse_limiter(app)
     except Exception:
         logging.getLogger(__name__).exception("No se pudo inicializar event_bus")
 
@@ -126,62 +124,52 @@ def _sse_slot_key(user_identity, ip: str) -> str:
     return f"ip:{ip}"
 
 
+def _normalize_allowed_origins(raw_origins) -> set[str]:
+    """Normaliza app.config['CORS_ORIGINS'] y excluye el comodín '*'."""
+    if isinstance(raw_origins, str):
+        items = raw_origins.split(",")
+    elif isinstance(raw_origins, (list, tuple, set)):
+        items = raw_origins
+    else:
+        return set()
+
+    allowed: set[str] = set()
+    for item in items:
+        if not isinstance(item, str):
+            continue
+        cleaned = item.strip().strip("`")
+        if len(cleaned) >= 2 and cleaned[0] in ("'", '"') and cleaned[-1] == cleaned[0]:
+            cleaned = cleaned[1:-1].strip()
+        if cleaned and cleaned != "*":
+            allowed.add(cleaned)
+    return allowed
+
+
+def _build_sse_cors_headers(app, origin: str | None) -> dict[str, str]:
+    """Valida Origin contra CORS_ORIGINS antes de habilitar credenciales."""
+    if not origin:
+        return {}
+
+    allowed_origins = _normalize_allowed_origins(app.config.get("CORS_ORIGINS", []))
+    if origin in allowed_origins:
+        return {
+            "Access-Control-Allow-Origin": origin,
+            "Access-Control-Allow-Credentials": "true",
+            "Vary": "Origin",
+        }
+
+    logger.warning("[SSE] Origen no autorizado omitido en cabecera CORS: %s", origin)
+    return {}
+
+
 def _acquire_sse_slot(app, key: str) -> tuple[bool, str]:
-    """
-    Verifica y registra una conexión SSE para la clave dada (usuario o IP).
-    Retorna (ok, motivo) — si ok=False, motivo contiene el mensaje de error.
-    """
-    lock = app.extensions.get("sse_ip_lock")
-    ip_counts = app.extensions.get("sse_ip_counts", {})
-    ip_cooldowns = app.extensions.get("sse_ip_cooldowns", {})
-
-    if not lock:
-        return True, ""  # Sin control inicializado, permitir
-
-    max_conn = app.config.get("SSE_MAX_CONN_PER_IP", 3)
-    cooldown_s = app.config.get("SSE_COOLDOWN_SECONDS", 15)
-
-    # Optimización para desarrollo (evitar bloqueos por HMR / recargas rápidas)
-    if app.debug:
-        max_conn = max(max_conn, 15)
-        cooldown_s = 2
-
-    with lock:
-        now = time.time()
-
-        # Verificar cooldown activo (reconexión demasiado rápida)
-        cooldown_until = ip_cooldowns.get(key, 0)
-        if now < cooldown_until:
-            wait_s = int(cooldown_until - now)
-            return False, f"Demasiadas reconexiones. Espera {wait_s}s."
-
-        # Verificar límite de conexiones simultáneas
-        current = ip_counts.get(key, 0)
-        if current >= max_conn:
-            # Activar cooldown para evitar spam de reconexiones
-            ip_cooldowns[key] = now + cooldown_s
-            return False, f"Límite de {max_conn} conexiones simultáneas alcanzado."
-
-        # Registrar conexión
-        ip_counts[key] = current + 1
-
-    return True, ""
+    """Wrapper de compatibilidad que delega en sse_limiter.acquire_sse_slot."""
+    return acquire_sse_slot(app, key)
 
 
 def _release_sse_slot(app, key: str):
-    """Libera una conexión SSE registrada para la clave dada."""
-    lock = app.extensions.get("sse_ip_lock")
-    ip_counts = app.extensions.get("sse_ip_counts", {})
-
-    if not lock:
-        return
-
-    with lock:
-        current = ip_counts.get(key, 0)
-        if current > 0:
-            ip_counts[key] = current - 1
-        else:
-            ip_counts.pop(key, None)
+    """Wrapper de compatibilidad que delega en sse_limiter.release_sse_slot."""
+    release_sse_slot(app, key)
 
 
 def sse_events_handler():
@@ -316,16 +304,18 @@ def sse_events_handler():
                 logger.debug(f"[SSE] Slot liberado para {slot_key} (ip={client_ip})")
 
         logger.info(f"[SSE] Stream iniciado — usuario={user_identity} ip={client_ip}")
+        response_headers = {
+            "Cache-Control": "no-cache, no-transform",
+            "Connection": "keep-alive",
+            "X-Accel-Buffering": "no",
+        }
+        response_headers.update(
+            _build_sse_cors_headers(app_ref, flask.request.headers.get("Origin"))
+        )
         return flask.Response(
             event_generator(),
             mimetype="text/event-stream",
-            headers={
-                "Cache-Control": "no-cache, no-transform",
-                "Connection": "keep-alive",
-                "X-Accel-Buffering": "no",
-                "Access-Control-Allow-Origin": flask.request.headers.get("Origin", "*"),
-                "Access-Control-Allow-Credentials": "true",
-            },
+            headers=response_headers,
         )
 
     except Exception as e:

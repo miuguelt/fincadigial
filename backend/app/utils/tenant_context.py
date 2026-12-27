@@ -348,12 +348,12 @@ def apply_tenant_filter(query, model_class, finca_id: int | None = None):
         try:
             parent_model = _resolve_parent_model(module_path, class_name)
         except Exception:
-            logger.warning(
+            logger.error(
                 f"No se pudo resolver el modelo padre {class_name} para {model_class.__name__}; "
-                "la query queda sin filtro de finca",
+                "bloqueando query (fail-closed).",
                 exc_info=True,
             )
-            return query
+            return query.filter(getattr(model_class, fk_column) == -1)
         from app import db
 
         parent_ids = db.session.query(parent_model.id).filter(

@@ -1,5 +1,69 @@
 import json
+import logging
 import flask
+
+logger = logging.getLogger(__name__)
+
+_RLS_SKIP_PREFIXES = ("/api/v1/docs", "/swaggerui", "/docs", "/static")
+
+
+def apply_request_rls_context():
+    """Aplica contexto PostgreSQL RLS por request cuando DB_RLS_ENABLED=True.
+
+    Permanece como no-op seguro cuando la bandera está desactivada (default) o
+    cuando la sesión no es PostgreSQL (por ejemplo SQLite en pruebas). Ante un
+    error con la bandera activa, aborta la petición de forma fail-closed.
+    """
+    if not flask.current_app.config.get("DB_RLS_ENABLED", False):
+        return None
+
+    if flask.request.method == "OPTIONS":
+        return None
+
+    path = flask.request.path or ""
+    if path.startswith(_RLS_SKIP_PREFIXES):
+        return None
+
+    from flask_jwt_extended import verify_jwt_in_request
+
+    from app import db
+    from app.utils.db_rls import apply_rls_session_context
+    from app.utils.response_handler import APIResponse
+    from app.utils.tenant_context import (
+        get_current_finca_id,
+        is_current_system_admin,
+    )
+
+    try:
+        verify_jwt_in_request(optional=True)
+    except Exception:
+        # Token ausente o inválido: mantener finca_id=None e is_admin=False
+        # para fijar un contexto fail-closed antes de entrar a la vista.
+        pass
+
+    finca_id = get_current_finca_id()
+    is_admin = bool(is_current_system_admin())
+
+    try:
+        apply_rls_session_context(db.session, finca_id=finca_id, is_admin=is_admin)
+    except Exception as exc:
+        logger.error(
+            "[RLS] Falló la aplicación de contexto tenant en la sesión: %s",
+            exc,
+            exc_info=True,
+        )
+        try:
+            db.session.rollback()
+        except Exception:
+            pass
+        body, status = APIResponse.error(
+            message="No se pudo inicializar el contexto de aislamiento de datos",
+            status_code=503,
+            error_code="RLS_CONTEXT_ERROR",
+        )
+        return body, status
+
+    return None
 
 
 def register_request_hooks(app):
@@ -28,6 +92,11 @@ def register_request_hooks(app):
             details=database_unavailable_details(),
         )
         return body, status, {"Retry-After": str(retry_after)}
+
+    @app.before_request
+    def configure_postgres_rls_context():
+        """Fija contexto RLS por transacción solo si DB_RLS_ENABLED=True."""
+        return apply_request_rls_context()
 
     @app.after_request
     def force_json_response(response):
