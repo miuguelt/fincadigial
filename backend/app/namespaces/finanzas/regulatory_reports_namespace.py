@@ -48,7 +48,12 @@ inventory_report_model = regulatory_ns.model(
         "date_to": fields.String(
             description="Fecha fin (YYYY-MM-DD)", example="2024-12-31"
         ),
-        "format": fields.String(description="Formato: csv, pdf, json", example="csv"),
+        "format": fields.String(
+            description="Formato: csv, xlsx, pdf, json", example="csv"
+        ),
+        "schema": fields.String(
+            description="Esquema: standard o sinigan_v6", example="standard"
+        ),
         "species": fields.String(description="Filtrar por especie", example="Bovino"),
     },
 )
@@ -58,7 +63,12 @@ movements_report_model = regulatory_ns.model(
     {
         "date_from": fields.String(description="Fecha inicio", example="2024-01-01"),
         "date_to": fields.String(description="Fecha fin", example="2024-12-31"),
-        "format": fields.String(description="Formato: csv, pdf, json", example="csv"),
+        "format": fields.String(
+            description="Formato: csv, xlsx, pdf, json", example="csv"
+        ),
+        "schema": fields.String(
+            description="Esquema: standard o sinigan_v6", example="standard"
+        ),
         "type": fields.String(
             description="Tipo: births, deaths, sales, transfers, all", example="all"
         ),
@@ -70,7 +80,9 @@ health_report_model = regulatory_ns.model(
     {
         "date_from": fields.String(description="Fecha inicio", example="2024-01-01"),
         "date_to": fields.String(description="Fecha fin", example="2024-12-31"),
-        "format": fields.String(description="Formato: csv, pdf, json", example="csv"),
+        "format": fields.String(
+            description="Formato: csv, xlsx, pdf, json", example="csv"
+        ),
         "type": fields.String(
             description="Tipo: vaccinations, treatments, controls, all", example="all"
         ),
@@ -98,12 +110,33 @@ def send_csv_response(rows, headers, filename):
     )
 
 
+XLSX_MIMETYPE = (
+    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+)
+
+
+def send_xlsx_response(content, filename):
+    """Devuelve un libro XLSX descargable con encabezados estándar."""
+    return Response(
+        content,
+        mimetype=XLSX_MIMETYPE,
+        headers={"Content-Disposition": f"attachment; filename={filename}.xlsx"},
+    )
+
+
 def format_report_response(result, default_message):
-    """Encapsula la respuesta según el formato solicitado (csv, pdf o json)."""
+    """Encapsula la respuesta según el formato solicitado (csv, xlsx, pdf o json)."""
+    if result["type"] == "error":
+        return APIResponse.error(
+            result.get("message", "Error al generar reporte"),
+            status_code=result.get("status_code", 400),
+        )
     if result["type"] == "csv":
         return send_csv_response(
             result["data"], result["headers"], result["filename"]
         )
+    if result["type"] == "xlsx":
+        return send_xlsx_response(result["content"], result["filename"])
     if result["type"] == "pdf":
         return Response(
             result["content"],
@@ -157,6 +190,7 @@ class InventoryReportResource(Resource):
             date_to = flask.request.args.get("date_to")
             format_type = flask.request.args.get("format", "json").lower()
             species_filter = flask.request.args.get("species")
+            schema = flask.request.args.get("schema", "standard").lower()
 
             result = RegulatoryReportsService.get_inventory_report(
                 finca_id=finca_id,
@@ -164,6 +198,7 @@ class InventoryReportResource(Resource):
                 date_to_str=date_to,
                 format_type=format_type,
                 species_filter=species_filter,
+                schema=schema,
             )
             return format_report_response(result, "Reporte de inventario generado")
 
@@ -199,6 +234,7 @@ class MovementsReportResource(Resource):
             date_to = flask.request.args.get("date_to")
             format_type = flask.request.args.get("format", "json").lower()
             movement_type = flask.request.args.get("type", "all").lower()
+            schema = flask.request.args.get("schema", "standard").lower()
 
             result = RegulatoryReportsService.get_movements_report(
                 finca_id=finca_id,
@@ -206,6 +242,7 @@ class MovementsReportResource(Resource):
                 date_to_str=date_to,
                 format_type=format_type,
                 movement_type=movement_type,
+                schema=schema,
             )
             return format_report_response(result, "Reporte de movimientos generado")
 
@@ -272,7 +309,8 @@ class ReportFormatsResource(Resource):
                 "reports": {
                     "inventory": {
                         "description": "Inventario de ganado activo",
-                        "formats": ["json", "csv"],
+                        "formats": ["json", "csv", "xlsx", "pdf"],
+                        "schemas": ["standard", "sinigan_v6"],
                         "required_by": "ICA",
                         "frequency": "Mensual o trimestral",
                         "fields": [
@@ -289,7 +327,8 @@ class ReportFormatsResource(Resource):
                     },
                     "movements": {
                         "description": "Movimientos (nacimientos, muertes, ventas, traslados)",
-                        "formats": ["json", "csv"],
+                        "formats": ["json", "csv", "xlsx", "pdf"],
+                        "schemas": ["standard", "sinigan_v6"],
                         "required_by": "ICA",
                         "frequency": "Mensual",
                         "types": ["births", "deaths", "sales", "transfers", "all"],
@@ -306,7 +345,7 @@ class ReportFormatsResource(Resource):
                     },
                     "health": {
                         "description": "Registros sanitarios (vacunaciones, tratamientos)",
-                        "formats": ["json", "csv"],
+                        "formats": ["json", "csv", "xlsx", "pdf"],
                         "required_by": "ICA",
                         "frequency": "Según plan sanitario",
                         "types": ["vaccinations", "treatments", "controls", "all"],
@@ -323,7 +362,9 @@ class ReportFormatsResource(Resource):
                 },
                 "examples": {
                     "inventory_csv": "/api/v1/regulatory-reports/inventory?format=csv&date_from=2024-01-01",
+                    "inventory_sinigan_v6_xlsx": "/api/v1/regulatory-reports/inventory?format=xlsx&schema=sinigan_v6",
                     "movements_births": "/api/v1/regulatory-reports/movements?type=births&format=csv",
+                    "movements_sinigan_v6_xlsx": "/api/v1/regulatory-reports/movements?format=xlsx&schema=sinigan_v6",
                     "health_vaccinations": "/api/v1/regulatory-reports/health?type=vaccinations&format=csv",
                 },
             },

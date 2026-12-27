@@ -4,7 +4,7 @@ Verifica:
 1. Validación sintáctica según norma ISO 11784 (15 dígitos numéricos empezando por 170)
    y formato visual oficial COL-XXX-XXXX.
 2. Rechazo de códigos con formato inválido y reporte claro de error.
-3. Sincronización con AnimalIdentity (status=VERIFIED con GSMI, UNVERIFIED sin GSMI).
+3. Sincronización con AnimalIdentity (siempre UNVERIFIED ante datos o GSMI digitados manualmente).
 4. Auto-hidratación de lf_tag_code en el modelo Animals para compatibilidad con bastones RFID.
 5. Control de unicidad global: rechazo de aretes duplicados en distintos animales.
 6. Endpoint REST PUT y GET /api/v1/animals/<id>/sinigan.
@@ -172,7 +172,7 @@ def test_assign_sinigan_iso_11784_hydrates_lf_tag_and_identity(app, sinigan_setu
 
 
 def test_assign_sinigan_with_guia_marks_verified(app, sinigan_setup):
-    """Verifica que amparar el arete con Guía GSMI establezca status VERIFIED en la identidad."""
+    """Verifica que una Guía GSMI reportada manualmente mantenga status UNVERIFIED sin verified_at."""
     with app.app_context():
         finca = sinigan_setup["finca"]
         flask.g.finca_id = finca.id
@@ -185,9 +185,11 @@ def test_assign_sinigan_with_guia_marks_verified(app, sinigan_setup):
             guia_movilizacion="GSMI-ICA-7777",
         )
 
-        assert identity.status == AnimalIdentityStatus.VERIFIED
-        assert "GSMI-ICA-7777" in identity.verification_reference
-        assert identity.verified_at is not None
+        assert reg.guia_movilizacion == "GSMI-ICA-7777"
+        assert identity.status == AnimalIdentityStatus.UNVERIFIED
+        assert "sin verificar ICA" in (identity.verification_reference or "")
+        assert "GSMI-ICA-7777" in (identity.verification_reference or "")
+        assert identity.verified_at is None
 
 
 def test_assign_sinigan_duplicate_rejected(app, sinigan_setup):
@@ -233,7 +235,10 @@ def test_endpoint_put_and_get_sinigan(client, auth_headers, app, sinigan_setup):
     data = resp.get_json()["data"]
     assert data["has_sinigan"] is True
     assert data["arete_sinigan"] == "170555666777888"
-    assert data["identity_status"] == "VERIFIED"
+    assert data["identity_status"] == "UNVERIFIED"
+    assert data["verified_at"] is None
+    assert "sin verificar ICA" in (data["verification_reference"] or "")
+    assert "GSMI-EXP-2026" in (data["verification_reference"] or "")
     assert data["lf_tag_code"] == "170555666777888"
 
     # 2. Consultar vía GET
@@ -305,11 +310,14 @@ def test_animal_movement_syncs_sinigan_and_identity(client, auth_headers, app, s
         assert reg is not None
         assert reg.arete_sinigan == "170111222333444"
 
-        # Verifica sincronización con AnimalIdentity
+        # Verifica sincronización con AnimalIdentity (GSMI manual queda UNVERIFIED)
         identity = AnimalIdentity.query.filter_by(animal_id=vaca.id).first()
         assert identity is not None
         assert identity.official_code == "170111222333444"
-        assert identity.status == AnimalIdentityStatus.VERIFIED
+        assert identity.status == AnimalIdentityStatus.UNVERIFIED
+        assert identity.verified_at is None
+        assert "sin verificar ICA" in (identity.verification_reference or "")
+        assert "GSMI-BOG-2026-001" in (identity.verification_reference or "")
 
         # Verifica hidratación de lf_tag_code
         vaca_db = Animals.query.get(vaca.id)

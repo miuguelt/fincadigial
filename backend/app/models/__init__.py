@@ -44,7 +44,7 @@ from .activity_daily_agg import ActivityDailyAgg
 from .alerts import AnimalAlertConfig, AnimalAlert
 from .farm_entity_alerts import FarmEntityAlertConfig, FarmEntityAlert
 from .inventory import InventoryLot, InventoryMovement
-from .animal_movements import AnimalMovement, MovementType
+from .animal_movements import AnimalMovement, MovementType, MovementStatus
 from .finca_images import FincaImages
 from .membership_request import MembershipRequest, RequestStatus
 from .system_content import SystemContent
@@ -128,6 +128,21 @@ from .knowledge_base import (
     KBOperador,
 )
 from .sinigan_registrations import SiniganRegistrations
+from .regulatory import (
+    RegulatoryDocumentType,
+    RegulatoryDocument,
+    RsppStatus,
+    FarmRegulatoryProfile,
+    FarmBrand,
+    RuvRecordType,
+    RuvCycle,
+    ReconciliationSourceFormat,
+    ReconciliationBatchStatus,
+    ReconciliationMatchStatus,
+    ReconciliationResolution,
+    SiniganReconciliationBatch,
+    SiniganReconciliationItem,
+)
 from .animal_transfers import (
     AnimalIdentity,
     AnimalIdentityStatus,
@@ -211,6 +226,7 @@ __all__ = [
     "InventoryMovement",
     "AnimalMovement",
     "MovementType",
+    "MovementStatus",
     "FincaImages",
     "MembershipRequest",
     "RequestStatus",
@@ -291,6 +307,19 @@ __all__ = [
     "KBRegla",
     "KBCalendario",
     "SiniganRegistrations",
+    "RegulatoryDocumentType",
+    "RegulatoryDocument",
+    "RsppStatus",
+    "FarmRegulatoryProfile",
+    "FarmBrand",
+    "RuvRecordType",
+    "RuvCycle",
+    "ReconciliationSourceFormat",
+    "ReconciliationBatchStatus",
+    "ReconciliationMatchStatus",
+    "ReconciliationResolution",
+    "SiniganReconciliationBatch",
+    "SiniganReconciliationItem",
     "AnimalIdentity",
     "AnimalIdentityStatus",
     "AnimalTransfer",

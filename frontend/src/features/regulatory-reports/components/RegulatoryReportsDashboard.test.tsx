@@ -81,4 +81,28 @@ describe('RegulatoryReportsDashboard - Informes Oficiales ICA y SINIGAN', () => 
       })
     );
   });
+
+  it('expone y descarga reportes SINIGAN V6 en CSV y XLSX', async () => {
+    const user = userEvent.setup();
+    render(<RegulatoryReportsDashboard embedded={false} />);
+
+    const invCsvBtn = screen.getByRole('button', {
+      name: /exportar inventario de ganado en formato sinigan v6 csv/i,
+    });
+    const movXlsxBtn = screen.getByRole('button', {
+      name: /exportar movimientos de ganado en formato sinigan v6 xlsx/i,
+    });
+
+    await user.click(invCsvBtn);
+    expect(regulatoryApi.downloadReport).toHaveBeenCalledWith(
+      'inventory',
+      expect.objectContaining({ format: 'csv', schema: 'sinigan_v6' }),
+    );
+
+    await user.click(movXlsxBtn);
+    expect(regulatoryApi.downloadReport).toHaveBeenCalledWith(
+      'movements',
+      expect.objectContaining({ format: 'xlsx', schema: 'sinigan_v6' }),
+    );
+  });
 });

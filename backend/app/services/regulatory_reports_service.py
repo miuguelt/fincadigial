@@ -1,6 +1,9 @@
 from datetime import datetime
+from io import BytesIO
 import logging
-from sqlalchemy import or_
+import re
+from sqlalchemy import func, or_
+from sqlalchemy.exc import SQLAlchemyError
 
 from app import db
 from app.models import (
@@ -22,6 +25,111 @@ from app.services import pdf_report_service
 
 logger = logging.getLogger(__name__)
 
+SINIGAN_V6_INVENTORY_HEADERS = [
+    "rspp_predio",
+    "marca_hierro_registro",
+    "ruv_vigente",
+    "id_animal_local",
+    "numero_arete_interno",
+    "arete_sinigan_din",
+    "tipo_codigo",
+    "estado_verificacion_local",
+    "codigo_rfid_lf",
+    "especie",
+    "raza",
+    "sexo",
+    "fecha_nacimiento",
+    "edad_meses",
+    "peso_kg",
+    "estado_animal",
+    "potrero_ubicacion",
+    "fecha_ingreso",
+    "alerta_retiro_sanitario",
+]
+
+SINIGAN_V6_MOVEMENTS_HEADERS = [
+    "rspp_origen",
+    "rspp_destino",
+    "predio_destino",
+    "fecha_movimiento",
+    "tipo_movimiento",
+    "estado_movimiento",
+    "arete_sinigan_din",
+    "numero_arete_interno",
+    "numero_gsmi",
+    "numero_bono_venta",
+    "fecha_bono_venta",
+    "ruv_vigente",
+    "comprador_nombre",
+    "comprador_documento",
+    "placa_vehiculo",
+    "conductor_nombre",
+    "conductor_documento",
+    "precinto_seguridad",
+    "observaciones",
+]
+
+_RE_DIN_ISO = re.compile(r"^170\d{12}$")
+
+
+def classify_official_code_type(official_code, identity_status=None):
+    """Clasifica el tipo de código oficial según el estándar SINIGAN V6."""
+    clean = (official_code or "").strip().upper().replace("-", "")
+    status_str = (
+        identity_status.value
+        if hasattr(identity_status, "value")
+        else str(identity_status or "")
+    ).upper()
+    if not clean or status_str == "PROVISIONAL":
+        return "PROVISIONAL"
+    if _RE_DIN_ISO.match(clean):
+        return "DIN_ISO_11784"
+    return "VISUAL_COL"
+
+
+def build_xlsx_bytes(rows, headers, sheet_name="Reporte"):
+    """Genera un archivo XLSX en memoria usando openpyxl.
+
+    Retorna (bytes_content, None) si tiene éxito o (None, error_message)
+    si openpyxl no está instalado en el entorno.
+    """
+    try:
+        import openpyxl
+        from openpyxl.styles import Font
+    except ImportError:
+        return (
+            None,
+            "La exportación en formato XLSX requiere la librería 'openpyxl', que no está disponible en el entorno.",
+        )
+
+    workbook = openpyxl.Workbook()
+    worksheet = workbook.active
+    worksheet.title = sheet_name[:31]
+
+    worksheet.append(list(headers))
+    bold_font = Font(bold=True)
+    for col_idx in range(1, len(headers) + 1):
+        worksheet.cell(row=1, column=col_idx).font = bold_font
+
+    for row in rows or []:
+        worksheet.append([row.get(header, "") for header in headers])
+
+    buffer = BytesIO()
+    workbook.save(buffer)
+    return buffer.getvalue(), None
+
+
+def _enum_or_str(value):
+    if value is None:
+        return ""
+    return str(value.value) if hasattr(value, "value") else str(value)
+
+
+def _format_withdrawal_alert(withdrawal_end_date):
+    if not withdrawal_end_date:
+        return "NO"
+    return f"Retiro activo hasta {withdrawal_end_date.isoformat()}"
+
 
 class RegulatoryReportsService:
     """Servicio encargado de abstraer la lógica pesada de los reportes regulatorios."""
@@ -35,12 +143,114 @@ class RegulatoryReportsService:
         except (TypeError, ValueError):
             return None
 
+    @staticmethod
+    def _load_farm_regulatory_context(finca_id):
+        """Carga de forma defensiva el perfil RSPP, marca de hierro y RUV vigente."""
+        finca = Finca.query.get(finca_id)
+        context = {
+            "rspp_predio": (finca.ica_registration or "") if finca else "",
+            "marca_hierro_registro": "",
+            "ruv_vigente": "",
+        }
+        try:
+            from app.models.regulatory import (
+                FarmRegulatoryProfile,
+                FarmBrand,
+                RuvCycle,
+            )
+        except (ImportError, AttributeError):
+            return context
+
+        try:
+            profile = FarmRegulatoryProfile.query.filter_by(finca_id=finca_id).first()
+            if profile and getattr(profile, "rspp_code", None):
+                context["rspp_predio"] = profile.rspp_code
+        except SQLAlchemyError as exc:
+            logger.debug("No se pudo consultar FarmRegulatoryProfile: %s", exc)
+            db.session.rollback()
+
+        try:
+            brand = (
+                FarmBrand.query.filter_by(finca_id=finca_id, is_active=True)
+                .order_by(FarmBrand.id.desc())
+                .first()
+            )
+            if brand:
+                context["marca_hierro_registro"] = (
+                    getattr(brand, "registration_number", None)
+                    or getattr(brand, "brand_name", None)
+                    or ""
+                )
+        except SQLAlchemyError as exc:
+            logger.debug("No se pudo consultar FarmBrand: %s", exc)
+            db.session.rollback()
+
+        try:
+            ruv = (
+                RuvCycle.query.filter_by(finca_id=finca_id)
+                .order_by(RuvCycle.vaccinated_at.desc(), RuvCycle.id.desc())
+                .first()
+            )
+            if ruv and getattr(ruv, "ruv_number", None):
+                context["ruv_vigente"] = ruv.ruv_number
+        except SQLAlchemyError as exc:
+            logger.debug("No se pudo consultar RuvCycle: %s", exc)
+            db.session.rollback()
+
+        return context
+
+    @staticmethod
+    def _load_active_withdrawals(finca_id, as_of_date):
+        """Obtiene la fecha máxima de retiro activo por animal sin N+1."""
+        rows = (
+            db.session.query(
+                Treatments.animal_id,
+                func.max(Treatments.withdrawal_end_date).label("max_end"),
+            )
+            .filter(
+                Treatments.finca_id == finca_id,
+                Treatments.withdrawal_end_date.isnot(None),
+                Treatments.withdrawal_end_date >= as_of_date,
+            )
+            .group_by(Treatments.animal_id)
+            .all()
+        )
+        return {row.animal_id: row.max_end for row in rows}
+
+    @staticmethod
+    def _export_tabular_response(format_type, rows, headers, filename, sheet_name):
+        """Construye respuesta tabular CSV o XLSX con manejo explícito de errores."""
+        if format_type == "xlsx":
+            content, err = build_xlsx_bytes(rows, headers, sheet_name=sheet_name)
+            if err:
+                return {"type": "error", "status_code": 400, "message": err}
+            return {
+                "type": "xlsx",
+                "content": content,
+                "filename": filename,
+            }
+        return {
+            "type": "csv",
+            "headers": headers,
+            "data": rows,
+            "filename": filename,
+        }
+
     @classmethod
     def get_inventory_report(
-        cls, finca_id, date_from_str, date_to_str, format_type, species_filter
+        cls,
+        finca_id,
+        date_from_str,
+        date_to_str,
+        format_type,
+        species_filter,
+        schema="standard",
     ):
         from app.models.fields import Fields
         from app.models.sinigan_registrations import SiniganRegistrations
+        from app.models.animal_transfers import AnimalIdentity
+
+        use_sinigan_v6 = (schema or "standard").lower() == "sinigan_v6"
 
         query = (
             db.session.query(
@@ -55,16 +265,20 @@ class RegulatoryReportsService:
                 Animal.sale_date,
                 Animal.exit_date,
                 Animal.exit_reason,
+                Animal.lf_tag_code,
                 Breeds.name.label("breed_name"),
                 Species.name.label("species_name"),
                 Fields.name.label("field_name"),
                 SiniganRegistrations.arete_sinigan.label("arete_sinigan"),
+                AnimalIdentity.official_code.label("identity_official_code"),
+                AnimalIdentity.status.label("identity_status"),
             )
             .outerjoin(Breeds, Animal.breeds_id == Breeds.id)
             .outerjoin(Species, Breeds.species_id == Species.id)
             .outerjoin(AnimalFields, (AnimalFields.animal_id == Animal.id) & (AnimalFields.removal_date.is_(None)))
             .outerjoin(Fields, AnimalFields.field_id == Fields.id)
             .outerjoin(SiniganRegistrations, SiniganRegistrations.animal_id == Animal.id)
+            .outerjoin(AnimalIdentity, AnimalIdentity.animal_id == Animal.id)
             .filter(Animal.finca_id == finca_id, Animal.status.in_(["Vivo", "Vendido"]))
         )
 
@@ -78,9 +292,12 @@ class RegulatoryReportsService:
         if species_filter:
             query = query.filter(Species.name.ilike(f"%{species_filter}%"))
 
+        now_date = datetime.now().date()
+        farm_ctx = cls._load_farm_regulatory_context(finca_id) if use_sinigan_v6 else None
+        withdrawals = cls._load_active_withdrawals(finca_id, now_date) if use_sinigan_v6 else {}
+
         animals = query.yield_per(1000)
         inventory_data = []
-        now_date = datetime.now().date()
 
         for animal in animals:
             age_months = None
@@ -89,64 +306,97 @@ class RegulatoryReportsService:
                 age_months = int(age_days / 30.44)
 
             location = animal.field_name or "Sin asignar"
+            sex_str = _enum_or_str(animal.sex)
+            status_str = _enum_or_str(animal.status)
+            official_code = animal.identity_official_code or animal.arete_sinigan or ""
+            weight_str = f"{animal.weight:.1f}" if animal.weight is not None else ""
 
-            inventory_data.append(
-                {
-                    "id_animal": animal.id,
-                    "numero_arete": animal.record or "SIN_ARETE",
-                    "arete_sinigan": animal.arete_sinigan or "",
-                    "especie": animal.species_name or "Bovino",
-                    "raza": animal.breed_name or "Por definir",
-                    "sexo": str(animal.sex.value)
-                    if hasattr(animal.sex, "value")
-                    else str(animal.sex),
-                    "fecha_nacimiento": animal.birth_date.isoformat()
-                    if animal.birth_date
-                    else "",
-                    "edad_meses": age_months or "",
-                    "peso_kg": f"{animal.weight:.1f}"
-                    if animal.weight is not None
-                    else "",
-                    "ubicacion": location,
-                    "estado": str(animal.status.value)
-                    if hasattr(animal.status, "value")
-                    else str(animal.status),
-                    "fecha_ingreso": animal.entry_date.isoformat()
-                    if animal.entry_date
-                    else "",
-                    "fecha_compra": animal.purchase_date.isoformat()
-                    if animal.purchase_date
-                    else "",
-                    "observaciones": "",
-                }
+            if use_sinigan_v6:
+                raw_id_status = _enum_or_str(animal.identity_status)
+                verif_status = raw_id_status or ("UNVERIFIED" if official_code else "PROVISIONAL")
+                inventory_data.append(
+                    {
+                        "rspp_predio": farm_ctx["rspp_predio"],
+                        "marca_hierro_registro": farm_ctx["marca_hierro_registro"],
+                        "ruv_vigente": farm_ctx["ruv_vigente"],
+                        "id_animal_local": animal.id,
+                        "numero_arete_interno": animal.record or "SIN_ARETE",
+                        "arete_sinigan_din": official_code,
+                        "tipo_codigo": classify_official_code_type(official_code, verif_status),
+                        "estado_verificacion_local": verif_status,
+                        "codigo_rfid_lf": animal.lf_tag_code or "",
+                        "especie": animal.species_name or "Bovino",
+                        "raza": animal.breed_name or "Por definir",
+                        "sexo": sex_str,
+                        "fecha_nacimiento": animal.birth_date.isoformat()
+                        if animal.birth_date
+                        else "",
+                        "edad_meses": age_months if age_months is not None else "",
+                        "peso_kg": weight_str,
+                        "estado_animal": status_str,
+                        "potrero_ubicacion": location,
+                        "fecha_ingreso": animal.entry_date.isoformat()
+                        if animal.entry_date
+                        else "",
+                        "alerta_retiro_sanitario": _format_withdrawal_alert(
+                            withdrawals.get(animal.id)
+                        ),
+                    }
+                )
+            else:
+                inventory_data.append(
+                    {
+                        "id_animal": animal.id,
+                        "numero_arete": animal.record or "SIN_ARETE",
+                        "arete_sinigan": official_code,
+                        "especie": animal.species_name or "Bovino",
+                        "raza": animal.breed_name or "Por definir",
+                        "sexo": sex_str,
+                        "fecha_nacimiento": animal.birth_date.isoformat()
+                        if animal.birth_date
+                        else "",
+                        "edad_meses": age_months or "",
+                        "peso_kg": weight_str,
+                        "ubicacion": location,
+                        "estado": status_str,
+                        "fecha_ingreso": animal.entry_date.isoformat()
+                        if animal.entry_date
+                        else "",
+                        "fecha_compra": animal.purchase_date.isoformat()
+                        if animal.purchase_date
+                        else "",
+                        "observaciones": "",
+                    }
+                )
+
+        if format_type in ("csv", "xlsx"):
+            headers = (
+                SINIGAN_V6_INVENTORY_HEADERS
+                if use_sinigan_v6
+                else [
+                    "id_animal",
+                    "numero_arete",
+                    "arete_sinigan",
+                    "especie",
+                    "raza",
+                    "sexo",
+                    "fecha_nacimiento",
+                    "edad_meses",
+                    "peso_kg",
+                    "ubicacion",
+                    "estado",
+                    "fecha_ingreso",
+                    "fecha_compra",
+                    "observaciones",
+                ]
             )
-
-        if format_type == "csv":
-            headers = [
-                "id_animal",
-                "numero_arete",
-                "arete_sinigan",
-                "especie",
-                "raza",
-                "sexo",
-                "fecha_nacimiento",
-                "edad_meses",
-                "peso_kg",
-                "ubicacion",
-                "estado",
-                "fecha_ingreso",
-                "fecha_compra",
-                "observaciones",
-            ]
+            suffix = "_sinigan_v6" if use_sinigan_v6 else ""
             filename = (
-                f"inventario_ganado_{finca_id}_{datetime.now().strftime('%Y%m%d')}"
+                f"inventario_ganado{suffix}_{finca_id}_{datetime.now().strftime('%Y%m%d')}"
             )
-            return {
-                "type": "csv",
-                "headers": headers,
-                "data": inventory_data,
-                "filename": filename,
-            }
+            return cls._export_tabular_response(
+                format_type, inventory_data, headers, filename, "Inventario"
+            )
 
         if format_type == "pdf":
             finca = Finca.query.get(finca_id)
@@ -177,24 +427,79 @@ class RegulatoryReportsService:
             "total_vivos": len(inventory_data),
         }
 
+        payload = {
+            "report_type": "inventory",
+            "schema": "sinigan_v6" if use_sinigan_v6 else "standard",
+            "finca_id": finca_id,
+            "total_animals": len(inventory_data),
+            "date_generated": datetime.now().isoformat(),
+            "animals": inventory_data,
+            "summary": summary,
+        }
+        return {"type": "json", "payload": payload}
+
+    @staticmethod
+    def _build_sinigan_v6_movement_row(
+        origin_rspp,
+        origin_ruv,
+        *,
+        rspp_destino="",
+        predio_destino="",
+        fecha_movimiento="",
+        tipo_movimiento="",
+        estado_movimiento="",
+        arete_sinigan_din="",
+        numero_arete_interno="",
+        numero_gsmi="",
+        numero_bono_venta="",
+        fecha_bono_venta="",
+        ruv_vigente=None,
+        comprador_nombre="",
+        comprador_documento="",
+        placa_vehiculo="",
+        conductor_nombre="",
+        conductor_documento="",
+        precinto_seguridad="",
+        observaciones="",
+    ):
         return {
-            "type": "json",
-            "payload": {
-                "report_type": "inventory",
-                "finca_id": finca_id,
-                "total_animals": len(inventory_data),
-                "date_generated": datetime.now().isoformat(),
-                "animals": inventory_data,
-                "summary": summary,
-            },
+            "rspp_origen": origin_rspp,
+            "rspp_destino": rspp_destino,
+            "predio_destino": predio_destino,
+            "fecha_movimiento": fecha_movimiento,
+            "tipo_movimiento": tipo_movimiento,
+            "estado_movimiento": estado_movimiento,
+            "arete_sinigan_din": arete_sinigan_din,
+            "numero_arete_interno": numero_arete_interno,
+            "numero_gsmi": numero_gsmi,
+            "numero_bono_venta": numero_bono_venta,
+            "fecha_bono_venta": fecha_bono_venta,
+            "ruv_vigente": origin_ruv if ruv_vigente is None else ruv_vigente,
+            "comprador_nombre": comprador_nombre,
+            "comprador_documento": comprador_documento,
+            "placa_vehiculo": placa_vehiculo,
+            "conductor_nombre": conductor_nombre,
+            "conductor_documento": conductor_documento,
+            "precinto_seguridad": precinto_seguridad,
+            "observaciones": observaciones,
         }
 
     @classmethod
     def get_movements_report(
-        cls, finca_id, date_from_str, date_to_str, format_type, movement_type
+        cls,
+        finca_id,
+        date_from_str,
+        date_to_str,
+        format_type,
+        movement_type,
+        schema="standard",
     ):
+        use_sinigan_v6 = (schema or "standard").lower() == "sinigan_v6"
         date_from = cls._parse_date(date_from_str)
         date_to = cls._parse_date(date_to_str)
+        farm_ctx = cls._load_farm_regulatory_context(finca_id) if use_sinigan_v6 else None
+        origin_rspp = farm_ctx["rspp_predio"] if farm_ctx else ""
+        origin_ruv = farm_ctx["ruv_vigente"] if farm_ctx else ""
         movements_data = []
 
         # NACIMIENTOS
@@ -213,22 +518,34 @@ class RegulatoryReportsService:
             if date_to:
                 births_query = births_query.filter(Animal.birth_date <= date_to.date())
             for animal in births_query.yield_per(1000):
-                movements_data.append(
-                    {
-                        "fecha": animal.birth_date.isoformat()
-                        if animal.birth_date
-                        else "",
-                        "tipo_movimiento": "NACIMIENTO",
-                        "numero_arete": animal.record or "SIN_ARETE",
-                        "sexo": str(animal.sex.value)
-                        if hasattr(animal.sex, "value")
-                        else str(animal.sex),
-                        "especie": "Bovino",
-                        "detalle": "Nacimiento en finca",
-                        "destino_origen": "Nacimiento en finca",
-                        "documento_soporte": "",
-                    }
-                )
+                fecha_iso = animal.birth_date.isoformat() if animal.birth_date else ""
+                if use_sinigan_v6:
+                    movements_data.append(
+                        cls._build_sinigan_v6_movement_row(
+                            origin_rspp,
+                            origin_ruv,
+                            rspp_destino=origin_rspp,
+                            predio_destino="Nacimiento en finca",
+                            fecha_movimiento=fecha_iso,
+                            tipo_movimiento="NACIMIENTO",
+                            estado_movimiento="CERRADO",
+                            numero_arete_interno=animal.record or "SIN_ARETE",
+                            observaciones="Nacimiento en finca",
+                        )
+                    )
+                else:
+                    movements_data.append(
+                        {
+                            "fecha": fecha_iso,
+                            "tipo_movimiento": "NACIMIENTO",
+                            "numero_arete": animal.record or "SIN_ARETE",
+                            "sexo": _enum_or_str(animal.sex),
+                            "especie": "Bovino",
+                            "detalle": "Nacimiento en finca",
+                            "destino_origen": "Nacimiento en finca",
+                            "documento_soporte": "",
+                        }
+                    )
 
         # MUERTES
         if movement_type in ["deaths", "all"]:
@@ -250,24 +567,38 @@ class RegulatoryReportsService:
             if date_to:
                 deaths_query = deaths_query.filter(Animal.exit_date <= date_to.date())
             for animal in deaths_query.yield_per(1000):
-                movements_data.append(
-                    {
-                        "fecha": animal.exit_date.isoformat()
-                        if animal.exit_date
-                        else "",
-                        "tipo_movimiento": "MUERTE",
-                        "numero_arete": animal.record or "SIN_ARETE",
-                        "sexo": str(animal.sex.value)
-                        if hasattr(animal.sex, "value")
-                        else str(animal.sex),
-                        "especie": "Bovino",
-                        "detalle": f"Causa: {animal.exit_reason or 'No especificada'}",
-                        "destino_origen": "Finca",
-                        "documento_soporte": "",
-                    }
-                )
+                fecha_iso = animal.exit_date.isoformat() if animal.exit_date else ""
+                causa = f"Causa: {animal.exit_reason or 'No especificada'}"
+                if use_sinigan_v6:
+                    movements_data.append(
+                        cls._build_sinigan_v6_movement_row(
+                            origin_rspp,
+                            origin_ruv,
+                            rspp_destino=origin_rspp,
+                            predio_destino="Finca",
+                            fecha_movimiento=fecha_iso,
+                            tipo_movimiento="MUERTE",
+                            estado_movimiento="CERRADO",
+                            numero_arete_interno=animal.record or "SIN_ARETE",
+                            observaciones=causa,
+                        )
+                    )
+                else:
+                    movements_data.append(
+                        {
+                            "fecha": fecha_iso,
+                            "tipo_movimiento": "MUERTE",
+                            "numero_arete": animal.record or "SIN_ARETE",
+                            "sexo": _enum_or_str(animal.sex),
+                            "especie": "Bovino",
+                            "detalle": causa,
+                            "destino_origen": "Finca",
+                            "documento_soporte": "",
+                        }
+                    )
 
         handled_sales = set()
+        dest_rspp_cache = {}
 
         # MOVIMIENTOS OFICIALES (AnimalMovement con Guía GSMI y SINIGAN)
         if movement_type in ["sales", "transfers", "all"]:
@@ -303,13 +634,16 @@ class RegulatoryReportsService:
             )
 
             for mov in movements:
+                mov_status = _enum_or_str(getattr(mov, "movement_status", None)) or "RADICADO"
                 tipo_str = "TRASLADO"
                 if mov.tipo_movimiento == MovementType.Venta_Traslado_Externo:
                     tipo_str = "VENTA EXTERNA"
-                    handled_sales.add((mov.animal_id, mov.fecha_movimiento))
+                    if mov_status not in ("BORRADOR", "ANULADO"):
+                        handled_sales.add((mov.animal_id, mov.fecha_movimiento))
                 elif mov.tipo_movimiento == MovementType.Venta_En_Predio:
                     tipo_str = "VENTA EN PREDIO"
-                    handled_sales.add((mov.animal_id, mov.fecha_movimiento))
+                    if mov_status not in ("BORRADOR", "ANULADO"):
+                        handled_sales.add((mov.animal_id, mov.fecha_movimiento))
                 elif mov.tipo_movimiento == MovementType.Traslado_Interno:
                     tipo_str = "TRASLADO INTERNO"
 
@@ -317,33 +651,62 @@ class RegulatoryReportsService:
                 dest = mov.finca_destino_externa or (
                     mov.finca_destino.name if mov.finca_destino else "Predio"
                 )
-                detalle_parts = [f"Destino: {dest}"]
-                if mov.comprador:
-                    detalle_parts.append(f"Comprador: {mov.comprador}")
-                if mov.precio_venta:
-                    detalle_parts.append(f"Monto: ${float(mov.precio_venta):,.0f}")
+                fecha_iso = mov.fecha_movimiento.isoformat() if mov.fecha_movimiento else ""
 
-                movements_data.append(
-                    {
-                        "fecha": mov.fecha_movimiento.isoformat()
-                        if mov.fecha_movimiento
-                        else "",
-                        "tipo_movimiento": tipo_str,
-                        "numero_arete": (animal.record if animal else "SIN_ARETE"),
-                        "arete_sinigan": mov.arete_sinigan or "",
-                        "sexo": (
-                            animal.sex.value
-                            if hasattr(animal.sex, "value")
-                            else str(animal.sex)
+                if use_sinigan_v6:
+                    rspp_dest = mov.rpp_destino_externo or ""
+                    if not rspp_dest and mov.finca_destino_id:
+                        if mov.finca_destino_id not in dest_rspp_cache:
+                            dest_rspp_cache[mov.finca_destino_id] = (
+                                cls._load_farm_regulatory_context(mov.finca_destino_id)["rspp_predio"]
+                            )
+                        rspp_dest = dest_rspp_cache[mov.finca_destino_id]
+
+                    bono_fecha = getattr(mov, "bono_venta_fecha", None)
+                    movements_data.append(
+                        cls._build_sinigan_v6_movement_row(
+                            origin_rspp,
+                            origin_ruv,
+                            rspp_destino=rspp_dest,
+                            predio_destino=dest,
+                            fecha_movimiento=fecha_iso,
+                            tipo_movimiento=tipo_str,
+                            estado_movimiento=mov_status,
+                            arete_sinigan_din=mov.arete_sinigan or "",
+                            numero_arete_interno=animal.record if animal else "SIN_ARETE",
+                            numero_gsmi=mov.guia_movilizacion or "",
+                            numero_bono_venta=getattr(mov, "bono_venta_numero", None) or "",
+                            fecha_bono_venta=bono_fecha.isoformat() if bono_fecha else "",
+                            ruv_vigente=mov.ruv_vacunacion or origin_ruv,
+                            comprador_nombre=mov.comprador or "",
+                            comprador_documento=mov.comprador_nit or "",
+                            placa_vehiculo=mov.placa_vehiculo or "",
+                            conductor_nombre=mov.nombre_conductor or "",
+                            conductor_documento=mov.cedula_conductor or "",
+                            precinto_seguridad=mov.precinto_seguridad or "",
+                            observaciones=mov.notes or "",
                         )
-                        if animal
-                        else "",
-                        "especie": "Bovino",
-                        "detalle": " | ".join(detalle_parts),
-                        "destino_origen": dest,
-                        "documento_soporte": mov.guia_movilizacion or "",
-                    }
-                )
+                    )
+                else:
+                    detalle_parts = [f"Destino: {dest}"]
+                    if mov.comprador:
+                        detalle_parts.append(f"Comprador: {mov.comprador}")
+                    if mov.precio_venta:
+                        detalle_parts.append(f"Monto: ${float(mov.precio_venta):,.0f}")
+
+                    movements_data.append(
+                        {
+                            "fecha": fecha_iso,
+                            "tipo_movimiento": tipo_str,
+                            "numero_arete": (animal.record if animal else "SIN_ARETE"),
+                            "arete_sinigan": mov.arete_sinigan or "",
+                            "sexo": _enum_or_str(animal.sex) if animal else "",
+                            "especie": "Bovino",
+                            "detalle": " | ".join(detalle_parts),
+                            "destino_origen": dest,
+                            "documento_soporte": mov.guia_movilizacion or "",
+                        }
+                    )
 
         # VENTAS HISTÓRICAS LEGADAS (animales con sale_date no registrados en AnimalMovement)
         if movement_type in ["sales", "all"]:
@@ -361,46 +724,61 @@ class RegulatoryReportsService:
                 sales_query = sales_query.filter(Animal.sale_date <= date_to.date())
             for animal in sales_query.yield_per(1000):
                 if (animal.id, animal.sale_date) not in handled_sales:
-                    movements_data.append(
-                        {
-                            "fecha": animal.sale_date.isoformat()
-                            if animal.sale_date
-                            else "",
-                            "tipo_movimiento": "VENTA",
-                            "numero_arete": animal.record or "SIN_ARETE",
-                            "arete_sinigan": "",
-                            "sexo": str(animal.sex.value)
-                            if hasattr(animal.sex, "value")
-                            else str(animal.sex),
-                            "especie": "Bovino",
-                            "detalle": "Venta de animal",
-                            "destino_origen": "Finca",
-                            "documento_soporte": "",
-                        }
-                    )
+                    fecha_iso = animal.sale_date.isoformat() if animal.sale_date else ""
+                    if use_sinigan_v6:
+                        movements_data.append(
+                            cls._build_sinigan_v6_movement_row(
+                                origin_rspp,
+                                origin_ruv,
+                                predio_destino="Finca",
+                                fecha_movimiento=fecha_iso,
+                                tipo_movimiento="VENTA",
+                                estado_movimiento="CERRADO",
+                                numero_arete_interno=animal.record or "SIN_ARETE",
+                                observaciones="Venta histórica de animal",
+                            )
+                        )
+                    else:
+                        movements_data.append(
+                            {
+                                "fecha": fecha_iso,
+                                "tipo_movimiento": "VENTA",
+                                "numero_arete": animal.record or "SIN_ARETE",
+                                "arete_sinigan": "",
+                                "sexo": _enum_or_str(animal.sex),
+                                "especie": "Bovino",
+                                "detalle": "Venta de animal",
+                                "destino_origen": "Finca",
+                                "documento_soporte": "",
+                            }
+                        )
 
+        date_key = "fecha_movimiento" if use_sinigan_v6 else "fecha"
         movements_data.sort(
-            key=lambda x: x["fecha"] if x["fecha"] else "", reverse=True
+            key=lambda x: x[date_key] if x[date_key] else "", reverse=True
         )
 
-        if format_type == "csv":
-            headers = [
-                "fecha",
-                "tipo_movimiento",
-                "numero_arete",
-                "arete_sinigan",
-                "sexo",
-                "especie",
-                "detalle",
-                "destino_origen",
-                "documento_soporte",
-            ]
-            return {
-                "type": "csv",
-                "headers": headers,
-                "data": movements_data,
-                "filename": f"movimientos_ganado_{finca_id}_{datetime.now().strftime('%Y%m%d')}",
-            }
+        if format_type in ("csv", "xlsx"):
+            headers = (
+                SINIGAN_V6_MOVEMENTS_HEADERS
+                if use_sinigan_v6
+                else [
+                    "fecha",
+                    "tipo_movimiento",
+                    "numero_arete",
+                    "arete_sinigan",
+                    "sexo",
+                    "especie",
+                    "detalle",
+                    "destino_origen",
+                    "documento_soporte",
+                ]
+            )
+            suffix = "_sinigan_v6" if use_sinigan_v6 else ""
+            filename = f"movimientos_ganado{suffix}_{finca_id}_{datetime.now().strftime('%Y%m%d')}"
+            return cls._export_tabular_response(
+                format_type, movements_data, headers, filename, "Movimientos"
+            )
 
         if format_type == "pdf":
             finca = Finca.query.get(finca_id)
@@ -445,6 +823,7 @@ class RegulatoryReportsService:
             "type": "json",
             "payload": {
                 "report_type": "movements",
+                "schema": "sinigan_v6" if use_sinigan_v6 else "standard",
                 "finca_id": finca_id,
                 "total_records": len(movements_data),
                 "date_generated": datetime.now().isoformat(),
@@ -617,7 +996,7 @@ class RegulatoryReportsService:
 
         health_data.sort(key=lambda x: x["fecha"] if x["fecha"] else "", reverse=True)
 
-        if format_type == "csv":
+        if format_type in ("csv", "xlsx"):
             headers = [
                 "fecha",
                 "tipo_registro",
@@ -630,12 +1009,10 @@ class RegulatoryReportsService:
                 "veterinario",
                 "observaciones",
             ]
-            return {
-                "type": "csv",
-                "headers": headers,
-                "data": health_data,
-                "filename": f"sanidad_ganado_{finca_id}_{datetime.now().strftime('%Y%m%d')}",
-            }
+            filename = f"sanidad_ganado_{finca_id}_{datetime.now().strftime('%Y%m%d')}"
+            return cls._export_tabular_response(
+                format_type, health_data, headers, filename, "Sanidad"
+            )
 
         if format_type == "pdf":
             finca = Finca.query.get(finca_id)

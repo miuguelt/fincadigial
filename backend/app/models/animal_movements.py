@@ -18,6 +18,23 @@ class MovementType(enum.Enum):
         return str(self.value)
 
 
+class MovementStatus(enum.Enum):
+    """Lifecycle status for ICA/SINIGAN movement records."""
+
+    BORRADOR = "BORRADOR"
+    RADICADO = "RADICADO"
+    EN_TRANSITO = "EN_TRANSITO"
+    CERRADO = "CERRADO"
+    ANULADO = "ANULADO"
+
+    @classmethod
+    def get_choices(cls) -> list[tuple[str, str]]:
+        return [(choice.value, choice.value) for choice in cls]
+
+    def __str__(self) -> str:
+        return str(self.value)
+
+
 class AnimalMovement(BaseModel):
     """Model for traceability of livestock sales and transfers under ICA/SINIGAN regulations"""
 
@@ -27,6 +44,7 @@ class AnimalMovement(BaseModel):
         db.Index("ix_movements_finca_origen_id", "finca_origen_id"),
         db.Index("ix_movements_finca_destino_id", "finca_destino_id"),
         db.Index("ix_movements_fecha_movimiento", "fecha_movimiento"),
+        db.Index("ix_movements_finca_status", "finca_origen_id", "movement_status"),
     )
 
     id = db.Column(db.Integer, primary_key=True, autoincrement=True)
@@ -53,11 +71,26 @@ class AnimalMovement(BaseModel):
     comprador_nit = db.Column(db.String(20), nullable=True)
 
     # Colombian Regulatory Details (ICA/SINIGAN)
+    movement_status = db.Column(
+        db.Enum(MovementStatus, native_enum=False, length=20),
+        nullable=False,
+        default=MovementStatus.RADICADO,
+        server_default="RADICADO",
+    )
     arete_sinigan = db.Column(db.String(50), nullable=True)
     guia_movilizacion = db.Column(
         db.String(50), nullable=True
     )  # GSMI ICA (mandatory for transit)
     ruv_vacunacion = db.Column(db.String(50), nullable=True)  # RUV vaccine record
+    bono_venta_numero = db.Column(db.String(60), nullable=True)
+    bono_venta_fecha = db.Column(db.Date, nullable=True)
+    ruv_cycle_id = db.Column(db.Integer, db.ForeignKey("ruv_cycles.id"), nullable=True)
+    gsmi_document_id = db.Column(
+        db.Integer, db.ForeignKey("regulatory_documents.id"), nullable=True
+    )
+    bono_document_id = db.Column(
+        db.Integer, db.ForeignKey("regulatory_documents.id"), nullable=True
+    )
 
     # Transport / Logistics details (To prevent abigeato/theft)
     placa_vehiculo = db.Column(db.String(10), nullable=True)
@@ -86,6 +119,13 @@ class AnimalMovement(BaseModel):
         backref="movements_received",
         lazy="selectin",
     )
+    ruv_cycle = db.relationship("RuvCycle", foreign_keys=[ruv_cycle_id], lazy="selectin")
+    gsmi_document = db.relationship(
+        "RegulatoryDocument", foreign_keys=[gsmi_document_id], lazy="selectin"
+    )
+    bono_document = db.relationship(
+        "RegulatoryDocument", foreign_keys=[bono_document_id], lazy="selectin"
+    )
 
     _namespace_fields = [
         "id",
@@ -95,6 +135,7 @@ class AnimalMovement(BaseModel):
         "finca_destino_externa",
         "rpp_destino_externo",
         "tipo_movimiento",
+        "movement_status",
         "fecha_movimiento",
         "precio_venta",
         "comprador",
@@ -102,6 +143,11 @@ class AnimalMovement(BaseModel):
         "arete_sinigan",
         "guia_movilizacion",
         "ruv_vacunacion",
+        "bono_venta_numero",
+        "bono_venta_fecha",
+        "ruv_cycle_id",
+        "gsmi_document_id",
+        "bono_document_id",
         "placa_vehiculo",
         "nombre_conductor",
         "cedula_conductor",
@@ -122,18 +168,23 @@ class AnimalMovement(BaseModel):
         "finca_origen_id",
         "finca_destino_id",
         "tipo_movimiento",
+        "movement_status",
         "fecha_movimiento",
     ]
     _searchable_fields = [
         "comprador",
         "guia_movilizacion",
+        "bono_venta_numero",
         "placa_vehiculo",
         "nombre_conductor",
         "notes",
     ]
     _sortable_fields = ["id", "fecha_movimiento", "created_at"]
     _required_fields = ["animal_id", "tipo_movimiento", "fecha_movimiento"]
-    _enum_fields = {"tipo_movimiento": MovementType}
+    _enum_fields = {
+        "tipo_movimiento": MovementType,
+        "movement_status": MovementStatus,
+    }
 
     @classmethod
     def create(cls, commit=True, **kwargs):
@@ -170,7 +221,11 @@ class AnimalMovement(BaseModel):
     def _mirror_to_health_history(self):
         """Espeja el movimiento ICA en la bitácora unificada del animal."""
         from app.models.animal_health_history import HealthEventType
-        from app.services.health_history_timeline import upsert_event
+        from app.services.health_history_timeline import drop_event, upsert_event
+
+        if self.movement_status == MovementStatus.BORRADOR:
+            drop_event(HealthEventType.Movement, "animal_movement", self.id)
+            return
 
         movement = self.tipo_movimiento.value if self.tipo_movimiento else "Movimiento"
         destino = "finca externa"

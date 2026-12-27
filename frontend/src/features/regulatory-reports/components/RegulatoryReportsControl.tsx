@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
-import {  FileSpreadsheet, Calendar, AlertCircle, FileText } from 'lucide-react';
+import { FileSpreadsheet, Calendar, AlertCircle, FileText } from 'lucide-react';
 import { Button } from '@/shared/ui/button';
-import { regulatoryReportsService } from '../api/regulatoryReports.service';
+import { regulatoryReportsService, DownloadableFormat } from '../api/regulatoryReports.service';
+import type { ReportSchema } from '../api/regulatoryApi';
 import { useToast } from '@/app/providers/ToastContext';
 import { getTodayColombia } from '@/shared/utils/dateUtils';
 
@@ -11,24 +12,34 @@ export const RegulatoryReportsControl: React.FC = () => {
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState(getTodayColombia());
 
-  const handleDownloadInventory = async (format: 'csv' | 'pdf' = 'csv') => {
-    setLoading(`inventory-${format}`);
+  const handleDownloadInventory = async (
+    format: DownloadableFormat = 'csv',
+    schema?: ReportSchema,
+  ) => {
+    const key = `inventory-${schema || 'standard'}-${format}`;
+    setLoading(key);
     try {
-      await regulatoryReportsService.downloadInventoryReport(format);
-      showToast(`Reporte de inventario ${format.toUpperCase()} descargado correctamente`, 'success');
-    } catch (error: any) {
+      await regulatoryReportsService.downloadInventoryReport(format, schema);
+      const label = schema === 'sinigan_v6' ? `SINIGAN V6 (${format.toUpperCase()})` : format.toUpperCase();
+      showToast(`Reporte de inventario ${label} descargado correctamente`, 'success');
+    } catch {
       showToast(`Error al descargar reporte de inventario ${format.toUpperCase()}`, 'error');
     } finally {
       setLoading(null);
     }
   };
 
-  const handleDownloadMovements = async (format: 'csv' | 'pdf' = 'csv') => {
-    setLoading(`movements-${format}`);
+  const handleDownloadMovements = async (
+    format: DownloadableFormat = 'csv',
+    schema?: ReportSchema,
+  ) => {
+    const key = `movements-${schema || 'standard'}-${format}`;
+    setLoading(key);
     try {
-      await regulatoryReportsService.downloadMovementsReport(startDate, endDate, format);
-      showToast(`Reporte de movimientos ${format.toUpperCase()} descargado correctamente`, 'success');
-    } catch (error: any) {
+      await regulatoryReportsService.downloadMovementsReport(startDate, endDate, format, schema);
+      const label = schema === 'sinigan_v6' ? `SINIGAN V6 (${format.toUpperCase()})` : format.toUpperCase();
+      showToast(`Reporte de movimientos ${label} descargado correctamente`, 'success');
+    } catch {
       showToast(`Error al descargar reporte de movimientos ${format.toUpperCase()}`, 'error');
     } finally {
       setLoading(null);
@@ -61,14 +72,14 @@ export const RegulatoryReportsControl: React.FC = () => {
               <p className="text-xs text-muted-foreground mt-0.5">Listado completo de animales activos con datos de registro ICA.</p>
             </div>
           </div>
-          <div className="flex gap-2 w-full sm:w-auto">
+          <div className="flex flex-wrap gap-2 w-full sm:w-auto">
             <Button
               onClick={() => handleDownloadInventory('csv')}
               disabled={loading !== null}
               className="flex-1 sm:flex-none gap-2"
               variant="primary"
             >
-              {loading === 'inventory-csv' ? (
+              {loading === 'inventory-standard-csv' ? (
                 <div className="h-4 w-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
               ) : (
                 <FileSpreadsheet className="h-4 w-4" />
@@ -81,12 +92,31 @@ export const RegulatoryReportsControl: React.FC = () => {
               className="flex-1 sm:flex-none gap-2"
               variant="outline"
             >
-              {loading === 'inventory-pdf' ? (
+              {loading === 'inventory-standard-pdf' ? (
                 <div className="h-4 w-4 border-2 border-primary border-t-transparent rounded-full animate-spin" />
               ) : (
                 <FileText className="h-4 w-4" />
               )}
               PDF
+            </Button>
+            <Button
+              onClick={() => handleDownloadInventory('csv', 'sinigan_v6')}
+              disabled={loading !== null}
+              className="flex-1 sm:flex-none gap-1.5 text-xs"
+              variant="outline"
+              aria-label="Exportar inventario en formato SINIGAN V6 CSV"
+            >
+              <FileSpreadsheet className="h-4 w-4 text-emerald-600" />
+              SINIGAN V6 CSV
+            </Button>
+            <Button
+              onClick={() => handleDownloadInventory('xlsx', 'sinigan_v6')}
+              disabled={loading !== null}
+              className="flex-1 sm:flex-none gap-1.5 text-xs bg-emerald-600 hover:bg-emerald-700 text-white"
+              aria-label="Exportar inventario en formato SINIGAN V6 XLSX"
+            >
+              <FileSpreadsheet className="h-4 w-4" />
+              SINIGAN V6 XLSX
             </Button>
           </div>
         </div>
@@ -128,14 +158,14 @@ export const RegulatoryReportsControl: React.FC = () => {
             </div>
           </div>
 
-          <div className="flex gap-3 mt-2">
+          <div className="flex flex-wrap gap-2 mt-2">
             <Button
               onClick={() => handleDownloadMovements('csv')}
               disabled={loading !== null}
               className="flex-1 gap-2"
               variant="primary"
             >
-              {loading === 'movements-csv' ? (
+              {loading === 'movements-standard-csv' ? (
                 <div className="h-4 w-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
               ) : (
                 <FileSpreadsheet className="h-4 w-4" />
@@ -148,12 +178,31 @@ export const RegulatoryReportsControl: React.FC = () => {
               className="flex-1 gap-2"
               variant="outline"
             >
-              {loading === 'movements-pdf' ? (
+              {loading === 'movements-standard-pdf' ? (
                 <div className="h-4 w-4 border-2 border-primary border-t-transparent rounded-full animate-spin" />
               ) : (
                 <FileText className="h-4 w-4" />
               )}
               PDF
+            </Button>
+            <Button
+              onClick={() => handleDownloadMovements('csv', 'sinigan_v6')}
+              disabled={loading !== null}
+              className="flex-1 gap-1.5 text-xs"
+              variant="outline"
+              aria-label="Exportar movimientos en formato SINIGAN V6 CSV"
+            >
+              <FileSpreadsheet className="h-4 w-4 text-emerald-600" />
+              SINIGAN V6 CSV
+            </Button>
+            <Button
+              onClick={() => handleDownloadMovements('xlsx', 'sinigan_v6')}
+              disabled={loading !== null}
+              className="flex-1 gap-1.5 text-xs bg-emerald-600 hover:bg-emerald-700 text-white"
+              aria-label="Exportar movimientos en formato SINIGAN V6 XLSX"
+            >
+              <FileSpreadsheet className="h-4 w-4" />
+              SINIGAN V6 XLSX
             </Button>
           </div>
         </div>

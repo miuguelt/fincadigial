@@ -14,6 +14,7 @@ export interface GSMIDestinationValues {
   driverName: string;
   driverId: string;
   movementDate: string;
+  bonoVentaNumero: string;
 }
 
 export interface GSMIAnimalCategory {
@@ -23,3 +24,18 @@ export interface GSMIAnimalCategory {
 }
 
 export type GSMIAnimalCategories = Record<string, GSMIAnimalCategory>;
+
+export type AnimalIdentityTone = 'verified' | 'unverified' | 'missing';
+
+export interface AnimalIdentityMeta {
+  code: string | null;
+  status: string | null;
+  label: 'Verificado oficialmente' | 'Sin verificar por el ICA' | 'Sin DIN';
+  tone: AnimalIdentityTone;
+}
+
+export interface GSMIDraftSaveResult {
+  savedCount: number;
+  savedIds: number[];
+  failures: Array<{ label: string; reason: string }>;
+}

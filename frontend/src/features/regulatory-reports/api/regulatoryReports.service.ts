@@ -1,21 +1,28 @@
 import { apiFetch } from '@/shared/api/apiFetch';
+import type { ReportSchema } from './regulatoryApi';
+
+export type DownloadableFormat = 'csv' | 'xlsx' | 'pdf';
 
 class RegulatoryReportsService {
   private base = 'regulatory-reports';
 
   /**
-   * Descarga el reporte de inventario en formato CSV o PDF
+   * Descarga el reporte de inventario en formato CSV, XLSX o PDF
    */
-  async downloadInventoryReport(format: 'csv' | 'pdf' = 'csv'): Promise<void> {
+  async downloadInventoryReport(
+    format: DownloadableFormat = 'csv',
+    schema?: ReportSchema,
+  ): Promise<void> {
     try {
       const response = await apiFetch({
         url: `${this.base}/inventory`,
         method: 'GET',
-        params: { format },
-        responseType: 'blob'
+        params: { format, ...(schema ? { schema } : {}) },
+        responseType: 'blob',
       });
 
-      this.downloadFile((response as any).data, `reporte_inventario_ica.${format}`);
+      const suffix = schema === 'sinigan_v6' ? '_sinigan_v6' : '';
+      this.downloadFile((response as any).data, `reporte_inventario${suffix}_ica.${format}`);
     } catch (error) {
       console.error(`Error downloading inventory ${format} report:`, error);
       throw error;
@@ -30,9 +37,14 @@ class RegulatoryReportsService {
   }
 
   /**
-   * Descarga el reporte de movimientos en formato CSV o PDF
+   * Descarga el reporte de movimientos en formato CSV, XLSX o PDF
    */
-  async downloadMovementsReport(startDate?: string, endDate?: string, format: 'csv' | 'pdf' = 'csv'): Promise<void> {
+  async downloadMovementsReport(
+    startDate?: string,
+    endDate?: string,
+    format: DownloadableFormat = 'csv',
+    schema?: ReportSchema,
+  ): Promise<void> {
     try {
       const response = await apiFetch({
         url: `${this.base}/movements`,
@@ -40,12 +52,14 @@ class RegulatoryReportsService {
         params: {
           date_from: startDate,
           date_to: endDate,
-          format
+          format,
+          ...(schema ? { schema } : {}),
         },
-        responseType: 'blob'
+        responseType: 'blob',
       });
 
-      this.downloadFile((response as any).data, `reporte_movimientos_ica.${format}`);
+      const suffix = schema === 'sinigan_v6' ? '_sinigan_v6' : '';
+      this.downloadFile((response as any).data, `reporte_movimientos${suffix}_ica.${format}`);
     } catch (error) {
       console.error(`Error downloading movements ${format} report:`, error);
       throw error;

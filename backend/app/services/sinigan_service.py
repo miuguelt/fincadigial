@@ -111,6 +111,15 @@ class SiniganService:
                 f"El código oficial '{normalized_code}' ya está registrado en la identidad del animal ID {existing_ident.animal_id}."
             )
 
+        # 4b. Verificar unicidad de lf_tag_code antes de hidratar (nunca robar chip ajeno)
+        should_hydrate_lf = format_type == "DIN_ISO_11784" and not animal.lf_tag_code
+        if should_hydrate_lf:
+            existing_lf = Animals.query.filter_by(lf_tag_code=normalized_code).first()
+            if existing_lf and existing_lf.id != animal.id:
+                raise SiniganConflictError(
+                    f"El código RFID LF '{normalized_code}' ya está asignado a otro animal (ID {existing_lf.id})."
+                )
+
         fecha_reg = fecha_registro or date.today()
 
         # 5. Upsert en SiniganRegistrations
@@ -137,27 +146,31 @@ class SiniganService:
             )
             db.session.add(reg)
 
-        # 6. Sincronizar en AnimalIdentity
+        # 6. Sincronizar en AnimalIdentity (SSoT de identidad oficial).
+        # Ningún dato digitado manualmente puede marcarse como VERIFIED sin respuesta oficial del ICA.
         identity = AnimalTransferService.ensure_identity(animal, origin_type="LOCAL")
         identity.official_code = normalized_code
         identity.official_system = "SINIGAN"
 
         now_utc = datetime.now(timezone.utc)
         identity.last_checked_at = now_utc
+        identity.status = AnimalIdentityStatus.UNVERIFIED
+        identity.verified_at = None
 
-        if guia_movilizacion:
-            identity.status = AnimalIdentityStatus.VERIFIED
-            identity.verification_reference = f"GSMI: {guia_movilizacion}"
-            identity.verified_at = now_utc
+        if guia_movilizacion and str(guia_movilizacion).strip():
+            clean_guia = str(guia_movilizacion).strip()
+            identity.verification_reference = (
+                f"GSMI reportada manualmente (sin verificar ICA): {clean_guia}"
+            )
         else:
-            # Si no viene amparado en GSMI oficial, queda como UNVERIFIED (registrado en predio)
-            identity.status = AnimalIdentityStatus.UNVERIFIED
-            identity.verification_reference = "Registro predial directo"
+            identity.verification_reference = (
+                "Registro predial directo (sin verificar ICA)"
+            )
 
         db.session.add(identity)
 
         # 7. Si es chip ISO 11784 (15 dígitos), hidratar lf_tag_code del animal si está vacío
-        if format_type == "DIN_ISO_11784" and not animal.lf_tag_code:
+        if should_hydrate_lf:
             animal.lf_tag_code = normalized_code
             db.session.add(animal)
 

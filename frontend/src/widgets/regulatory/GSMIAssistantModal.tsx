@@ -1,9 +1,11 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
 import { Button } from '@/shared/ui/button';
-import { getPdfEngine } from '@/shared/utils/pdfExport';
 import { ModalWrapper } from '@/widgets/registro-operativo/modals/ModalWrapper';
 import { animalsService } from '@/entities/animal/api/animal.service';
+import { animalMovementsService } from '@/entities/animal/api/animalMovements.service';
+import { regulatoryService } from '@/entities/regulatory';
+import type { FarmRegulatoryProfile } from '@/entities/regulatory';
 import { treatmentsService } from '@/entities/treatment/api/treatments.service';
 import { useToast } from '@/app/providers/ToastContext';
 import { getTodayColombia } from '@/shared/utils/dateUtils';
@@ -11,8 +13,17 @@ import { GSMIAnimalSelectionStep } from './GSMIAnimalSelectionStep';
 import { GSMIDestinationStep } from './GSMIDestinationStep';
 import { GSMISummaryStep } from './GSMISummaryStep';
 import {
+  buildDraftMovementPayload,
+  buildEmptyDestinationValues,
+  extractErrorMessage,
+  getAnimalOfficialCode,
+  validateDestinationDraft,
+} from './gsmiHelpers';
+import { generateGSMIPrepPdf } from './gsmiPdfExport';
+import type {
   GSMIAnimalCategories,
   GSMIDestinationValues,
+  GSMIDraftSaveResult,
   MovementDestinationType,
 } from './gsmI.types';
 
@@ -28,32 +39,56 @@ export const GSMIAssistantModal: React.FC<GSMIAssistantModalProps> = ({
   open,
   onClose,
   animals: initialAnimals = [],
-  fincaName = 'Finca Villa Luz',
-  fincaDane = '050010012345',
+  fincaName = '',
+  fincaDane = '',
 }) => {
   const { showToast } = useToast();
   const [step, setStep] = useState<1 | 2 | 3>(1);
+  const [profile, setProfile] = useState<FarmRegulatoryProfile | null>(null);
+  const [profileLoading, setProfileLoading] = useState(false);
+  const [profileError, setProfileError] = useState<string | null>(null);
   const [animalsList, setAnimalsList] = useState<any[]>(initialAnimals);
   const [loadingAnimals, setLoadingAnimals] = useState(false);
+  const [animalsError, setAnimalsError] = useState<string | null>(null);
   const [selectedAnimalIds, setSelectedAnimalIds] = useState<Set<number>>(new Set());
   const [searchTerm, setSearchTerm] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('all');
   const [destType, setDestType] = useState<MovementDestinationType>('slaughterhouse');
-  const [destName, setDestName] = useState('Frigorífico Central Guadalupe');
-  const [destMunicipality, setDestMunicipality] = useState('Medellín, Antioquia');
-  const [destDane, setDestDane] = useState('050010098765');
-  const [receiverName, setReceiverName] = useState('Comercializadora de Ganados S.A.S.');
-  const [receiverId, setReceiverId] = useState('900.123.456-7');
-  const [truckPlate, setTruckPlate] = useState('WOB-456');
-  const [driverName, setDriverName] = useState('Carlos Mario Restrepo');
-  const [driverId, setDriverId] = useState('71.234.567');
-  const [movementDate, setMovementDate] = useState(getTodayColombia());
-  const [activeWithdrawals, setActiveWithdrawals] = useState<Map<number, string>>(new Map());
+  const [destinationValues, setDestinationValues] = useState<GSMIDestinationValues>(
+    () => buildEmptyDestinationValues(getTodayColombia()),
+  );
+  const [activeWithdrawals, setActiveWithdrawals] = useState<Map<number, string>>(
+    new Map(),
+  );
+  const [savingDraft, setSavingDraft] = useState(false);
+  const [draftError, setDraftError] = useState<string | null>(null);
+  const [draftResult, setDraftResult] = useState<GSMIDraftSaveResult | null>(null);
 
   useEffect(() => {
     if (!open) return;
 
     setStep(1);
+    setSelectedAnimalIds(new Set());
+    setSearchTerm('');
+    setCategoryFilter('all');
+    setDestinationValues(buildEmptyDestinationValues(getTodayColombia()));
+    setDraftError(null);
+    setDraftResult(null);
+    setAnimalsError(null);
+
+    setProfileLoading(true);
+    setProfileError(null);
+    regulatoryService
+      .getProfile()
+      .then((data) => setProfile(data))
+      .catch(() => {
+        setProfile(null);
+        setProfileError(
+          'No se pudo cargar el perfil regulatorio (RSPP) del predio.',
+        );
+      })
+      .finally(() => setProfileLoading(false));
+
     if (initialAnimals.length > 0) {
       setAnimalsList(initialAnimals);
     } else {
@@ -64,7 +99,10 @@ export const GSMIAssistantModal: React.FC<GSMIAssistantModalProps> = ({
           const list = response?.data ?? response?.items ?? response ?? [];
           setAnimalsList(Array.isArray(list) ? list : []);
         })
-        .catch((error) => console.warn('Error cargando animales para GSMI:', error))
+        .catch(() => {
+          setAnimalsList([]);
+          setAnimalsError('No se pudo cargar el inventario de animales activos.');
+        })
         .finally(() => setLoadingAnimals(false));
     }
 
@@ -87,16 +125,26 @@ export const GSMIAssistantModal: React.FC<GSMIAssistantModalProps> = ({
         }
         setActiveWithdrawals(withdrawals);
       })
-      .catch(() => {});
+      .catch(() => setActiveWithdrawals(new Map()));
   }, [open, initialAnimals]);
+
+  const resolvedFincaName = fincaName.trim() || profile?.finca_name?.trim() || '';
+  const resolvedFincaRspp = fincaDane.trim() || profile?.rspp_code?.trim() || '';
 
   const filteredAnimals = useMemo(
     () =>
       animalsList.filter((animal) => {
         const record = String(animal.record ?? animal.id).toLowerCase();
+        const officialCode = (getAnimalOfficialCode(animal) ?? '').toLowerCase();
         const breed = String(animal.breed?.name ?? animal.breed_name ?? '').toLowerCase();
         const term = searchTerm.toLowerCase();
-        if (!record.includes(term) && !breed.includes(term)) return false;
+        if (
+          !record.includes(term) &&
+          !officialCode.includes(term) &&
+          !breed.includes(term)
+        ) {
+          return false;
+        }
         if (categoryFilter === 'males') return animal.sex === 'Macho';
         if (categoryFilter === 'females') return animal.sex === 'Hembra';
         if (categoryFilter === 'calves') return (animal.weight || 0) < 180;
@@ -117,33 +165,27 @@ export const GSMIAssistantModal: React.FC<GSMIAssistantModalProps> = ({
 
   const icaCategories = useMemo<GSMIAnimalCategories>(() => {
     const counts: GSMIAnimalCategories = {
-      'Machos Ceba (Gordos >400kg)': { count: 0, weightSum: 0, animals: [] },
-      'Machos Levante (200-400kg)': { count: 0, weightSum: 0, animals: [] },
-      'Toros Reproductores': { count: 0, weightSum: 0, animals: [] },
+      'Machos Ceba (>400 kg)': { count: 0, weightSum: 0, animals: [] },
+      'Machos Levante (200-400 kg)': { count: 0, weightSum: 0, animals: [] },
       'Novillas de Vientre': { count: 0, weightSum: 0, animals: [] },
       'Vacas de Cría / Ordeño': { count: 0, weightSum: 0, animals: [] },
-      'Vacas de Descarte': { count: 0, weightSum: 0, animals: [] },
-      'Terneros / Crías (<200kg)': { count: 0, weightSum: 0, animals: [] },
+      'Terneros / Crías (<200 kg)': { count: 0, weightSum: 0, animals: [] },
     };
 
     selectedAnimals.forEach((animal) => {
       const weight = Number(animal.weight) || 0;
       const sex = animal.sex || 'Macho';
       let category = 'Novillas de Vientre';
-
-      if (weight < 200) {
-        category = 'Terneros / Crías (<200kg)';
-      } else if (sex === 'Macho') {
-        category = weight >= 420 ? 'Machos Ceba (Gordos >400kg)' : 'Machos Levante (200-400kg)';
+      if (weight < 200) category = 'Terneros / Crías (<200 kg)';
+      else if (sex === 'Macho') {
+        category = weight >= 420 ? 'Machos Ceba (>400 kg)' : 'Machos Levante (200-400 kg)';
       } else {
         category = weight >= 400 ? 'Vacas de Cría / Ordeño' : 'Novillas de Vientre';
       }
-
       counts[category].count += 1;
       counts[category].weightSum += weight;
       counts[category].animals.push(animal);
     });
-
     return counts;
   }, [selectedAnimals]);
 
@@ -152,31 +194,12 @@ export const GSMIAssistantModal: React.FC<GSMIAssistantModalProps> = ({
     [selectedAnimals],
   );
 
-  const destinationValues: GSMIDestinationValues = {
-    name: destName,
-    municipality: destMunicipality,
-    dane: destDane,
-    receiverName,
-    receiverId,
-    truckPlate,
-    driverName,
-    driverId,
-    movementDate,
-  };
-
-  const handleDestinationValueChange = (field: keyof GSMIDestinationValues, value: string) => {
-    const setters: Record<keyof GSMIDestinationValues, (nextValue: string) => void> = {
-      name: setDestName,
-      municipality: setDestMunicipality,
-      dane: setDestDane,
-      receiverName: setReceiverName,
-      receiverId: setReceiverId,
-      truckPlate: setTruckPlate,
-      driverName: setDriverName,
-      driverId: setDriverId,
-      movementDate: setMovementDate,
-    };
-    setters[field](value);
+  const handleDestinationValueChange = (
+    field: keyof GSMIDestinationValues,
+    value: string,
+  ) => {
+    setDraftError(null);
+    setDestinationValues((prev) => ({ ...prev, [field]: value }));
   };
 
   const toggleSelectAll = () => {
@@ -196,109 +219,76 @@ export const GSMIAssistantModal: React.FC<GSMIAssistantModalProps> = ({
     });
   };
 
-  const handleCopyChapetas = () => {
-    const chapetas = selectedAnimals.map((animal) => animal.record || `#${animal.id}`).join(', ');
-    navigator.clipboard.writeText(chapetas);
-    showToast(`📋 ${selectedAnimals.length} chapetas copiadas al portapapeles`, 'success');
+  const handleCopyCodes = async () => {
+    const codes = selectedAnimals
+      .map((animal) => getAnimalOfficialCode(animal) || animal.record || `#${animal.id}`)
+      .join(', ');
+    await navigator.clipboard.writeText(codes);
+    showToast(`${selectedAnimals.length} códigos copiados al portapapeles`, 'success');
+  };
+
+  const handleSaveDraft = async () => {
+    const validationError = validateDestinationDraft(destinationValues);
+    if (validationError) {
+      setDraftError(validationError);
+      return;
+    }
+
+    setSavingDraft(true);
+    setDraftError(null);
+    setDraftResult(null);
+
+    const savedIds: number[] = [];
+    const failures: Array<{ label: string; reason: string }> = [];
+
+    for (const animal of selectedAnimals) {
+      const label = animal.record || `#${animal.id}`;
+      try {
+        const payload = buildDraftMovementPayload(animal, destType, destinationValues);
+        const created = await animalMovementsService.registerMovement(payload);
+        if (!created?.id) {
+          throw new Error('El servidor no devolvió el identificador del borrador.');
+        }
+        savedIds.push(created.id);
+      } catch (error) {
+        failures.push({ label, reason: extractErrorMessage(error) });
+      }
+    }
+
+    setSavingDraft(false);
+
+    if (savedIds.length === 0) {
+      const firstReason = failures[0]?.reason || 'No se pudo guardar ningún borrador.';
+      setDraftError(`No se guardó ningún borrador. ${firstReason}`);
+      showToast('No se pudo guardar el borrador en movimientos', 'error');
+      return;
+    }
+
+    setDraftResult({ savedCount: savedIds.length, savedIds, failures });
+    showToast(
+      failures.length > 0
+        ? `Se guardaron ${savedIds.length} borrador(es); ${failures.length} fallaron.`
+        : `${savedIds.length} borrador(es) guardados en movimientos.`,
+      failures.length > 0 ? 'warning' : 'success',
+    );
   };
 
   const handleGeneratePDF = async () => {
     try {
-      const { jsPDF, autoTable } = await getPdfEngine();
-      const doc = new jsPDF() as any;
-      doc.setFillColor(22, 101, 52);
-      doc.rect(0, 0, 210, 32, 'F');
-      doc.setTextColor(255, 255, 255);
-      doc.setFontSize(16);
-      doc.setFont('helvetica', 'bold');
-      doc.text('INSTITUTO COLOMBIANO AGROPECUARIO - ICA', 105, 13, { align: 'center' });
-      doc.setFontSize(11);
-      doc.setFont('helvetica', 'normal');
-      doc.text('BORRADOR DE GUÍA SANITARIA DE MOVILIZACIÓN INTERNA (GSMI)', 105, 22, { align: 'center' });
-      doc.setFontSize(8);
-      doc.text(`Fecha de Emisión: ${movementDate} | Sistema Finca Villa Luz`, 105, 28, { align: 'center' });
-      doc.setTextColor(0, 0, 0);
-      doc.setFontSize(10);
-      doc.setFont('helvetica', 'bold');
-
-      autoTable(doc, {
-        startY: 36,
-        head: [['1. PREDIO ORIGEN (EXPEDIDOR)', '2. PREDIO DESTINO (RECEPTOR)']],
-        body: [[
-          `Nombre: ${fincaName}\nCódigo DANE: ${fincaDane}\nMunicipio: Colombia\nTitular: Administrador Registrado`,
-          `Nombre: ${destName}\nCódigo DANE: ${destDane}\nMunicipio: ${destMunicipality}\nTitular/Receptor: ${receiverName} (${receiverId})`,
-        ]],
-        theme: 'grid',
-        headStyles: { fillColor: [240, 253, 244], textColor: [22, 101, 52], fontStyle: 'bold' },
-        styles: { fontSize: 8.5, cellPadding: 3 },
+      await generateGSMIPrepPdf({
+        fincaName: resolvedFincaName,
+        fincaRspp: resolvedFincaRspp,
+        originMunicipality: profile?.municipality_dane_code ?? undefined,
+        originHolder: profile?.holder_name ?? undefined,
+        destination: destinationValues,
+        selectedAnimals,
+        categories: icaCategories,
+        totalSelectedWeight,
+        activeWithdrawals,
       });
-
-      autoTable(doc, {
-        startY: (doc as any).lastAutoTable.finalY + 3,
-        head: [['3. INFORMACIÓN DEL TRANSPORTE TERRESTRE']],
-        body: [[
-          `Vehículo / Placa: ${truckPlate}   |   Conductor: ${driverName}   |   Cédula: ${driverId}   |   Fecha Despacho: ${movementDate}`,
-        ]],
-        theme: 'grid',
-        headStyles: { fillColor: [241, 245, 249], textColor: [15, 23, 42], fontStyle: 'bold' },
-        styles: { fontSize: 8.5, cellPadding: 3 },
-      });
-
-      const categoryRows = Object.entries(icaCategories)
-        .filter(([, data]) => data.count > 0)
-        .map(([category, data]) => [
-          category,
-          String(data.count),
-          `${data.weightSum.toLocaleString('es-CO')} kg`,
-          `${data.count > 0 ? Math.round(data.weightSum / data.count) : 0} kg`,
-        ]);
-      categoryRows.push([
-        'TOTAL LOTE A MOVILIZAR',
-        String(selectedAnimals.length),
-        `${totalSelectedWeight.toLocaleString('es-CO')} kg`,
-        `${selectedAnimals.length > 0 ? Math.round(totalSelectedWeight / selectedAnimals.length) : 0} kg`,
-      ]);
-      autoTable(doc, {
-        startY: (doc as any).lastAutoTable.finalY + 3,
-        head: [['CATEGORÍA ZOOTÉCNICA ICA', 'CANTIDAD', 'PESO TOTAL', 'PESO PROMEDIO']],
-        body: categoryRows,
-        theme: 'striped',
-        headStyles: { fillColor: [22, 101, 52], textColor: [255, 255, 255], fontStyle: 'bold' },
-        styles: { fontSize: 8, cellPadding: 2 },
-      });
-
-      const animalRows = selectedAnimals.map((animal, index) => [
-        String(index + 1),
-        animal.record || `#${animal.id}`,
-        animal.sex || 'Macho',
-        animal.breed?.name || animal.breed_name || 'Común',
-        animal.weight ? `${animal.weight} kg` : 'S/P',
-        'Vigente (Fedegán)',
-        'Negativo / Libre',
-      ]);
-      autoTable(doc, {
-        startY: (doc as any).lastAutoTable.finalY + 3,
-        head: [['N°', 'CHAPETA / SINIGAN', 'SEXO', 'RAZA', 'PESO', 'AFTOSA', 'BRUCELOSIS']],
-        body: animalRows,
-        theme: 'grid',
-        headStyles: { fillColor: [30, 41, 59], textColor: [255, 255, 255], fontStyle: 'bold' },
-        styles: { fontSize: 7.5, cellPadding: 1.5 },
-      });
-
-      const finalY = Math.min((doc as any).lastAutoTable.finalY + 15, 270);
-      doc.setFontSize(8);
-      doc.setFont('helvetica', 'bold');
-      doc.text('__________________________________', 30, finalY);
-      doc.text('FIRMA GANADERO EXPEDIDOR', 30, finalY + 4);
-      doc.text('C.C. ___________________________', 30, finalY + 8);
-      doc.text('__________________________________', 130, finalY);
-      doc.text('FIRMA CONDUCTOR / TRANSPORTADOR', 130, finalY + 4);
-      doc.text(`C.C. ${driverId}`, 130, finalY + 8);
-      doc.save(`Borrador_GSMI_ICA_${fincaName.replace(/\s+/g, '_')}_${movementDate}.pdf`);
-      showToast('📄 Borrador de GSMI descargado en PDF con éxito', 'success');
-    } catch (error) {
-      console.error('Error generando PDF de GSMI:', error);
-      showToast('Error al generar PDF de la GSMI', 'error');
+      showToast('Hoja de preparación GSMI descargada en PDF', 'success');
+    } catch {
+      showToast('Error al generar la hoja de preparación en PDF', 'error');
     }
   };
 
@@ -306,7 +296,7 @@ export const GSMIAssistantModal: React.FC<GSMIAssistantModalProps> = ({
     <ModalWrapper
       open={open}
       onClose={onClose}
-      title="📜 Asistente de Guía de Movilización ICA (GSMI)"
+      title="Asistente de preparación GSMI (ICA / SINIGAN V6)"
       size="4xl"
       themeColor="emerald"
       footer={
@@ -328,7 +318,7 @@ export const GSMIAssistantModal: React.FC<GSMIAssistantModalProps> = ({
               onClick={() => setStep(3)}
               className="w-full sm:w-auto min-h-10 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-black"
             >
-              <span>Generar Resumen ({selectedAnimalIds.size})</span>
+              <span>Generar resumen ({selectedAnimalIds.size})</span>
               <ArrowRight className="w-4 h-4 ml-1" />
             </Button>
           </div>
@@ -361,17 +351,19 @@ export const GSMIAssistantModal: React.FC<GSMIAssistantModalProps> = ({
                   : 'bg-muted/50 border-border disabled:opacity-50'
               }`}
             >
-              {value === 1 && '1. Destino y Ruta'}
+              {value === 1 && '1. Destino y ruta'}
               {value === 2 && `2. Ganado (${selectedAnimalIds.size})`}
-              {value === 3 && '3. Resumen y PDF'}
+              {value === 3 && '3. Borrador y PDF'}
             </button>
           ))}
         </div>
 
         {step === 1 && (
           <GSMIDestinationStep
-            fincaName={fincaName}
-            fincaDane={fincaDane}
+            fincaName={resolvedFincaName}
+            fincaRspp={resolvedFincaRspp}
+            profileLoading={profileLoading}
+            profileError={profileError}
             destinationType={destType}
             values={destinationValues}
             onDestinationTypeChange={setDestType}
@@ -385,6 +377,7 @@ export const GSMIAssistantModal: React.FC<GSMIAssistantModalProps> = ({
             animals={filteredAnimals}
             withdrawalAnimals={withdrawalAnimalsInSelection}
             loading={loadingAnimals}
+            loadError={animalsError}
             selectedIds={selectedAnimalIds}
             searchTerm={searchTerm}
             categoryFilter={categoryFilter}
@@ -405,7 +398,11 @@ export const GSMIAssistantModal: React.FC<GSMIAssistantModalProps> = ({
             selectedAnimals={selectedAnimals}
             totalSelectedWeight={totalSelectedWeight}
             categories={icaCategories}
-            onCopy={handleCopyChapetas}
+            savingDraft={savingDraft}
+            draftError={draftError}
+            draftResult={draftResult}
+            onSaveDraft={handleSaveDraft}
+            onCopy={handleCopyCodes}
             onGeneratePdf={handleGeneratePDF}
             onBack={() => setStep(2)}
           />

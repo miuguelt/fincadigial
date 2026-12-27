@@ -177,6 +177,11 @@ class AnimalTransfer(db.Model):
     original_record = db.Column(db.String(255), nullable=False)
     sale_date = db.Column(db.Date, nullable=False, default=date.today)
     buyer_name = db.Column(db.String(150), nullable=True)
+    bono_venta_numero = db.Column(db.String(60), nullable=True)
+    bono_venta_fecha = db.Column(db.Date, nullable=True)
+    bono_document_id = db.Column(
+        db.Integer, db.ForeignKey("regulatory_documents.id"), nullable=True
+    )
     notes = db.Column(db.String(500), nullable=True)
     expires_at = db.Column(db.DateTime, nullable=True)
     accepted_at = db.Column(db.DateTime, nullable=True)
@@ -196,6 +201,9 @@ class AnimalTransfer(db.Model):
     )
     seller = db.relationship("User", foreign_keys=[seller_user_id], lazy="selectin")
     accepter = db.relationship("User", foreign_keys=[accepted_by], lazy="selectin")
+    bono_document = db.relationship(
+        "RegulatoryDocument", foreign_keys=[bono_document_id], lazy="selectin"
+    )
 
     def is_open(self) -> bool:
         if self.status != TransferStatus.OPEN:
@@ -219,6 +227,11 @@ class AnimalTransfer(db.Model):
             "original_record": self.original_record,
             "sale_date": self.sale_date.isoformat() if self.sale_date else None,
             "buyer_name": self.buyer_name,
+            "bono_venta_numero": self.bono_venta_numero,
+            "bono_venta_fecha": self.bono_venta_fecha.isoformat()
+            if self.bono_venta_fecha
+            else None,
+            "bono_document_id": self.bono_document_id,
             "notes": self.notes,
             "expires_at": self.expires_at.isoformat() if self.expires_at else None,
             "accepted_at": self.accepted_at.isoformat() if self.accepted_at else None,

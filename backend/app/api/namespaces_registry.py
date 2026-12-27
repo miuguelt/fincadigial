@@ -83,6 +83,9 @@ def register_namespaces(api):
     from ..namespaces.system.projects_namespace import projects_ns
     from ..namespaces.finanzas.multi_finca_namespace import multi_finca_ns
     from ..namespaces.finanzas.regulatory_reports_namespace import regulatory_ns
+    from ..namespaces.finanzas.regulatory_registry_namespace import (
+        regulatory_registry_ns,
+    )
     from ..namespaces.analytics.professional_reports import ns as reports_pro_ns
     from ..namespaces.users.push_notifications_namespace import push_ns
     from ..namespaces.core.api_docs_namespace import docs_ns
@@ -195,6 +198,7 @@ def register_namespaces(api):
     api.add_namespace(public_ns)
     api.add_namespace(multi_finca_ns)
     api.add_namespace(regulatory_ns)
+    api.add_namespace(regulatory_registry_ns)
     api.add_namespace(reports_pro_ns, path="/analytics/reports_pro")
     api.add_namespace(push_ns)
     api.add_namespace(docs_ns)
