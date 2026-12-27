@@ -1,3 +1,4 @@
+import { describe, expect, it, vi } from 'vitest'
 import React from 'react'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -16,7 +17,7 @@ describe('UserCard', () => {
   }
 
   it('renderiza el botón "Ver Perfil" y lo mantiene al fondo del card', () => {
-    const onView = jest.fn()
+    const onView = vi.fn()
     render(<UserCard user={baseUser as any} onView={onView} />)
 
     const viewBtn = screen.getByRole('button', { name: /ver perfil/i })
@@ -28,7 +29,7 @@ describe('UserCard', () => {
 
   it('invoca onView al hacer clic en "Ver Perfil"', async () => {
     const user = userEvent.setup()
-    const onView = jest.fn()
+    const onView = vi.fn()
 
     render(<UserCard user={baseUser as any} onView={onView} />)
 
@@ -39,7 +40,7 @@ describe('UserCard', () => {
 
   it('permite ver detalles desde el menú de opciones', async () => {
     const user = userEvent.setup()
-    const onView = jest.fn()
+    const onView = vi.fn()
 
     render(<UserCard user={baseUser as any} onView={onView} />)
 

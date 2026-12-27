@@ -3,7 +3,7 @@ import { Input } from "@/shared/ui/input";
 import { Label } from "@/shared/ui/label";
 import { useState, useEffect } from "react";
 import { resetPassword } from '@/features/auth/api/auth.service';
-import { FaLock, FaCheckCircle, FaArrowLeft } from "react-icons/fa";
+import { Lock, CircleCheck, ArrowLeft } from "lucide-react";
 import { Link, useSearchParams, useNavigate } from "react-router-dom";
 import { ClimbingBoxLoader } from "react-spinners";
 import { Alert, AlertDescription, AlertTitle } from "@/shared/ui/alert";
@@ -91,7 +91,7 @@ const ResetPassword = () => {
                 <div className="w-full max-w-md p-8 space-y-8 bg-card rounded-xl shadow-2xl">
                     <div className="flex items-center justify-between">
                         <Link to="/login" className="text-success hover:text-success flex items-center gap-2 text-sm font-medium">
-                            <FaArrowLeft /> Volver al inicio de sesión
+                            <ArrowLeft className="h-4 w-4" /> Volver al inicio de sesión
                         </Link>
                     </div>
 
@@ -101,7 +101,7 @@ const ResetPassword = () => {
 
                     {successMessage ? (
                         <Alert className="bg-success/5 border-success/30">
-                            <FaCheckCircle className="h-5 w-5 text-success" />
+                            <CircleCheck className="h-5 w-5 text-success" />
                             <AlertTitle className="text-success font-medium">¡Éxito!</AlertTitle>
                             <AlertDescription className="text-success">
                                 {successMessage} Redirigiendo al inicio de sesión...
@@ -119,7 +119,7 @@ const ResetPassword = () => {
                                 </Label>
                                 <div className="relative">
                                     <span className="absolute text-muted-foreground inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                                        <FaLock />
+                                        <Lock className="h-4 w-4" />
                                     </span>
                                     <Input
                                         id="password"
@@ -141,7 +141,7 @@ const ResetPassword = () => {
                                 </Label>
                                 <div className="relative">
                                     <span className="absolute text-muted-foreground inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                                        <FaLock />
+                                        <Lock className="h-4 w-4" />
                                     </span>
                                     <Input
                                         id="confirmPassword"

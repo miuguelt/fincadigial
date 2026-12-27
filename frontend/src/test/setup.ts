@@ -27,11 +27,6 @@ vi.mock('recharts', async (importOriginal) => {
   };
 });
 
-// Hacer compatible jest con vi de vitest
-if (typeof globalThis !== 'undefined') {
-  (globalThis as any).jest = vi
-}
-
 // Mock global de i18n para evitar errores de Provider en tests unitarios
 vi.mock('@/shared/i18n', () => {
   const t = (key: string, def?: string) => def || key;

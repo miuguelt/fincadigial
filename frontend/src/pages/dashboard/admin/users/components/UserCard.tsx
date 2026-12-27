@@ -1,8 +1,7 @@
 import type { ReactNode } from 'react';
 import { Badge } from '@/shared/ui/badge';
 import { Button } from '@/shared/ui/button';
-import { IdCard, Mail, MessagesSquare, Phone } from 'lucide-react';
-import { FaWhatsapp } from 'react-icons/fa';
+import { IdCard, Mail, MessageCircle, MessagesSquare, Phone } from 'lucide-react';
 import { UserAvatarUpload } from '@/widgets/dashboard/users/UserAvatarUpload';
 import { cn } from '@/shared/ui/cn';
 import { isDialogClosingRecently } from '@/shared/utils/modalGuard';
@@ -76,7 +75,7 @@ function ContactActions({ user, chat, hasWhatsApp, onOpenChat }: { user: UserWit
   return (
     <div className="flex items-center justify-end gap-2">
       <Button type="button" variant="outline" size="icon" disabled={!chat.enabled} onClick={() => chat.enabled && onOpenChat(user)} title={chat.reason} aria-label={chat.reason} className="h-8 w-8 shrink-0 rounded-lg border-sky-500/30 bg-sky-500/10 p-0 text-sky-600 shadow-sm transition-all duration-200 hover:border-sky-500/50 hover:bg-sky-500/20 disabled:cursor-not-allowed disabled:opacity-35 dark:text-sky-400"><MessagesSquare className="h-4 w-4" /></Button>
-      {hasWhatsApp && <a href={`https://wa.me/${whatsappNumber}?text=${encodeURIComponent(`Hola ${user.fullname?.split(' ')[0] || ''}, te escribo desde la finca Villaluz.`)}`} target="_blank" rel="noopener noreferrer" title={`Enviar WhatsApp a ${user.fullname}`} aria-label={`Enviar WhatsApp a ${user.fullname}`} className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[#25D366]/35 bg-[#25D366]/10 p-0 text-[#128C7E] shadow-sm transition-all duration-200 hover:scale-105 hover:bg-[#25D366]/20 active:scale-95 dark:text-[#25D366]"><FaWhatsapp className="h-4 w-4" /></a>}
+      {hasWhatsApp && <a href={`https://wa.me/${whatsappNumber}?text=${encodeURIComponent(`Hola ${user.fullname?.split(' ')[0] || ''}, te escribo desde la finca Villaluz.`)}`} target="_blank" rel="noopener noreferrer" title={`Enviar WhatsApp a ${user.fullname}`} aria-label={`Enviar WhatsApp a ${user.fullname}`} className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[#25D366]/35 bg-[#25D366]/10 p-0 text-[#128C7E] shadow-sm transition-all duration-200 hover:scale-105 hover:bg-[#25D366]/20 active:scale-95 dark:text-[#25D366]"><MessageCircle className="h-4 w-4" /></a>}
     </div>
   );
 }

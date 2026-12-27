@@ -7,8 +7,21 @@ import { Textarea } from '@/shared/ui/textarea';
 import { useToast } from '@/shared/hooks/use-toast';
 import { invitationService, InvitationRequest } from '@/features/invitations/api/invitation.service';
 import { membershipService } from '@/entities/user/api/membership.service';
-import { Loader2, Copy, QrCode, Search, UserPlus, Share2, Check, ArrowRight, Sparkles } from 'lucide-react';
-import { FaWhatsapp, FaUserShield, FaIdCard, FaEnvelope } from 'react-icons/fa';
+import {
+  Loader2,
+  Copy,
+  QrCode,
+  Search,
+  UserPlus,
+  Share2,
+  Check,
+  ArrowRight,
+  Sparkles,
+  MessageCircle,
+  ShieldCheck,
+  IdCard,
+  Mail,
+} from 'lucide-react';
 
 interface InviteFormProps {
   fincaId: number;
@@ -194,7 +207,7 @@ export const InviteForm = ({ fincaId, onSuccess }: InviteFormProps) => {
                 className="bg-[#25D366] hover:bg-[#20ba56] text-white flex-1 md:flex-none"
                 size="sm"
               >
-                <FaWhatsapp className="h-4 w-4 mr-2" /> WhatsApp
+                <MessageCircle className="h-4 w-4 mr-2" /> WhatsApp
               </Button>
             </div>
           </div>
@@ -309,10 +322,10 @@ export const InviteForm = ({ fincaId, onSuccess }: InviteFormProps) => {
                         </span>
                         <div className="flex items-center gap-3 text-xs text-muted-foreground">
                           <span className="flex items-center gap-1">
-                            <FaIdCard className="h-3 w-3" /> C.C. {u.identification}
+                            <IdCard className="h-3 w-3" /> C.C. {u.identification}
                           </span>
                           <span className="flex items-center gap-1 fit-clamp">
-                            <FaEnvelope className="h-3 w-3" /> {u.email}
+                            <Mail className="h-3 w-3" /> {u.email}
                           </span>
                         </div>
                       </div>
@@ -356,7 +369,7 @@ export const InviteForm = ({ fincaId, onSuccess }: InviteFormProps) => {
 
               <div className="space-y-2">
                 <Label htmlFor="direct-role" className="text-sm font-bold flex items-center gap-2">
-                  <FaUserShield className="text-success h-4 w-4" /> Rol asignado
+                  <ShieldCheck className="text-success h-4 w-4" /> Rol asignado
                 </Label>
                 <Select value={directRole} onValueChange={setDirectRole}>
                   <SelectTrigger id="direct-role" className="bg-muted/40 rounded-xl">
@@ -412,7 +425,7 @@ export const InviteForm = ({ fincaId, onSuccess }: InviteFormProps) => {
           <div className="space-y-2">
             <div className="space-y-1">
               <Label htmlFor="ext-role" className="text-sm font-bold flex items-center gap-2">
-                <FaUserShield className="text-success h-4 w-4" /> Rol para el invitado
+                <ShieldCheck className="text-success h-4 w-4" /> Rol para el invitado
               </Label>
               <p className="text-xs text-muted-foreground">
                 Define el nivel de acceso que tendrá la persona cuando se registre.

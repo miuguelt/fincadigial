@@ -1,229 +1,430 @@
-export { createIcon, type IconSize } from'./Icon'; import { createIcon } from'./Icon';
-import { IconLayoutDashboard as _IconLayoutDashboard, IconChartBar as _IconChartBar, IconChartScatter as _IconChartScatter, IconUsers as _IconUsers, IconPaw as _IconPaw, IconMap2 as _IconMap2, IconMapPin as _IconMapPin, IconLeaf as _IconLeaf, IconBolt as _IconBolt, IconDna as _IconDna, IconVaccine as _IconSyringe, IconStethoscope as _IconStethoscope, IconClipboardList as _IconClipboardList, IconMilk as _IconMilk, IconTrendingUp as _IconTrendingUp, IconCalendar as _IconCalendar, IconFileText as _IconFileText, IconShieldCheck as _IconShieldCheck, IconStack as _IconLayers, IconLeaf as _IconSprout, IconBook as _IconBook, IconBox as _IconMeat, IconCoin as _IconCoin, IconCalculator as _IconCalculator, IconHeart as _IconHeart, IconActivity as _IconHeartbeat, IconSettings as _IconSettings, IconMountain as _IconMountain, IconHome as _IconHome, IconPackage as _IconPackage, IconBellRinging as _IconBellRinging, IconChevronDown as _IconChevronDown, IconChevronUp as _IconChevronUp, IconChevronRight as _IconChevronRight, IconChevronLeft as _IconChevronLeft, IconLogout as _IconLogout, IconLogin as _IconLogin, IconSearch as _IconSearch, IconMenu as _IconMenu, IconUser as _IconUser, IconUserCheck as _IconUserCheck, IconMessageCircle as _IconMessageCircle, IconQrcode as _IconQrcode, IconBell as _IconBell, IconRefresh as _IconRefresh, IconX as _IconX, IconPlus as _IconPlus, IconMinus as _IconMinus, IconCheck as _IconCheck, IconEdit as _IconEdit, IconTrash as _IconTrash, IconEye as _IconEye, IconLoader2 as _IconLoader2, IconCamera as _IconCamera, IconSun as _IconSun, IconMoon as _IconMoon, IconPalette as _IconPalette, IconWifi as _IconWifi, IconWifiOff as _IconWifiOff, IconRadio as _IconRadio, IconBattery as _IconBattery, IconCpu as _IconCpu, IconDeviceDesktop as _IconDeviceDesktop, IconDatabase as _IconDatabase, IconActivity as _IconBrain, IconNetwork as _IconNetwork, IconStar as _IconSparkles, IconCpu as _IconRobot, IconAlertTriangle as _IconAlertTriangle, IconAlertCircle as _IconAlertCircle, IconCircleCheck as _IconCircleCheck, IconInfoCircle as _IconInfoCircle, IconBox as _IconBox, IconInbox as _IconInbox, IconBuilding as _IconBuilding, IconCirclePlus as _IconCirclePlus, IconHistory as _IconHistory, IconFilter as _IconFilter, IconArrowsSort as _IconArrowsSort, IconDeviceFloppy as _IconDeviceFloppy, IconPrinter as _IconPrinter, IconDownload as _IconDownload, IconUpload as _IconUpload, IconStar as _IconStar, IconZoomIn as _IconZoomIn, IconPhoto as _IconPhoto, IconPhotoOff as _IconPhotoOff, IconCopy as _IconCopy, IconGitBranch as _IconGitBranch, IconTrendingDown as _IconTrendingDown, IconDotsVertical as _IconDotsVertical, IconDots as _IconDots, IconGripVertical as _IconGripVertical, IconSend as _IconSend, IconArrowLeft as _IconArrowLeft, IconArrowUp as _IconArrowUp, IconArrowDown as _IconArrowDown, IconLock as _IconLock, IconHourglass as _IconHourglass, IconNews as _IconNews, IconRadio as _IconNfc, IconDeviceMobile as _IconDeviceMobile, IconSquareCheck as _IconSquareCheck, IconSquare as _IconSquare, IconCircle as _IconCircle, IconPill as _IconPill, IconActivity as _IconActivity, IconPlant2 as _IconPlant2, IconWaveSine as _IconWaveSine, IconBabyCarriage as _IconBabyCarriage, IconShare as _IconShare, IconHash as _IconHash, IconTrees as _IconTrees, IconScale as _IconScale, IconMicroscope as _IconMicroscope, IconVaccine as _IconVaccine, IconThermometer as _IconThermometer, IconEyeCog as _IconEyeCog, IconClock as _IconClock, IconMail as _IconMail, IconPhone as _IconPhone, IconMap as _IconMap, IconCalendarEvent as _IconCalendarEvent, IconAdjustments as _IconAdjustments, IconChartLine as _IconChartLine, IconChartArea as _IconChartArea, IconClipboardCheck as _IconClipboardCheck, IconSwitchHorizontal as _IconSwitchHorizontal, IconTag as _IconTag, IconUserPlus as _IconUserPlus, IconUsersGroup as _IconUsersGroup, IconBuildingCottage as _IconBuildingCottage, IconTractor as _IconTractor, IconCloudUpload as _IconCloudUpload, IconCloudDownload as _IconCloudDownload, IconSearch as _IconScan, IconCash as _IconCash, IconReceipt as _IconReceipt, IconChartDots as _IconChartDots, IconFileSpreadsheet as _IconFileSpreadsheet, IconList as _IconList, IconListDetails as _IconListDetails, IconCircleX as _IconCircleX, IconExclamationCircle as _IconExclamationCircle, IconHelpCircle as _IconHelpCircle, IconNote as _IconNote, IconPhoneCall as _IconPhoneCall, IconVideo as _IconVideo, IconPaperclip as _IconPaperclip, IconLink as _IconLink, IconWorld as _IconWorld, IconGenderMale as _IconGenderMale, IconGenderFemale as _IconGenderFemale, IconShield as _IconShield, IconKey as _IconKey, IconFingerprint as _IconFingerprint, IconLockOpen as _IconLockOpen, IconDoorExit as _IconDoorExit, IconArrowRight as _IconArrowRight, IconSelector as _IconSelector, IconSortAscending as _IconSortAscending, IconSortDescending as _IconSortDescending, IconExternalLink as _IconExternalLink, IconMaximize as _IconMaximize, IconMinimize as _IconMinimize, IconRefreshDot as _IconRefreshDot, IconRotate as _IconRotate, IconZoomOut as _IconZoomOut, IconFocusCentered as _IconFocusCentered, IconCrosshair as _IconCrosshair, IconRuler as _IconRuler, IconTemperature as _IconTemperature, IconDroplet as _IconDroplet, IconWind as _IconWind, IconCloud as _IconCloud, IconSunrise as _IconSunrise, IconSunset as _IconSunset, IconMoonStars as _IconMoonStars, IconFlame as _IconFlame, IconCandle as _IconCandle, IconBulb as _IconBulb, IconPig as _IconPig, IconCreditCard as _IconCreditCard, IconLayoutGrid as _IconLayoutGrid, IconTable as _IconTable, IconFlask as _IconFlask, IconAward as _IconAward, IconFileCheck as _IconFileCheck, IconSchool as _IconGraduationCap, IconEyeOff as _IconEyeOff, IconMoodSmile as _IconMoodSmile, IconSchool as _IconSchool, IconSkull as _IconSkull, IconShoppingCart as _IconShoppingCart, IconShoppingBag as _IconShoppingBag, IconChecks as _IconListChecks, IconChecks as _IconChecks, IconPlayerPlay as _IconPlayerPlay, IconHome2 as _IconHome2, IconBuilding as _IconBuildingFarm, IconUserCircle as _IconUserCircle, IconClockCheck as _IconClockCheck, IconSettings2 as _IconSettings2, IconWheat as _IconWheat, IconIdBadge2 as _IconIdBadge2, IconTool as _IconTool, IconAdjustmentsHorizontal as _IconAdjustmentsHorizontal, IconVirus as _IconVirus, IconFirstAidKit as _IconFirstAidKit, IconReportAnalytics as _IconReportAnalytics, IconChartHistogram as _IconChartHistogram, IconBuildingStore as _IconBuildingStore, IconLifebuoy as _IconLifebuoy, IconShieldLock as _IconShieldLock, IconClipboardHeart as _IconClipboardHeart, IconGrain as _IconGrain, IconFence as _IconFence, IconCertificate as _IconCertificate, IconCloudRain as _IconCloudRain, IconPlayerPause as _IconPlayerPause, IconPlayerStop as _IconPlayerStop, IconVolume as _IconVolume,
-} from'@tabler/icons-react'; // --- Dashboard & Navigation ---
-export const IconPlayerPause = createIcon(_IconPlayerPause);
-export const IconPlayerStop = createIcon(_IconPlayerStop);
-export const IconVolume = createIcon(_IconVolume);
-export const IconLayoutDashboard = createIcon(_IconLayoutDashboard);
-export const IconDashboardStats = createIcon(_IconChartBar);
-export const IconChartBar = createIcon(_IconChartBar);
-export const IconChartScatter = createIcon(_IconChartScatter);
-export const IconHome = createIcon(_IconHome);
-export const IconHome2 = createIcon(_IconHome2);
-export const IconBuildingFarm = createIcon(_IconBuildingFarm);
-// Pictogramas propios de ganado bovino (Tabler no trae vaca ni ternero).
-export { IconCow, IconCalf, IconHerd } from './glyphs/livestock';
-export const IconLayers = createIcon(_IconLayers);
-export const IconMenu = createIcon(_IconMenu); // --- Animals ---
-export const IconPaw = createIcon(_IconPaw);
-export const IconMeat = createIcon(_IconMeat);
-export const IconDna = createIcon(_IconDna);
-export const IconHeartbeat = createIcon(_IconHeartbeat);
-export const IconHeart = createIcon(_IconHeart);
-export const IconMilk = createIcon(_IconMilk);
-export const IconPig = createIcon(_IconPig);
-export const IconScale = createIcon(_IconScale);
-export const IconWheat = createIcon(_IconWheat); // --- Health ---
-export const IconSyringe = createIcon(_IconSyringe);
-export const IconStethoscope = createIcon(_IconStethoscope);
-export const IconClockCheck = createIcon(_IconClockCheck);
-export const IconClipboardList = createIcon(_IconClipboardList);
-export const IconPill = createIcon(_IconPill);
-export const IconActivity = createIcon(_IconActivity);
-export const IconVaccine = createIcon(_IconVaccine);
-export const IconThermometer = createIcon(_IconThermometer);
-export const IconMicroscope = createIcon(_IconMicroscope);
-export const IconBabyCarriage = createIcon(_IconBabyCarriage); // --- Maps & Fields ---
-export const IconMap2 = createIcon(_IconMap2);
-export const IconMapPin = createIcon(_IconMapPin);
-export const IconMap = createIcon(_IconMap);
-export const IconMountain = createIcon(_IconMountain);
-export const IconTrees = createIcon(_IconTrees);
-export const IconSprout = createIcon(_IconSprout);
-export const IconLeaf = createIcon(_IconLeaf);
-export const IconPlant2 = createIcon(_IconPlant2);
-export const IconTractor = createIcon(_IconTractor); // --- Analytics ---
-export const IconTrendingUp = createIcon(_IconTrendingUp);
-export const IconTrendingDown = createIcon(_IconTrendingDown);
-export const IconChartLine = createIcon(_IconChartLine);
-export const IconChartArea = createIcon(_IconChartArea);
-export const IconChartDots = createIcon(_IconChartDots); // --- Admin ---
-export const IconUsers = createIcon(_IconUsers);
-export const IconUser = createIcon(_IconUser);
-export const IconUserCircle = createIcon(_IconUserCircle);
-export const IconUserCheck = createIcon(_IconUserCheck);
-export const IconUserPlus = createIcon(_IconUserPlus);
-export const IconUsersGroup = createIcon(_IconUsersGroup);
-export const IconSettings = createIcon(_IconSettings);
-export const IconSettings2 = createIcon(_IconSettings2);
-export const IconPackage = createIcon(_IconPackage);
-export const IconCoin = createIcon(_IconCoin);
-export const IconCalculator = createIcon(_IconCalculator);
-export const IconCash = createIcon(_IconCash);
-export const IconReceipt = createIcon(_IconReceipt);
-export const IconBuilding = createIcon(_IconBuilding);
-export const IconIdBadge2 = createIcon(_IconIdBadge2);
-export const IconTool = createIcon(_IconTool);
-export const IconAdjustmentsHorizontal = createIcon(_IconAdjustmentsHorizontal);
-export const IconBuildingCottage = createIcon(_IconBuildingCottage); // --- Actions ---
-export const IconSearch = createIcon(_IconSearch);
-export const IconPlus = createIcon(_IconPlus);
-export const IconMinus = createIcon(_IconMinus);
-export const IconCheck = createIcon(_IconCheck);
-export const IconEdit = createIcon(_IconEdit);
-export const IconTrash = createIcon(_IconTrash);
-export const IconEye = createIcon(_IconEye);
-export const IconEyeCog = createIcon(_IconEyeCog);
-export const IconX = createIcon(_IconX);
-export const IconCopy = createIcon(_IconCopy);
-export const IconDownload = createIcon(_IconDownload);
-export const IconUpload = createIcon(_IconUpload);
-export const IconPrinter = createIcon(_IconPrinter);
-export const IconRefresh = createIcon(_IconRefresh);
-export const IconRefreshDot = createIcon(_IconRefreshDot);
-export const IconRotate = createIcon(_IconRotate); // --- Navigation Arrows ---
-export const IconChevronDown = createIcon(_IconChevronDown);
-export const IconChevronUp = createIcon(_IconChevronUp);
-export const IconChevronRight = createIcon(_IconChevronRight);
-export const IconChevronLeft = createIcon(_IconChevronLeft);
-export const IconArrowLeft = createIcon(_IconArrowLeft);
-export const IconArrowRight = createIcon(_IconArrowRight);
-export const IconArrowUp = createIcon(_IconArrowUp);
-export const IconArrowDown = createIcon(_IconArrowDown);
-export const IconSelector = createIcon(_IconSelector);
-export const IconSwitchHorizontal = createIcon(_IconSwitchHorizontal); // --- Auth ---
-export const IconLogin = createIcon(_IconLogin);
-export const IconLogout = createIcon(_IconLogout);
-export const IconLock = createIcon(_IconLock);
-export const IconLockOpen = createIcon(_IconLockOpen);
-export const IconKey = createIcon(_IconKey);
-export const IconFingerprint = createIcon(_IconFingerprint);
-export const IconDoorExit = createIcon(_IconDoorExit); // --- Notifications ---
-export const IconBell = createIcon(_IconBell);
-export const IconBellRinging = createIcon(_IconBellRinging);
-export const IconAlertTriangle = createIcon(_IconAlertTriangle);
-export const IconAlertCircle = createIcon(_IconAlertCircle);
-export const IconCircleCheck = createIcon(_IconCircleCheck);
-export const IconCircleX = createIcon(_IconCircleX);
-export const IconExclamationCircle = createIcon(_IconExclamationCircle);
-export const IconInfoCircle = createIcon(_IconInfoCircle);
-export const IconHelpCircle = createIcon(_IconHelpCircle); // --- Communication ---
-export const IconMessageCircle = createIcon(_IconMessageCircle);
-export const IconSend = createIcon(_IconSend);
-export const IconMail = createIcon(_IconMail);
-export const IconPhone = createIcon(_IconPhone);
-export const IconPhoneCall = createIcon(_IconPhoneCall);
-export const IconVideo = createIcon(_IconVideo);
-export const IconPaperclip = createIcon(_IconPaperclip);
-export const IconLink = createIcon(_IconLink);
-export const IconGenderMale = createIcon(_IconGenderMale);
-export const IconGenderFemale = createIcon(_IconGenderFemale);
-// --- UI State ---
-export const IconLoader2 = createIcon(_IconLoader2);
-export const IconCamera = createIcon(_IconCamera);
-export const IconInbox = createIcon(_IconInbox);
-export const IconBox = createIcon(_IconBox);
-export const IconStar = createIcon(_IconStar);
-export const IconClock = createIcon(_IconClock);
-export const IconHistory = createIcon(_IconHistory);
-export const IconHourglass = createIcon(_IconHourglass); // --- Theme ---
-export const IconSun = createIcon(_IconSun);
-export const IconMoon = createIcon(_IconMoon);
-export const IconMoonStars = createIcon(_IconMoonStars);
-export const IconPalette = createIcon(_IconPalette); // --- Tech / Sync ---
-export const IconWifi = createIcon(_IconWifi);
-export const IconWifiOff = createIcon(_IconWifiOff);
-export const IconRadio = createIcon(_IconRadio);
-export const IconBattery = createIcon(_IconBattery);
-export const IconCpu = createIcon(_IconCpu);
-export const IconDeviceDesktop = createIcon(_IconDeviceDesktop);
-export const IconDeviceMobile = createIcon(_IconDeviceMobile);
-export const IconDatabase = createIcon(_IconDatabase);
-export const IconBrain = createIcon(_IconBrain);
-export const IconNetwork = createIcon(_IconNetwork);
-export const IconRobot = createIcon(_IconRobot);
-export const IconNfc = createIcon(_IconNfc);
-export const IconScan = createIcon(_IconScan);
-export const IconQrcode = createIcon(_IconQrcode);
-export const IconCloudUpload = createIcon(_IconCloudUpload);
-export const IconCloudDownload = createIcon(_IconCloudDownload); // --- Misc ---
-export const IconSparkles = createIcon(_IconSparkles);
-export const IconBolt = createIcon(_IconBolt);
-export const IconFilter = createIcon(_IconFilter);
-export const IconArrowsSort = createIcon(_IconArrowsSort);
-export const IconSortAscending = createIcon(_IconSortAscending);
-export const IconSortDescending = createIcon(_IconSortDescending);
-export const IconDeviceFloppy = createIcon(_IconDeviceFloppy);
-export const IconCalendar = createIcon(_IconCalendar);
-export const IconCalendarEvent = createIcon(_IconCalendarEvent);
-export const IconFileText = createIcon(_IconFileText);
-export const IconFileSpreadsheet = createIcon(_IconFileSpreadsheet);
-export const IconShieldCheck = createIcon(_IconShieldCheck);
-export const IconShield = createIcon(_IconShield);
-export const IconBook = createIcon(_IconBook);
-export const IconNews = createIcon(_IconNews);
-export const IconNote = createIcon(_IconNote);
-export const IconTag = createIcon(_IconTag);
-export const IconAdjustments = createIcon(_IconAdjustments);
-export const IconCirclePlus = createIcon(_IconCirclePlus);
-export const IconClipboardCheck = createIcon(_IconClipboardCheck);
-export const IconListDetails = createIcon(_IconListDetails);
-export const IconSquareCheck = createIcon(_IconSquareCheck);
-export const IconSquare = createIcon(_IconSquare);
-export const IconCircle = createIcon(_IconCircle);
-export const IconExternalLink = createIcon(_IconExternalLink);
-export const IconMaximize = createIcon(_IconMaximize);
-export const IconMinimize = createIcon(_IconMinimize);
-export const IconZoomIn = createIcon(_IconZoomIn);
-export const IconZoomOut = createIcon(_IconZoomOut);
-export const IconPhoto = createIcon(_IconPhoto);
-export const IconPhotoOff = createIcon(_IconPhotoOff);
-export const IconGitBranch = createIcon(_IconGitBranch);
-export const IconDotsVertical = createIcon(_IconDotsVertical);
-export const IconDots = createIcon(_IconDots);
-export const IconGripVertical = createIcon(_IconGripVertical);
-export const IconFocusCentered = createIcon(_IconFocusCentered);
-export const IconCrosshair = createIcon(_IconCrosshair);
-export const IconRuler = createIcon(_IconRuler);
-export const IconTemperature = createIcon(_IconTemperature);
-export const IconDroplet = createIcon(_IconDroplet);
-export const IconWind = createIcon(_IconWind);
-export const IconCloud = createIcon(_IconCloud);
-export const IconSunrise = createIcon(_IconSunrise);
-export const IconSunset = createIcon(_IconSunset);
-export const IconFlame = createIcon(_IconFlame);
-export const IconCandle = createIcon(_IconCandle);
-export const IconBulb = createIcon(_IconBulb);
-export const IconWorld = createIcon(_IconWorld);
-export const IconWaveSine = createIcon(_IconWaveSine);
-export const IconCreditCard = createIcon(_IconCreditCard);
-export const IconLayoutGrid = createIcon(_IconLayoutGrid);
-export const IconTable = createIcon(_IconTable);
-export const IconFlask = createIcon(_IconFlask);
-export const IconAward = createIcon(_IconAward);
-export const IconFileCheck = createIcon(_IconFileCheck);
-export const IconGraduationCap = createIcon(_IconGraduationCap);
-export const IconEyeOff = createIcon(_IconEyeOff);
-export const IconMoodSmile = createIcon(_IconMoodSmile);
-export const IconSchool = createIcon(_IconSchool);
-export const IconSkull = createIcon(_IconSkull);
-export const IconShoppingCart = createIcon(_IconShoppingCart);
-export const IconShoppingBag = createIcon(_IconShoppingBag);
-export const IconListChecks = createIcon(_IconListChecks);
-export const IconChecks = createIcon(_IconChecks);
-export const IconPlayerPlay = createIcon(_IconPlayerPlay);
-export const IconShare = createIcon(_IconShare);
-export const IconHash = createIcon(_IconHash);
-export const IconList = createIcon(_IconList); // --- Menú / Sanidad y finca ---
-export const IconVirus = createIcon(_IconVirus);
-export const IconFirstAidKit = createIcon(_IconFirstAidKit);
-export const IconReportAnalytics = createIcon(_IconReportAnalytics);
-export const IconChartHistogram = createIcon(_IconChartHistogram);
-export const IconBuildingStore = createIcon(_IconBuildingStore);
-export const IconLifebuoy = createIcon(_IconLifebuoy);
-export const IconShieldLock = createIcon(_IconShieldLock);
-export const IconClipboardHeart = createIcon(_IconClipboardHeart);
-export const IconGrain = createIcon(_IconGrain);
-export const IconFence = createIcon(_IconFence);
-export const IconCertificate = createIcon(_IconCertificate);
-export const IconCloudRain = createIcon(_IconCloudRain);
+export { createIcon, type IconSize } from "./Icon";
+import { createIcon } from "./Icon";
+import {
+  Activity,
+  AlertCircle,
+  AlertTriangle,
+  ArrowDown,
+  ArrowDownZA,
+  ArrowLeft,
+  ArrowLeftRight,
+  ArrowRight,
+  ArrowUp,
+  ArrowUpAZ,
+  ArrowUpDown,
+  Award,
+  Baby,
+  BadgeCheck,
+  Banknote,
+  BarChart3,
+  Battery,
+  Bell,
+  BellRing,
+  Bolt,
+  Book,
+  Box,
+  BriefcaseMedical,
+  Bug,
+  Building,
+  Calculator,
+  Calendar,
+  CalendarDays,
+  Camera,
+  ChartArea,
+  ChartBar,
+  ChartLine,
+  ChartScatter,
+  Check,
+  CheckCheck,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  ChevronUp,
+  ChevronsUpDown,
+  Circle,
+  CircleCheck,
+  CirclePlus,
+  CircleX,
+  ClipboardCheck,
+  ClipboardList,
+  ClipboardPlus,
+  Clock,
+  ClockCheck,
+  Cloud,
+  CloudDownload,
+  CloudRain,
+  CloudUpload,
+  Coins,
+  Copy,
+  Cpu,
+  CreditCard,
+  Crosshair,
+  Database,
+  Dna,
+  DoorOpen,
+  Download,
+  Droplet,
+  Edit,
+  ExternalLink,
+  Eye,
+  EyeOff,
+  Fence,
+  FileBarChart,
+  FileCheck,
+  FileSpreadsheet,
+  FileText,
+  Filter,
+  Fingerprint,
+  Flame,
+  FlaskConical,
+  Focus,
+  GitBranch,
+  Globe,
+  GripVertical,
+  Hash,
+  Heart,
+  HelpCircle,
+  History,
+  Home,
+  Hourglass,
+  House,
+  IdCard,
+  Image,
+  ImageOff,
+  Inbox,
+  Info,
+  Key,
+  Layers,
+  LayoutDashboard,
+  LayoutGrid,
+  Leaf,
+  LifeBuoy,
+  Lightbulb,
+  Link,
+  List,
+  ListTree,
+  Loader2,
+  Lock,
+  LockOpen,
+  LogIn,
+  LogOut,
+  Mail,
+  Map,
+  MapPin,
+  Mars,
+  Maximize,
+  Menu,
+  MessageCircle,
+  Microscope,
+  Milk,
+  Minimize,
+  Minus,
+  Monitor,
+  Moon,
+  MoonStar,
+  MoreHorizontal,
+  MoreVertical,
+  Mountain,
+  Network,
+  Newspaper,
+  Package,
+  Palette,
+  Paperclip,
+  Pause,
+  PawPrint,
+  Phone,
+  PhoneCall,
+  PiggyBank,
+  Pill,
+  Play,
+  Plus,
+  Printer,
+  QrCode,
+  Radio,
+  Receipt,
+  RefreshCcwDot,
+  RefreshCw,
+  RotateCw,
+  Ruler,
+  Save,
+  Scale,
+  School,
+  Search,
+  Send,
+  Settings,
+  Settings2,
+  Share,
+  Shield,
+  ShieldAlert,
+  ShieldCheck,
+  ShoppingBag,
+  ShoppingCart,
+  Skull,
+  SlidersHorizontal,
+  SlidersVertical,
+  Smartphone,
+  Smile,
+  Sprout,
+  Square,
+  SquareCheck,
+  Star,
+  Stethoscope,
+  StickyNote,
+  Store,
+  Sun,
+  Sunrise,
+  Sunset,
+  Syringe,
+  Table,
+  Tag,
+  Thermometer,
+  Tractor,
+  Trash,
+  Trees,
+  TrendingDown,
+  TrendingUp,
+  Upload,
+  User,
+  UserCheck,
+  UserCircle,
+  UserPlus,
+  Users,
+  Venus,
+  Video,
+  Volume,
+  Wheat,
+  Wifi,
+  WifiOff,
+  Wind,
+  Wrench,
+  X,
+  ZoomIn,
+  ZoomOut,
+} from "lucide-react";
+
+// Pictogramas propios de ganado bovino (lucide-react no trae vaca ni ternero).
+export { IconCow, IconCalf, IconHerd } from "./glyphs/livestock";
+
+export const IconPlayerPause = createIcon(Pause);
+export const IconPlayerStop = createIcon(Square);
+export const IconVolume = createIcon(Volume);
+export const IconLayoutDashboard = createIcon(LayoutDashboard);
+export const IconDashboardStats = createIcon(ChartBar);
+export const IconChartBar = createIcon(ChartBar);
+export const IconChartScatter = createIcon(ChartScatter);
+export const IconHome = createIcon(Home);
+export const IconHome2 = createIcon(House);
+export const IconBuildingFarm = createIcon(Building);
+export const IconLayers = createIcon(Layers);
+export const IconMenu = createIcon(Menu);
+export const IconPaw = createIcon(PawPrint);
+export const IconMeat = createIcon(Box);
+export const IconDna = createIcon(Dna);
+export const IconHeartbeat = createIcon(Activity);
+export const IconHeart = createIcon(Heart);
+export const IconMilk = createIcon(Milk);
+export const IconPig = createIcon(PiggyBank);
+export const IconScale = createIcon(Scale);
+export const IconWheat = createIcon(Wheat);
+export const IconSyringe = createIcon(Syringe);
+export const IconStethoscope = createIcon(Stethoscope);
+export const IconClockCheck = createIcon(ClockCheck);
+export const IconClipboardList = createIcon(ClipboardList);
+export const IconPill = createIcon(Pill);
+export const IconActivity = createIcon(Activity);
+export const IconVaccine = createIcon(Syringe);
+export const IconThermometer = createIcon(Thermometer);
+export const IconMicroscope = createIcon(Microscope);
+export const IconBabyCarriage = createIcon(Baby);
+export const IconMap2 = createIcon(Map);
+export const IconMapPin = createIcon(MapPin);
+export const IconMap = createIcon(Map);
+export const IconMountain = createIcon(Mountain);
+export const IconTrees = createIcon(Trees);
+export const IconSprout = createIcon(Leaf);
+export const IconLeaf = createIcon(Leaf);
+export const IconPlant2 = createIcon(Sprout);
+export const IconTractor = createIcon(Tractor);
+export const IconTrendingUp = createIcon(TrendingUp);
+export const IconTrendingDown = createIcon(TrendingDown);
+export const IconChartLine = createIcon(ChartLine);
+export const IconChartArea = createIcon(ChartArea);
+export const IconChartDots = createIcon(ChartScatter);
+export const IconUsers = createIcon(Users);
+export const IconUser = createIcon(User);
+export const IconUserCircle = createIcon(UserCircle);
+export const IconUserCheck = createIcon(UserCheck);
+export const IconUserPlus = createIcon(UserPlus);
+export const IconUsersGroup = createIcon(Users);
+export const IconSettings = createIcon(Settings);
+export const IconSettings2 = createIcon(Settings2);
+export const IconPackage = createIcon(Package);
+export const IconCoin = createIcon(Coins);
+export const IconCalculator = createIcon(Calculator);
+export const IconCash = createIcon(Banknote);
+export const IconReceipt = createIcon(Receipt);
+export const IconBuilding = createIcon(Building);
+export const IconIdBadge2 = createIcon(IdCard);
+export const IconTool = createIcon(Wrench);
+export const IconAdjustmentsHorizontal = createIcon(SlidersHorizontal);
+export const IconBuildingCottage = createIcon(Home);
+export const IconSearch = createIcon(Search);
+export const IconPlus = createIcon(Plus);
+export const IconMinus = createIcon(Minus);
+export const IconCheck = createIcon(Check);
+export const IconEdit = createIcon(Edit);
+export const IconTrash = createIcon(Trash);
+export const IconEye = createIcon(Eye);
+export const IconEyeCog = createIcon(Eye);
+export const IconX = createIcon(X);
+export const IconCopy = createIcon(Copy);
+export const IconDownload = createIcon(Download);
+export const IconUpload = createIcon(Upload);
+export const IconPrinter = createIcon(Printer);
+export const IconRefresh = createIcon(RefreshCw);
+export const IconRefreshDot = createIcon(RefreshCcwDot);
+export const IconRotate = createIcon(RotateCw);
+export const IconChevronDown = createIcon(ChevronDown);
+export const IconChevronUp = createIcon(ChevronUp);
+export const IconChevronRight = createIcon(ChevronRight);
+export const IconChevronLeft = createIcon(ChevronLeft);
+export const IconArrowLeft = createIcon(ArrowLeft);
+export const IconArrowRight = createIcon(ArrowRight);
+export const IconArrowUp = createIcon(ArrowUp);
+export const IconArrowDown = createIcon(ArrowDown);
+export const IconSelector = createIcon(ChevronsUpDown);
+export const IconSwitchHorizontal = createIcon(ArrowLeftRight);
+export const IconLogin = createIcon(LogIn);
+export const IconLogout = createIcon(LogOut);
+export const IconLock = createIcon(Lock);
+export const IconLockOpen = createIcon(LockOpen);
+export const IconKey = createIcon(Key);
+export const IconFingerprint = createIcon(Fingerprint);
+export const IconDoorExit = createIcon(DoorOpen);
+export const IconBell = createIcon(Bell);
+export const IconBellRinging = createIcon(BellRing);
+export const IconAlertTriangle = createIcon(AlertTriangle);
+export const IconAlertCircle = createIcon(AlertCircle);
+export const IconCircleCheck = createIcon(CircleCheck);
+export const IconCircleX = createIcon(CircleX);
+export const IconExclamationCircle = createIcon(AlertCircle);
+export const IconInfoCircle = createIcon(Info);
+export const IconHelpCircle = createIcon(HelpCircle);
+export const IconMessageCircle = createIcon(MessageCircle);
+export const IconSend = createIcon(Send);
+export const IconMail = createIcon(Mail);
+export const IconPhone = createIcon(Phone);
+export const IconPhoneCall = createIcon(PhoneCall);
+export const IconVideo = createIcon(Video);
+export const IconPaperclip = createIcon(Paperclip);
+export const IconLink = createIcon(Link);
+export const IconGenderMale = createIcon(Mars);
+export const IconGenderFemale = createIcon(Venus);
+export const IconLoader2 = createIcon(Loader2);
+export const IconCamera = createIcon(Camera);
+export const IconInbox = createIcon(Inbox);
+export const IconBox = createIcon(Box);
+export const IconStar = createIcon(Star);
+export const IconClock = createIcon(Clock);
+export const IconHistory = createIcon(History);
+export const IconHourglass = createIcon(Hourglass);
+export const IconSun = createIcon(Sun);
+export const IconMoon = createIcon(Moon);
+export const IconMoonStars = createIcon(MoonStar);
+export const IconPalette = createIcon(Palette);
+export const IconWifi = createIcon(Wifi);
+export const IconWifiOff = createIcon(WifiOff);
+export const IconRadio = createIcon(Radio);
+export const IconBattery = createIcon(Battery);
+export const IconCpu = createIcon(Cpu);
+export const IconDeviceDesktop = createIcon(Monitor);
+export const IconDeviceMobile = createIcon(Smartphone);
+export const IconDatabase = createIcon(Database);
+export const IconBrain = createIcon(Activity);
+export const IconNetwork = createIcon(Network);
+export const IconRobot = createIcon(Cpu);
+export const IconNfc = createIcon(Radio);
+export const IconScan = createIcon(Search);
+export const IconQrcode = createIcon(QrCode);
+export const IconCloudUpload = createIcon(CloudUpload);
+export const IconCloudDownload = createIcon(CloudDownload);
+export const IconSparkles = createIcon(Star);
+export const IconBolt = createIcon(Bolt);
+export const IconFilter = createIcon(Filter);
+export const IconArrowsSort = createIcon(ArrowUpDown);
+export const IconSortAscending = createIcon(ArrowUpAZ);
+export const IconSortDescending = createIcon(ArrowDownZA);
+export const IconDeviceFloppy = createIcon(Save);
+export const IconCalendar = createIcon(Calendar);
+export const IconCalendarEvent = createIcon(CalendarDays);
+export const IconFileText = createIcon(FileText);
+export const IconFileSpreadsheet = createIcon(FileSpreadsheet);
+export const IconShieldCheck = createIcon(ShieldCheck);
+export const IconShield = createIcon(Shield);
+export const IconBook = createIcon(Book);
+export const IconNews = createIcon(Newspaper);
+export const IconNote = createIcon(StickyNote);
+export const IconTag = createIcon(Tag);
+export const IconAdjustments = createIcon(SlidersVertical);
+export const IconCirclePlus = createIcon(CirclePlus);
+export const IconClipboardCheck = createIcon(ClipboardCheck);
+export const IconListDetails = createIcon(ListTree);
+export const IconSquareCheck = createIcon(SquareCheck);
+export const IconSquare = createIcon(Square);
+export const IconCircle = createIcon(Circle);
+export const IconExternalLink = createIcon(ExternalLink);
+export const IconMaximize = createIcon(Maximize);
+export const IconMinimize = createIcon(Minimize);
+export const IconZoomIn = createIcon(ZoomIn);
+export const IconZoomOut = createIcon(ZoomOut);
+export const IconPhoto = createIcon(Image);
+export const IconPhotoOff = createIcon(ImageOff);
+export const IconGitBranch = createIcon(GitBranch);
+export const IconDotsVertical = createIcon(MoreVertical);
+export const IconDots = createIcon(MoreHorizontal);
+export const IconGripVertical = createIcon(GripVertical);
+export const IconFocusCentered = createIcon(Focus);
+export const IconCrosshair = createIcon(Crosshair);
+export const IconRuler = createIcon(Ruler);
+export const IconTemperature = createIcon(Thermometer);
+export const IconDroplet = createIcon(Droplet);
+export const IconWind = createIcon(Wind);
+export const IconCloud = createIcon(Cloud);
+export const IconSunrise = createIcon(Sunrise);
+export const IconSunset = createIcon(Sunset);
+export const IconFlame = createIcon(Flame);
+export const IconCandle = createIcon(Flame);
+export const IconBulb = createIcon(Lightbulb);
+export const IconWorld = createIcon(Globe);
+export const IconWaveSine = createIcon(Activity);
+export const IconCreditCard = createIcon(CreditCard);
+export const IconLayoutGrid = createIcon(LayoutGrid);
+export const IconTable = createIcon(Table);
+export const IconFlask = createIcon(FlaskConical);
+export const IconAward = createIcon(Award);
+export const IconFileCheck = createIcon(FileCheck);
+export const IconGraduationCap = createIcon(School);
+export const IconEyeOff = createIcon(EyeOff);
+export const IconMoodSmile = createIcon(Smile);
+export const IconSchool = createIcon(School);
+export const IconSkull = createIcon(Skull);
+export const IconShoppingCart = createIcon(ShoppingCart);
+export const IconShoppingBag = createIcon(ShoppingBag);
+export const IconListChecks = createIcon(CheckCheck);
+export const IconChecks = createIcon(CheckCheck);
+export const IconPlayerPlay = createIcon(Play);
+export const IconShare = createIcon(Share);
+export const IconHash = createIcon(Hash);
+export const IconList = createIcon(List);
+export const IconVirus = createIcon(Bug);
+export const IconFirstAidKit = createIcon(BriefcaseMedical);
+export const IconReportAnalytics = createIcon(FileBarChart);
+export const IconChartHistogram = createIcon(BarChart3);
+export const IconBuildingStore = createIcon(Store);
+export const IconLifebuoy = createIcon(LifeBuoy);
+export const IconShieldLock = createIcon(ShieldAlert);
+export const IconClipboardHeart = createIcon(ClipboardPlus);
+export const IconGrain = createIcon(Wheat);
+export const IconFence = createIcon(Fence);
+export const IconCertificate = createIcon(BadgeCheck);
+export const IconCloudRain = createIcon(CloudRain);

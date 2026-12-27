@@ -1,3 +1,4 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -7,7 +8,7 @@ import { AuthProvider, AuthContext } from '@/app/providers/AuthenticationContext
 import * as authServiceModule from '@/features/auth/api/auth.service'
 
 // Use spyOn to override only getUserProfile while keeping other exports (like normalizeRole)
-const getUserProfileSpy = jest.spyOn(authServiceModule, 'getUserProfile');
+const getUserProfileSpy = vi.spyOn(authServiceModule, 'getUserProfile');
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { retry: false } },
@@ -31,14 +32,14 @@ class MockBroadcastChannel {
 
 describe('AuthProvider (smoke)', () => {
   beforeEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
     // Simular sesión activa de navegador (requerida para permitir /auth/me en arranque)
     sessionStorage.setItem('auth:session_active', '1')
     getUserProfileSpy.mockResolvedValue({ user: { id: 1, role: 'Administrador', fullname: 'Test User' } } as any);
   });
 
   afterEach(() => {
-    jest.useRealTimers()
+    vi.useRealTimers()
   })
 
   it('renders children and sets role from /auth/me', async () => {
@@ -64,13 +65,13 @@ describe('AuthProvider (smoke)', () => {
 
 describe('AuthProvider', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
 
     // Simular sesión activa de navegador (requerida para permitir /auth/me en arranque)
     sessionStorage.setItem('auth:session_active', '1')
 
     // Spy on getUserProfile and provide role variants to validate normalizeRole
-    jest.spyOn(authServiceModule, 'getUserProfile').mockResolvedValue({
+    vi.spyOn(authServiceModule, 'getUserProfile').mockResolvedValue({
       status: 200,
       data: { user: { id: 42, role: 'administrador' } },
     } as any)

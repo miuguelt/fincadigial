@@ -3,7 +3,7 @@ import { Input } from "@/shared/ui/input";
 import { Label } from "@/shared/ui/label";
 import { useState } from "react";
 import { recoverAccount } from '@/features/auth/api/auth.service';
-import { FaUser, FaCheckCircle, FaArrowLeft } from "react-icons/fa";
+import { User, CircleCheck, ArrowLeft } from "lucide-react";
 import { Link } from "react-router-dom";
 import { ClimbingBoxLoader } from "react-spinners";
 import { Alert, AlertDescription, AlertTitle } from "@/shared/ui/alert";
@@ -65,7 +65,7 @@ const ForgotPassword = () => {
                 <div className="w-full max-w-md p-8 space-y-8 bg-card rounded-xl shadow-2xl">
                     <div className="flex items-center justify-between">
                         <Link to="/login" className="text-success hover:text-success flex items-center gap-2 text-sm font-medium">
-                            <FaArrowLeft /> Volver al inicio de sesión
+                            <ArrowLeft className="h-4 w-4" /> Volver al inicio de sesión
                         </Link>
                     </div>
 
@@ -75,7 +75,7 @@ const ForgotPassword = () => {
 
                     {successMessage ? (
                         <Alert className="bg-success/5 border-success/30">
-                            <FaCheckCircle className="h-5 w-5 text-success" />
+                            <CircleCheck className="h-5 w-5 text-success" />
                             <AlertTitle className="text-success font-medium">¡Solicitud enviada!</AlertTitle>
                             <AlertDescription className="text-success">
                                 {successMessage}
@@ -100,7 +100,7 @@ const ForgotPassword = () => {
                                 </Label>
                                 <div className="relative">
                                     <span className="absolute text-muted-foreground inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                                        <FaUser />
+                                        <User className="h-4 w-4" />
                                     </span>
                                     <Input
                                         id="identifier"

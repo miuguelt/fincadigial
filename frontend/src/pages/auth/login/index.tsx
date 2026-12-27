@@ -5,8 +5,7 @@ import { useAuth } from "@/features/auth/model/useAuth";
 import { useState, useEffect, useRef } from "react";
 import { loginUser, normalizeRole } from '@/features/auth/api/auth.service';
 import { formatMessageFromCode } from "@/shared/api/error-parser";
-import { FaUser, FaLock, FaCheckCircle, FaHourglassHalf } from "react-icons/fa";
-import { LogIn, Eye, EyeOff, Loader2 } from 'lucide-react';
+import { LogIn, Eye, EyeOff, Loader2, User, Lock, CircleCheck, Hourglass } from 'lucide-react';
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { useToast } from "@/shared/hooks/use-toast";
 import { Alert, AlertDescription, AlertTitle } from "@/shared/ui/alert";
@@ -312,7 +311,7 @@ const LoginForm = () => {
       {successMessage && (
         <div className="fixed top-4 right-4 max-w-md z-50 animate-fade-in">
           <Alert className="bg-success/5 border-success/30">
-            <FaCheckCircle className="h-5 w-5 text-success" />
+            <CircleCheck className="h-5 w-5 text-success" />
             <AlertTitle className="text-success font-medium">¡Éxito!</AlertTitle>
             <AlertDescription className="text-success">
               {successMessage}
@@ -335,7 +334,7 @@ const LoginForm = () => {
         {isPendingApproval ? (
           <div className="space-y-6 animate-fade-in">
             <Alert className="bg-warning/5 border-amber-200">
-              <FaHourglassHalf className="h-5 w-5 text-warning" />
+              <Hourglass className="h-5 w-5 text-warning" />
               <AlertTitle className="text-warning font-bold">Registro en Revisión</AlertTitle>
               <AlertDescription className="text-warning mt-2">
                 Tu cuenta ha sido creada exitosamente, pero un administrador debe aprobar tu acceso antes de que puedas entrar al sistema.
@@ -359,7 +358,7 @@ const LoginForm = () => {
               </Label>
               <div className="relative">
                 <span className="absolute text-muted-foreground inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                  <FaUser />
+                  <User className="h-4 w-4" />
                 </span>
                 <Input
                   id="documento"
@@ -391,7 +390,7 @@ const LoginForm = () => {
               </Label>
               <div className="relative">
                 <span className="absolute text-muted-foreground inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                  <FaLock />
+                  <Lock className="h-4 w-4" />
                 </span>
                 <Input
                   id="password"

@@ -7,7 +7,7 @@ import { JoinFincaForm } from '@/features/membership';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/shared/ui/tabs';
 import { Button } from '@/shared/ui/button';
 import { GenericModal } from '@/shared/ui/common/GenericModal';
-import { FaUserPlus, FaInbox, FaSignInAlt } from 'react-icons/fa';
+import { UserPlus, Inbox, LogIn } from 'lucide-react';
 
 export const MembershipManagementPage = () => {
   const auth = useContext(AuthContext);
@@ -27,13 +27,13 @@ export const MembershipManagementPage = () => {
       <Tabs defaultValue="invite" className="w-full">
         <TabsList className="grid w-full grid-cols-3">
           <TabsTrigger value="invite" className="flex items-center gap-2">
-            <FaUserPlus className="h-4 w-4" /> Invitar
+            <UserPlus className="h-4 w-4" /> Invitar
           </TabsTrigger>
           <TabsTrigger value="pending" className="flex items-center gap-2">
-            <FaInbox className="h-4 w-4" /> Pendientes
+            <Inbox className="h-4 w-4" /> Pendientes
           </TabsTrigger>
           <TabsTrigger value="join" className="flex items-center gap-2">
-            <FaSignInAlt className="h-4 w-4" /> Unirse
+            <LogIn className="h-4 w-4" /> Unirse
           </TabsTrigger>
         </TabsList>
 

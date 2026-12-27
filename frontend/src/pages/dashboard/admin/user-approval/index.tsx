@@ -8,7 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/sha
 import { Badge } from '@/shared/ui/badge';
 import { Switch } from '@/shared/ui/switch';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/shared/ui/table';
-import { FaCheck, FaTimes, FaUserCheck, FaCalendarAlt, FaEnvelope, FaIdCard } from 'react-icons/fa';
+import { Check, X, UserCheck, Calendar, Mail, IdCard } from 'lucide-react';
 import { ClimbingBoxLoader } from 'react-spinners';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
@@ -138,7 +138,7 @@ const UserApprovalPage = () => {
   return (
     <div className="min-h-full space-y-6 overflow-x-hidden p-4 sm:p-6 lg:p-8 animate-fade-in">
       <DataScreenHeader
-        icon={<FaUserCheck className="h-5 w-5 text-white" />}
+        icon={<UserCheck className="h-5 w-5 text-white" />}
         title="Aprobaciones Pendientes"
         description="Revisa y aprueba los nuevos usuarios registrados en el sistema."
         actions={
@@ -206,11 +206,11 @@ const UserApprovalPage = () => {
                         <h4 className="font-bold text-foreground text-base">{user.fullname}</h4>
                         <div className="mt-1 space-y-1">
                           <p className="text-xs text-muted-foreground flex items-center gap-1.5">
-                            <FaIdCard className="text-muted-foreground/70 shrink-0" />
+                            <IdCard className="text-muted-foreground/70 h-3.5 w-3.5 shrink-0" />
                             <span>{user.identification || 'Sin documento'}</span>
                           </p>
                           <p className="text-xs text-muted-foreground flex items-center gap-1.5 break-anywhere">
-                            <FaEnvelope className="text-muted-foreground/70 shrink-0" />
+                            <Mail className="text-muted-foreground/70 h-3.5 w-3.5 shrink-0" />
                             <span>{user.email || 'Sin correo'}</span>
                           </p>
                         </div>
@@ -221,7 +221,7 @@ const UserApprovalPage = () => {
                     </div>
 
                     <div className="flex items-center gap-2 text-xs text-muted-foreground pt-1 border-t border-border/40">
-                      <FaCalendarAlt className="text-muted-foreground/70" />
+                      <Calendar className="text-muted-foreground/70 h-3.5 w-3.5" />
                       <span>
                         {user.created_at
                           ? format(new Date(user.created_at), "d 'de' MMMM, yyyy", { locale: es })
@@ -236,7 +236,7 @@ const UserApprovalPage = () => {
                         disabled={actionLoading === user.id}
                         className="flex-1 min-h-[44px] bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-xl shadow-sm gap-2"
                       >
-                        <FaCheck className="h-3.5 w-3.5" />
+                        <Check className="h-3.5 w-3.5" />
                         <span>Aprobar</span>
                       </Button>
                       <Button
@@ -246,7 +246,7 @@ const UserApprovalPage = () => {
                         disabled={actionLoading === user.id}
                         className="flex-1 min-h-[44px] border-destructive/30 text-destructive hover:bg-destructive/10 font-semibold rounded-xl gap-2"
                       >
-                        <FaTimes className="h-3.5 w-3.5" />
+                        <X className="h-3.5 w-3.5" />
                         <span>Rechazar</span>
                       </Button>
                     </div>
@@ -273,10 +273,10 @@ const UserApprovalPage = () => {
                             <span className="font-bold text-foreground">{user.fullname}</span>
                             <div className="flex items-center gap-3 mt-1">
                               <span className="text-xs text-muted-foreground flex items-center gap-1">
-                                <FaIdCard className="text-[11px]" /> {user.identification}
+                                <IdCard className="h-3 w-3" /> {user.identification}
                               </span>
                               <span className="text-xs text-muted-foreground flex items-center gap-1">
-                                <FaEnvelope className="text-[11px]" /> {user.email}
+                                <Mail className="h-3 w-3" /> {user.email}
                               </span>
                             </div>
                           </div>
@@ -288,7 +288,7 @@ const UserApprovalPage = () => {
                         </TableCell>
                         <TableCell className="py-4">
                           <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                            <FaCalendarAlt className="text-muted-foreground" />
+                            <Calendar className="text-muted-foreground h-3.5 w-3.5" />
                             {user.created_at
                               ? format(new Date(user.created_at), "d 'de' MMMM, yyyy", { locale: es })
                               : '—'}
@@ -303,7 +303,7 @@ const UserApprovalPage = () => {
                               className="bg-emerald-600 hover:bg-emerald-700 text-white h-9 px-3.5 rounded-xl shadow-sm gap-1.5 disabled:opacity-50"
                               title="Aprobar"
                             >
-                              <FaCheck className="h-3 w-3" />
+                              <Check className="h-3 w-3" />
                               <span className="text-xs font-semibold">Aprobar</span>
                             </Button>
                             <Button
@@ -314,7 +314,7 @@ const UserApprovalPage = () => {
                               className="text-destructive hover:text-destructive hover:bg-destructive/10 h-9 px-3 rounded-xl disabled:opacity-50 gap-1.5"
                               title="Rechazar"
                             >
-                              <FaTimes className="h-3 w-3" />
+                              <X className="h-3 w-3" />
                               <span className="text-xs font-semibold">Rechazar</span>
                             </Button>
                           </div>

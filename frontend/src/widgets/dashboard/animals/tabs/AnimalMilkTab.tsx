@@ -5,31 +5,19 @@ import {
   Droplets,
   Award,
 } from 'lucide-react';
-import { Line } from 'react-chartjs-2';
 import {
-  Chart as ChartJS,
-  CategoryScale,
-  LinearScale,
-  PointElement,
-  LineElement,
-  Title,
+  ComposedChart,
+  Area,
+  Line,
+  XAxis,
+  YAxis,
+  CartesianGrid,
   Tooltip,
   Legend,
-  Filler,
-} from 'chart.js';
+  ResponsiveContainer,
+} from 'recharts';
 import { Badge } from '@/shared/ui/badge';
 import { CollapsibleCard } from '@/shared/ui/common/CollapsibleCard';
-
-ChartJS.register(
-  CategoryScale,
-  LinearScale,
-  PointElement,
-  LineElement,
-  Title,
-  Tooltip,
-  Legend,
-  Filler
-);
 
 interface MilkRecord {
   id?: number;
@@ -144,75 +132,16 @@ export const AnimalMilkTab: React.FC<AnimalMilkTabProps> = ({
       dailyMap.set(dStr, current);
     });
 
-    const labels = Array.from(dailyMap.keys()).map((dStr) => {
+    return Array.from(dailyMap.entries()).map(([dStr, v]) => {
       const d = new Date(dStr);
-      return d.toLocaleDateString('es-CO', { day: '2-digit', month: 'short' });
+      return {
+        label: d.toLocaleDateString('es-CO', { day: '2-digit', month: 'short' }),
+        total: v.total,
+        am: v.am > 0 ? v.am : null,
+        pm: v.pm > 0 ? v.pm : null,
+      };
     });
-
-    const totals = Array.from(dailyMap.values()).map((v) => v.total);
-    const ams = Array.from(dailyMap.values()).map((v) => (v.am > 0 ? v.am : null));
-    const pms = Array.from(dailyMap.values()).map((v) => (v.pm > 0 ? v.pm : null));
-
-    return {
-      labels,
-      datasets: [
-        {
-          label: 'Total Diario (L)',
-          data: totals,
-          borderColor: '#2563eb',
-          backgroundColor: 'rgba(37, 99, 235, 0.15)',
-          fill: true,
-          tension: 0.35,
-          borderWidth: 2.5,
-        },
-        {
-          label: 'Ordeño AM (L)',
-          data: ams,
-          borderColor: '#0284c7',
-          backgroundColor: 'transparent',
-          borderDash: [4, 4],
-          tension: 0.35,
-        },
-        {
-          label: 'Ordeño PM (L)',
-          data: pms,
-          borderColor: '#7c3aed',
-          backgroundColor: 'transparent',
-          borderDash: [4, 4],
-          tension: 0.35,
-        },
-      ],
-    };
   }, [sortedRecords]);
-
-  const chartOptions = {
-    responsive: true,
-    maintainAspectRatio: false,
-    plugins: {
-      legend: {
-        position: 'top' as const,
-        labels: {
-          boxWidth: 10,
-          usePointStyle: true,
-          font: { size: 11, weight: 'bold' as const },
-        },
-      },
-      tooltip: {
-        mode: 'index' as const,
-        intersect: false,
-      },
-    },
-    scales: {
-      y: {
-        beginAtZero: true,
-        grid: { color: 'rgba(0,0,0,0.05)' },
-        title: { display: true, text: 'Litros (L)', font: { size: 10 } },
-      },
-      x: {
-        grid: { display: false },
-      },
-    },
-  };
 
   if (!isFemale && sortedRecords.length === 0) {
     return (
@@ -329,8 +258,62 @@ export const AnimalMilkTab: React.FC<AnimalMilkTabProps> = ({
       >
         <div className="p-2">
           {chartData ? (
-            <div className="h-56">
-              <Line data={chartData} options={chartOptions} />
+            <div className="h-56" role="img" aria-label="Curva de Lactancia y Evolución de Ordeños">
+              <ResponsiveContainer width="100%" height="100%">
+                <ComposedChart data={chartData} margin={{ top: 8, right: 12, left: 4, bottom: 0 }}>
+                  <CartesianGrid stroke="rgba(0,0,0,0.05)" vertical={false} />
+                  <XAxis
+                    dataKey="label"
+                    tick={{ fontSize: 11 }}
+                    axisLine={false}
+                    tickLine={false}
+                  />
+                  <YAxis
+                    tick={{ fontSize: 11 }}
+                    axisLine={false}
+                    tickLine={false}
+                    allowDecimals
+                    domain={[0, 'auto']}
+                    label={{ value: 'Litros (L)', angle: -90, position: 'insideLeft', fontSize: 10 }}
+                  />
+                  <Tooltip />
+                  <Legend
+                    verticalAlign="top"
+                    iconType="circle"
+                    iconSize={10}
+                    wrapperStyle={{ fontSize: 11, fontWeight: 700, paddingBottom: 6 }}
+                  />
+                  <Area
+                    type="monotone"
+                    dataKey="total"
+                    name="Total Diario (L)"
+                    stroke="#2563eb"
+                    fill="rgba(37, 99, 235, 0.15)"
+                    strokeWidth={2.5}
+                    connectNulls
+                  />
+                  <Line
+                    type="monotone"
+                    dataKey="am"
+                    name="Ordeño AM (L)"
+                    stroke="#0284c7"
+                    strokeDasharray="4 4"
+                    strokeWidth={1.75}
+                    dot={{ r: 2.5 }}
+                    connectNulls
+                  />
+                  <Line
+                    type="monotone"
+                    dataKey="pm"
+                    name="Ordeño PM (L)"
+                    stroke="#7c3aed"
+                    strokeDasharray="4 4"
+                    strokeWidth={1.75}
+                    dot={{ r: 2.5 }}
+                    connectNulls
+                  />
+                </ComposedChart>
+              </ResponsiveContainer>
             </div>
           ) : (
             <div className="text-center py-8 text-muted-foreground text-xs italic">

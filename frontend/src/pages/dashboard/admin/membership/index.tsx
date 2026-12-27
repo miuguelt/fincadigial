@@ -6,7 +6,7 @@ import { Button } from '@/shared/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/shared/ui/card';
 import { Badge } from '@/shared/ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/shared/ui/table';
-import { FaCheck, FaTimes, FaUserPlus, FaCalendarAlt, FaEnvelope, FaIdCard } from 'react-icons/fa';
+import { Check, X, UserPlus, Calendar, Mail, IdCard } from 'lucide-react';
 import { ClimbingBoxLoader } from 'react-spinners';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
@@ -97,7 +97,7 @@ const MembershipRequestsPage = () => {
   return (
     <div className="min-h-full space-y-6 overflow-x-hidden p-4 sm:p-6 lg:p-8 animate-fade-in">
       <DataScreenHeader
-        icon={<FaUserPlus className="h-5 w-5 text-white" />}
+        icon={<UserPlus className="h-5 w-5 text-white" />}
         iconClassName="from-emerald-600 to-teal-700 shadow-emerald-600/20"
         title={<>Solicitudes de <span className="text-primary">Acceso</span></>}
         description="Gestiona y valida los nuevos trabajadores o miembros que desean unirse a tu finca"
@@ -117,7 +117,7 @@ const MembershipRequestsPage = () => {
           {requests.length === 0 ? (
             <div className="p-12 text-center">
               <div className="bg-muted/50 w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4">
-                <FaUserPlus className="text-muted-foreground/60 text-2xl" />
+                <UserPlus className="text-muted-foreground/60 h-6 w-6" />
               </div>
               <h3 className="text-lg font-medium text-foreground">No hay solicitudes pendientes</h3>
               <p className="text-muted-foreground mt-1">Cuando alguien solicite unirse, aparecerá aquí.</p>
@@ -145,11 +145,11 @@ const MembershipRequestsPage = () => {
                         </h4>
                         <div className="mt-1 space-y-1">
                           <p className="text-xs text-muted-foreground flex items-center gap-1.5">
-                            <FaIdCard className="text-muted-foreground/70 shrink-0" />
+                            <IdCard className="text-muted-foreground/70 h-3.5 w-3.5 shrink-0" />
                             <span>{request.user?.identification || 'Sin documento'}</span>
                           </p>
                           <p className="text-xs text-muted-foreground flex items-center gap-1.5 break-anywhere">
-                            <FaEnvelope className="text-muted-foreground/70 shrink-0" />
+                            <Mail className="text-muted-foreground/70 h-3.5 w-3.5 shrink-0" />
                             <span>{request.user?.email || 'Sin correo'}</span>
                           </p>
                         </div>
@@ -160,7 +160,7 @@ const MembershipRequestsPage = () => {
                     </div>
 
                     <div className="flex items-center gap-2 text-xs text-muted-foreground pt-1 border-t border-border/40">
-                      <FaCalendarAlt className="text-muted-foreground/70" />
+                      <Calendar className="text-muted-foreground/70 h-3.5 w-3.5" />
                       <span>{format(new Date(request.created_at), "d 'de' MMMM, yyyy", { locale: es })}</span>
                     </div>
 
@@ -177,7 +177,7 @@ const MembershipRequestsPage = () => {
                         disabled={actionLoading === request.id}
                         className="flex-1 min-h-[44px] bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-xl shadow-sm gap-2"
                       >
-                        <FaCheck className="h-3.5 w-3.5" />
+                        <Check className="h-3.5 w-3.5" />
                         <span>Aprobar</span>
                       </Button>
                       <Button
@@ -187,7 +187,7 @@ const MembershipRequestsPage = () => {
                         disabled={actionLoading === request.id}
                         className="flex-1 min-h-[44px] border-destructive/30 text-destructive hover:bg-destructive/10 font-semibold rounded-xl gap-2"
                       >
-                        <FaTimes className="h-3.5 w-3.5" />
+                        <X className="h-3.5 w-3.5" />
                         <span>Rechazar</span>
                       </Button>
                     </div>
@@ -215,10 +215,10 @@ const MembershipRequestsPage = () => {
                             <span className="font-bold text-foreground">{request.user?.fullname || 'Usuario'}</span>
                             <div className="flex items-center gap-3 mt-1">
                               <span className="text-xs text-muted-foreground flex items-center gap-1">
-                                <FaIdCard className="text-[11px]" /> {request.user?.identification}
+                                <IdCard className="h-3 w-3" /> {request.user?.identification}
                               </span>
                               <span className="text-xs text-muted-foreground flex items-center gap-1">
-                                <FaEnvelope className="text-[11px]" /> {request.user?.email}
+                                <Mail className="h-3 w-3" /> {request.user?.email}
                               </span>
                             </div>
                           </div>
@@ -230,7 +230,7 @@ const MembershipRequestsPage = () => {
                         </TableCell>
                         <TableCell className="py-4">
                           <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                            <FaCalendarAlt className="text-muted-foreground" />
+                            <Calendar className="text-muted-foreground h-3.5 w-3.5" />
                             {format(new Date(request.created_at), "d 'de' MMMM, yyyy", { locale: es })}
                           </div>
                         </TableCell>
@@ -248,7 +248,7 @@ const MembershipRequestsPage = () => {
                               className="bg-emerald-600 hover:bg-emerald-700 text-white h-9 px-3.5 rounded-xl shadow-sm gap-1.5 disabled:opacity-50"
                               title="Aprobar"
                             >
-                              <FaCheck className="h-3 w-3" />
+                              <Check className="h-3 w-3" />
                               <span className="text-xs font-semibold">Aprobar</span>
                             </Button>
                             <Button
@@ -259,7 +259,7 @@ const MembershipRequestsPage = () => {
                               className="text-destructive hover:text-destructive hover:bg-destructive/10 h-9 px-3 rounded-xl disabled:opacity-50 gap-1.5"
                               title="Rechazar"
                             >
-                              <FaTimes className="h-3 w-3" />
+                              <X className="h-3 w-3" />
                               <span className="text-xs font-semibold">Rechazar</span>
                             </Button>
                           </div>

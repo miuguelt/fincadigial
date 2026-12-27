@@ -1,5 +1,4 @@
-import { Building2, ExternalLink, IdCard, Mail, Phone, ShieldCheck, User as UserIcon, Users } from 'lucide-react';
-import { FaWhatsapp } from 'react-icons/fa';
+import { Building2, ExternalLink, IdCard, Mail, MessageCircle, Phone, ShieldCheck, User as UserIcon, Users } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/shared/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/shared/ui/table';
 import { Badge } from '@/shared/ui/badge';
@@ -51,7 +50,7 @@ const UserIdentityCell = ({ user }: { user: UserWithProfile }) => {
                 title="Enviar WhatsApp"
                 className="text-[#128C7E] dark:text-[#25D366] hover:scale-110 transition-transform"
               >
-                <FaWhatsapp className="h-3.5 w-3.5" />
+                <MessageCircle className="h-3.5 w-3.5" />
               </a>
             )}
           </div>
