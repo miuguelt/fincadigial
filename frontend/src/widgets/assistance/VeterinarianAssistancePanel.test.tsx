@@ -87,21 +87,27 @@ describe('VeterinarianAssistancePanel', () => {
   });
 
   it('agrupa avisos en tiempo real y evita recargar por cada evento', async () => {
-    vi.useFakeTimers();
     render(<VeterinarianAssistancePanel />);
     expect(await screen.findByText('Ternera con poco apetito')).toBeInTheDocument();
     mocks.getInbox.mockClear();
 
-    act(() => {
-      mocks.sseListeners[0]?.({ data: { type: 'technical_assistance_request', request_id: 92 } });
-      mocks.sseListeners[0]?.({ data: { type: 'technical_assistance_request', request_id: 92 } });
-      mocks.sseListeners[0]?.({ data: { type: 'technical_assistance_request', request_id: 93 } });
-      vi.advanceTimersByTime(650);
-    });
-    await waitFor(() => expect(mocks.getInbox).toHaveBeenCalledTimes(1));
+    vi.useFakeTimers();
+    try {
+      await act(async () => {
+        mocks.sseListeners[0]?.({ data: { type: 'technical_assistance_request', request_id: 92 } });
+        mocks.sseListeners[0]?.({ data: { type: 'technical_assistance_request', request_id: 92 } });
+        mocks.sseListeners[0]?.({ data: { type: 'technical_assistance_request', request_id: 93 } });
+        await vi.advanceTimersByTimeAsync(650);
+      });
+      expect(mocks.getInbox).toHaveBeenCalledTimes(1);
 
-    act(() => { vi.advanceTimersByTime(550); });
-    expect(mocks.showToast).toHaveBeenCalledWith('Hay 2 nuevas solicitudes en la bandeja.', 'info', 5000);
-    expect(screen.getByRole('status')).toHaveTextContent('Hay 2 solicitudes nuevas.');
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(550);
+      });
+      expect(mocks.showToast).toHaveBeenCalledWith('Hay 2 nuevas solicitudes en la bandeja.', 'info', 5000);
+      expect(screen.getByRole('status')).toHaveTextContent('Hay 2 solicitudes nuevas.');
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
