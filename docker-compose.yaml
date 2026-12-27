@@ -2,13 +2,28 @@
 # FINCA VILLA LUZ — Docker Compose Oficial (Producción Coolify v4)
 # ════════════════════════════════════════════════════════════════════════
 #
-# Arquitectura de 2 Contenedores:
-#   1. villaluz-frontend  → Nginx 1.27 Alpine (React SPA + Reverse Proxy en puerto 80)
-#   2. villaluz-backend   → Flask + Gunicorn / Gevent (puerto interno 8081)
-#                           * Incluye entrypoint automático: espera a PostgreSQL,
-#                             verifica el árbol de migraciones, aplica solo las
-#                             pendientes e inicializa
-#                             catálogos base colombianos y el admin único.
+# Arquitectura de 2 Contenedores base (+ perfil opcional 'async'):
+#   1. villaluz-frontend      → Nginx 1.27 Alpine (React SPA + Reverse Proxy en puerto 80)
+#   2. villaluz-backend       → Flask + Gunicorn / Gevent (puerto interno 8081)
+#                               * Incluye entrypoint automático: espera a PostgreSQL,
+#                                 verifica el árbol de migraciones, aplica solo las
+#                                 pendientes e inicializa catálogos base colombianos
+#                                 y el admin único.
+#   3. villaluz-celery-worker → (Opcional, profile: async) Worker de tareas en segundo plano
+#   4. villaluz-celery-beat   → (Opcional, profile: async) Planificador periódico Celery Beat
+#
+# Para activar tareas asíncronas en Coolify/Compose use: --profile async
+#
+# Almacenamiento de archivos (opcional, passthrough sin secretos por defecto):
+#   * STORAGE_BACKEND    → "local" (default) o "s3" (AWS S3 / Cloudflare R2 / MinIO)
+#   * LOCAL_STORAGE_DIR  → Ruta local opcional cuando STORAGE_BACKEND=local
+#   * S3_BUCKET          → Nombre del bucket (obligatorio si STORAGE_BACKEND=s3)
+#   * S3_ENDPOINT_URL    → Endpoint personalizado para R2/MinIO (opcional en AWS S3)
+#   * S3_REGION          → Región del bucket (opcional)
+#   * S3_ACCESS_KEY_ID   → Clave de acceso (inyectar desde Coolify, nunca en el repo)
+#   * S3_SECRET_ACCESS_KEY → Secreto de acceso (inyectar desde Coolify, nunca en el repo)
+#   * S3_PREFIX          → Prefijo opcional dentro del bucket
+#   * S3_PUBLIC_BASE_URL → Base pública opcional (CDN / dominio propio)
 #
 # Red de Infraestructura Oficial (coolify):
 #   * coolify: Red bridge oficial de Coolify para enrutamiento Traefik,
@@ -125,6 +140,16 @@ services:
       COOLIFY_URL:
       COOLIFY_FQDN:
       REDIS_URL:
+      # ── Almacenamiento de objetos opcional (local | s3 para AWS S3 / R2 / MinIO) ──
+      STORAGE_BACKEND:
+      LOCAL_STORAGE_DIR:
+      S3_BUCKET:
+      S3_ENDPOINT_URL:
+      S3_REGION:
+      S3_ACCESS_KEY_ID:
+      S3_SECRET_ACCESS_KEY:
+      S3_PREFIX:
+      S3_PUBLIC_BASE_URL:
     volumes:
       - uploads_data:/app/static/uploads
       - maintenance_logs:/app/maintenance
@@ -137,6 +162,102 @@ services:
       timeout: 15s
       retries: 3
       start_period: 120s
+    networks:
+      - coolify
+
+  # ── 3. CELERY WORKER (Opcional — activar con --profile async) ──────────
+  villaluz-celery-worker:
+    image: villaluz-backend:latest
+    profiles: ["async"]
+    restart: unless-stopped
+    # Omite entrypoint.sh para no competir con las migraciones de villaluz-backend
+    entrypoint: []
+    command: >
+      celery -A celery_worker.celery worker
+      --loglevel=info
+      --concurrency=2
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: '3'
+    labels:
+      coolify.managed: "true"
+      traefik.enable: "false"
+    depends_on:
+      villaluz-backend:
+        condition: service_healthy
+    environment:
+      DOMAIN: ${DOMAIN}
+      TZ: America/Bogota
+      DATABASE_URL: ${DATABASE_URL}
+      FLASK_SECRET_KEY: ${FLASK_SECRET_KEY}
+      JWT_SECRET_KEY: ${FLASK_SECRET_KEY}
+      JWT_COOKIE_DOMAIN: ${DOMAIN}
+      VILLALUZ_ADMIN_EMAIL: ${VILLALUZ_ADMIN_EMAIL}
+      VILLALUZ_ADMIN_PASSWORD: ${VILLALUZ_ADMIN_PASSWORD}
+      FLASK_ENV: "production"
+      FLASK_APP: "wsgi.py"
+      VILLALUZ_SEED_DEMO_DATA: "false"
+      REDIS_URL:
+      CELERY_BROKER_URL:
+      CELERY_RESULT_BACKEND:
+      STORAGE_BACKEND:
+      LOCAL_STORAGE_DIR:
+      S3_BUCKET:
+      S3_ENDPOINT_URL:
+      S3_REGION:
+      S3_ACCESS_KEY_ID:
+      S3_SECRET_ACCESS_KEY:
+      S3_PREFIX:
+      S3_PUBLIC_BASE_URL:
+    volumes:
+      - uploads_data:/app/static/uploads
+      - maintenance_logs:/app/maintenance
+      - app_logs:/app/logs
+      - backups_data:/app/backups
+    networks:
+      - coolify
+
+  # ── 4. CELERY BEAT (Opcional — activar con --profile async) ────────────
+  villaluz-celery-beat:
+    image: villaluz-backend:latest
+    profiles: ["async"]
+    restart: unless-stopped
+    # Omite entrypoint.sh para no competir con las migraciones de villaluz-backend
+    entrypoint: []
+    command: >
+      celery -A celery_worker.celery beat
+      --loglevel=info
+      --schedule=/tmp/celerybeat-schedule
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: '3'
+    labels:
+      coolify.managed: "true"
+      traefik.enable: "false"
+    depends_on:
+      villaluz-backend:
+        condition: service_healthy
+    environment:
+      DOMAIN: ${DOMAIN}
+      TZ: America/Bogota
+      DATABASE_URL: ${DATABASE_URL}
+      FLASK_SECRET_KEY: ${FLASK_SECRET_KEY}
+      JWT_SECRET_KEY: ${FLASK_SECRET_KEY}
+      JWT_COOKIE_DOMAIN: ${DOMAIN}
+      VILLALUZ_ADMIN_EMAIL: ${VILLALUZ_ADMIN_EMAIL}
+      VILLALUZ_ADMIN_PASSWORD: ${VILLALUZ_ADMIN_PASSWORD}
+      FLASK_ENV: "production"
+      FLASK_APP: "wsgi.py"
+      VILLALUZ_SEED_DEMO_DATA: "false"
+      REDIS_URL:
+      CELERY_BROKER_URL:
+      CELERY_RESULT_BACKEND:
+    volumes:
+      - app_logs:/app/logs
     networks:
       - coolify
 

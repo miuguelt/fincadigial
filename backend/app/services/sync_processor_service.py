@@ -1,21 +1,88 @@
+"""Procesador de operaciones offline-first con bloqueo optimista por ``version_id``."""
+
+from datetime import UTC, datetime
 import logging
-from datetime import datetime, UTC
+
+from sqlalchemy.orm.exc import StaleDataError
+
 from app import db
-from app.models.sync import SyncOperation, SyncOperationStatus, SyncConflict
 from app.models.animals import Animals
 from app.models.control import Control
+from app.models.milk_production import MilkProduction
+from app.models.sync import SyncConflict, SyncOperation, SyncOperationStatus
+from app.models.treatments import Treatments
+from app.models.vaccinations import Vaccinations
 
 logger = logging.getLogger(__name__)
 
+ENTITY_MODEL_MAP: dict[str, type] = {
+    "animal": Animals,
+    "animals": Animals,
+    "control": Control,
+    "controls": Control,
+    "treatment": Treatments,
+    "treatments": Treatments,
+    "milk_production": MilkProduction,
+    "milk_productions": MilkProduction,
+    "milkproduction": MilkProduction,
+    "vaccination": Vaccinations,
+    "vaccinations": Vaccinations,
+}
+
+ANIMAL_OWNED_MODELS = (Control, Treatments, MilkProduction, Vaccinations)
+
+PROTECTED_META_FIELDS = frozenset(
+    {
+        "finca_id",
+        "version_id",
+        "base_version",
+        "created_at",
+        "updated_at",
+        "is_deleted",
+        "deleted_at",
+    }
+)
+
+
+def _normalize_utc(value: datetime) -> datetime:
+    """Normaliza un datetime a UTC aware para evitar TypeError con SQLite."""
+    if value.tzinfo is None:
+        return value.replace(tzinfo=UTC)
+    return value.astimezone(UTC)
+
+
+def _parse_version(raw_value) -> int:
+    """Convierte un valor de versión a entero estricto, rechazando booleanos."""
+    if isinstance(raw_value, bool):
+        raise ValueError(f"Versión inválida (booleano): {raw_value!r}")
+    if isinstance(raw_value, int):
+        return raw_value
+    if isinstance(raw_value, str):
+        stripped = raw_value.strip()
+        if stripped.lstrip("-").isdigit() and stripped not in {"", "-"}:
+            return int(stripped)
+    raise ValueError(f"Versión inválida: {raw_value!r}")
+
+
+def _parse_positive_int(raw_value) -> int | None:
+    """Convierte un identificador a entero positivo o retorna None."""
+    if raw_value is None or isinstance(raw_value, bool):
+        return None
+    text = str(raw_value).strip()
+    if text.lstrip("-").isdigit() and text not in {"", "-"}:
+        parsed = int(text)
+        return parsed if parsed > 0 else None
+    return None
+
 
 class SyncProcessorService:
+    """Aplica operaciones ``PENDING`` de sincronización respetando ``version_id`` y tenant."""
+
     @classmethod
     def process_pending_operations(cls, finca_id=None):
-        """
-        Procesa las operaciones en estado PENDING y las aplica a la BD real.
-        """
+        """Procesa las operaciones en estado PENDING y las aplica a la BD real."""
         query = SyncOperation.query.filter_by(status=SyncOperationStatus.PENDING)
-        if finca_id:
+        if finca_id is not None:
             query = query.filter_by(finca_id=finca_id)
 
         # Ordenamos por logical_clock y fallback a created_at
@@ -27,6 +94,8 @@ class SyncProcessorService:
         conflicts_count = 0
 
         for op in operations:
+            op_id = op.operation_id
+            op_finca_id = op.finca_id
             try:
                 result = cls._process_single_operation(op)
                 if result == "conflict":
@@ -34,114 +103,225 @@ class SyncProcessorService:
                 elif result == "applied":
                     processed_count += 1
                 db.session.commit()
-            except Exception as e:
+            except StaleDataError:
                 db.session.rollback()
-                logger.error(f"Error procesando SyncOperation {op.operation_id}: {e}")
+                logger.warning(
+                    "Conflicto de concurrencia (StaleDataError) en SyncOperation %s",
+                    op_id,
+                )
+                cls._record_stale_conflict(op_id, op_finca_id)
+                conflicts_count += 1
+            except Exception as exc:
+                db.session.rollback()
+                logger.error("Error procesando SyncOperation %s: %s", op_id, exc)
 
         return {"processed": processed_count, "conflicts": conflicts_count}
 
     @classmethod
-    def _process_single_operation(cls, op: SyncOperation):
-        entity_type = op.entity_type.lower()
+    def _resolve_model(cls, entity_type: str):
+        return ENTITY_MODEL_MAP.get((entity_type or "").strip().lower())
 
-        # Mapear a modelos
-        Model = None
-        if entity_type == "animals" or entity_type == "animal":
-            Model = Animals
-        elif entity_type == "control":
-            Model = Control
-        else:
-            logger.warning(f"Entidad no soportada por el SyncProcessor: {entity_type}")
-            # Lo marcamos rechazado porque no sabemos procesarlo
-            op.status = SyncOperationStatus.REJECTED
-            op.applied_at = datetime.now(UTC)
-            return "rejected"
+    @classmethod
+    def _resolve_local_entity(cls, model_cls, op: SyncOperation, payload: dict):
+        """Busca la entidad local estrictamente acotada por ``op.finca_id``."""
+        if not op.entity_id:
+            return None
 
-        payload = op.payload or {}
-
-        # Buscar la entidad local si no es un CREATE puro sin ID previo
         local_entity = None
-        if op.entity_id:
-            # En Villaluz los offline IDs pueden ser negativos (ej: -15234), pero la BD usa int autoincrement.
-            # Intentaremos buscar por ID si es numérico.
-            # También para Animal, buscaremos por 'record' (número de chapa) si está disponible en payload.
-            if str(op.entity_id).lstrip("-").isdigit() and int(op.entity_id) > 0:
-                local_entity = Model.query.filter_by(
-                    id=int(op.entity_id), finca_id=op.finca_id
-                ).first()
+        entity_pk = _parse_positive_int(op.entity_id)
+        if entity_pk is not None:
+            local_entity = model_cls.query.filter_by(
+                id=entity_pk, finca_id=op.finca_id
+            ).first()
 
-            # Fallback para animal por "record" si no lo encontró
-            if not local_entity and Model == Animals and payload.get("record"):
-                local_entity = Model.query.filter_by(
-                    record=str(payload["record"]), finca_id=op.finca_id
-                ).first()
+        # Fallback para animal por número de chapa ("record") en la misma finca
+        if not local_entity and model_cls is Animals and payload.get("record"):
+            local_entity = model_cls.query.filter_by(
+                record=str(payload["record"]), finca_id=op.finca_id
+            ).first()
 
-        operation_type = op.operation.lower()
+        return local_entity
 
-        # Detectar conflictos (Actualización de una entidad que localmente tiene otro estado base)
-        if operation_type in ["update", "delete"] and local_entity:
-            # Nota: Villaluz no tiene un 'version' explícito en los modelos base actualmente,
-            # pero asumimos que si updated_at es mayor al logical_clock o si la entidad ya no existe
-            # hay un potencial conflicto. Generamos un SyncConflict para que el usuario decida.
-            # Aquí simularemos un conflicto si base_version está presente y difiere.
-            # Dado que el modelo BaseModel no tiene 'version', usaremos la presencia de un cambio reciente.
+    @classmethod
+    def _extract_expected_version(cls, op: SyncOperation, payload: dict) -> int | None:
+        """Obtiene la versión base enviada por el cliente (columna o payload)."""
+        if op.base_version is not None:
+            return _parse_version(op.base_version)
+        if payload.get("base_version") is not None:
+            return _parse_version(payload["base_version"])
+        if payload.get("version_id") is not None:
+            return _parse_version(payload["version_id"])
+        return None
 
-            # (Futuro: comparar hashes o campos). Por ahora creamos la actualización si se ve bien.
-            # Vamos a generar un conflicto manual si el payload de update es sobre una entidad que fue modificada más tarde.
-            if (
+    @classmethod
+    def _has_version_conflict(
+        cls, op: SyncOperation, local_entity, expected_version: int | None
+    ) -> bool:
+        """Evalúa conflicto optimista por ``version_id`` o fallback por timestamp.
+
+        Cuando el cliente envía ``base_version`` o ``version_id``, la decisión
+        depende exclusivamente del contador optimista del servidor para que los
+        relojes desfasados en campo no generen falsos conflictos.
+        """
+        if expected_version is not None:
+            current_version = local_entity.version_id
+            return current_version is None or int(current_version) != expected_version
+
+        # Fallback legado: solo aplica si el cliente no envía base_version ni
+        # version_id (p. ej. clientes antiguos anteriores al bloqueo optimista).
+        # Es vulnerable a relojes desfasados, pero se conserva por compatibilidad.
+        if op.created_at_device and local_entity.updated_at:
+            return _normalize_utc(local_entity.updated_at) > _normalize_utc(
                 op.created_at_device
-                and local_entity.updated_at
-                and local_entity.updated_at > op.created_at_device
-            ):
+            )
+        return False
+
+    @classmethod
+    def _has_cross_tenant_animal_ref(
+        cls, op: SyncOperation, model_cls, payload: dict
+    ) -> bool:
+        """Impide vincular registros de una finca a un animal de otra finca."""
+        if model_cls not in ANIMAL_OWNED_MODELS:
+            return False
+        animal_id = _parse_positive_int(payload.get("animal_id"))
+        if animal_id is None:
+            return False
+        animal = Animals.query.filter_by(id=animal_id).first()
+        return animal is not None and animal.finca_id != op.finca_id
+
+    @classmethod
+    def _clean_create_payload(cls, payload: dict, finca_id: int) -> dict:
+        clean_payload = {
+            k: v
+            for k, v in payload.items()
+            if k not in PROTECTED_META_FIELDS
+            and (k != "id" or (isinstance(v, int) and not isinstance(v, bool) and v > 0))
+        }
+        clean_payload["finca_id"] = finca_id
+        return clean_payload
+
+    @classmethod
+    def _clean_update_payload(cls, payload: dict) -> dict:
+        return {
+            k: v
+            for k, v in payload.items()
+            if k != "id" and k not in PROTECTED_META_FIELDS
+        }
+
+    @classmethod
+    def _create_entity(cls, model_cls, clean_payload: dict):
+        """Crea la entidad evitando colisión de kwarg ``commit`` en MilkProduction."""
+        if model_cls is MilkProduction:
+            # MilkProduction.create(**kwargs) fija commit=False al delegar en
+            # super().create(...); reenviar commit=False provocaría TypeError.
+            clean_payload.pop("commit", None)
+            return model_cls.create(**clean_payload)
+        return model_cls.create(commit=False, **clean_payload)
+
+    @classmethod
+    def _reject_operation(cls, op: SyncOperation, reason: str) -> str:
+        logger.warning(
+            "SyncOperation %s rechazada (%s): %s", op.operation_id, op.entity_type, reason
+        )
+        op.status = SyncOperationStatus.REJECTED
+        op.applied_at = datetime.now(UTC)
+        return "rejected"
+
+    @classmethod
+    def _process_single_operation(cls, op: SyncOperation):
+        model_cls = cls._resolve_model(op.entity_type)
+        if model_cls is None:
+            return cls._reject_operation(op, "entidad no soportada")
+
+        payload = op.payload if isinstance(op.payload, dict) else {}
+        local_entity = cls._resolve_local_entity(model_cls, op, payload)
+        operation_type = (op.operation or "").strip().lower()
+
+        if operation_type in {"update", "delete"} and local_entity is not None:
+            try:
+                expected_version = cls._extract_expected_version(op, payload)
+            except ValueError as exc:
+                logger.warning(
+                    "Versión base inválida en SyncOperation %s: %s",
+                    op.operation_id,
+                    exc,
+                )
+                cls._create_conflict(op, local_entity)
+                return "conflict"
+
+            if cls._has_version_conflict(op, local_entity, expected_version):
                 cls._create_conflict(op, local_entity)
                 return "conflict"
 
         if operation_type == "create":
-            # Filtrar payload para quitar IDs negativos
-            clean_payload = {
-                k: v
-                for k, v in payload.items()
-                if k != "id" or (isinstance(v, int) and v > 0)
-            }
-            clean_payload["finca_id"] = op.finca_id
-
-            # Evitar duplicados (Ej. record único en animales)
-            if local_entity:
-                # Ya existe, es un conflicto de duplicidad o actualización encubierta
+            if local_entity is not None:
                 cls._create_conflict(op, local_entity)
                 return "conflict"
-            else:
-                new_entity = Model.create(commit=False, **clean_payload)
-                db.session.flush()
-                # Actualizar el entity_id en la operación para rastreo
-                op.entity_id = str(new_entity.id)
+            if cls._has_cross_tenant_animal_ref(op, model_cls, payload):
+                return cls._reject_operation(op, "animal_id pertenece a otra finca")
+
+            clean_payload = cls._clean_create_payload(payload, op.finca_id)
+            new_entity = cls._create_entity(model_cls, clean_payload)
+            db.session.flush()
+            op.entity_id = str(new_entity.id)
 
         elif operation_type == "update":
-            if not local_entity:
-                # Actualizar algo que no existe
+            if local_entity is None:
                 cls._create_conflict(op, None)
                 return "conflict"
-            else:
-                clean_payload = {
-                    k: v for k, v in payload.items() if k not in ["id", "finca_id"]
-                }
-                local_entity.update(commit=False, **clean_payload)
+            if cls._has_cross_tenant_animal_ref(op, model_cls, payload):
+                return cls._reject_operation(op, "animal_id pertenece a otra finca")
+
+            clean_payload = cls._clean_update_payload(payload)
+            local_entity.update(commit=False, **clean_payload)
+            db.session.flush()
 
         elif operation_type == "delete":
-            if not local_entity:
-                # Ya fue borrado, no es un conflicto, simplemente lo aceptamos
-                pass
-            else:
+            if local_entity is not None:
                 local_entity.delete(commit=False)
+                db.session.flush()
+        else:
+            return cls._reject_operation(op, f"operación no soportada: {operation_type}")
 
         op.status = SyncOperationStatus.APPLIED
         op.applied_at = datetime.now(UTC)
         return "applied"
 
     @classmethod
-    def _create_conflict(cls, op: SyncOperation, local_entity):
-        """Genera un registro de conflicto para resolución manual"""
+    def _record_stale_conflict(cls, operation_id: str, finca_id: int) -> None:
+        """Registra conflicto tras ``StaleDataError`` sin perder atomicidad."""
+        try:
+            op = SyncOperation.query.filter_by(
+                operation_id=operation_id, finca_id=finca_id
+            ).first()
+            if op is None:
+                return
+            model_cls = cls._resolve_model(op.entity_type)
+            payload = op.payload if isinstance(op.payload, dict) else {}
+            local_entity = (
+                cls._resolve_local_entity(model_cls, op, payload) if model_cls else None
+            )
+            cls._create_conflict(op, local_entity)
+            db.session.commit()
+        except Exception as exc:
+            db.session.rollback()
+            logger.error(
+                "No se pudo registrar conflicto StaleDataError para %s: %s",
+                operation_id,
+                exc,
+            )
+
+    @classmethod
+    def _create_conflict(cls, op: SyncOperation, local_entity) -> SyncConflict:
+        """Genera un registro de conflicto idempotente para resolución manual."""
         op.status = SyncOperationStatus.CONFLICT
+        existing = SyncConflict.query.filter_by(
+            operation_id=op.operation_id,
+            finca_id=op.finca_id,
+        ).first()
+        if existing is not None:
+            return existing
+
         conflict = SyncConflict(
             operation_id=op.operation_id,
             entity_type=op.entity_type,
@@ -151,3 +331,5 @@ class SyncProcessorService:
             finca_id=op.finca_id,
         )
         db.session.add(conflict)
+        db.session.flush()
+        return conflict
